@@ -8,6 +8,10 @@ A maintainer can be told that a release is ready even when there is no publicati
 
 [The reproduction](../tests/probes/release_plan.py) keeps the first four tasks on a disposable log, completes them and asks for readiness. It then resumes planning and tries again. A correct solution has to reject the first case, name the missing task and accept the repaired plan. Requiring publication to be complete before release would introduce a circular dependency.
 
+The [research, claim, measurements and completion](../project.jsonl#L34-L37) are in the ordinary log. [The fix](https://github.com/plomado/rattletassk/commit/ea097aead8d3e0807c14983d669d6ddde816e97b) changed the release helper. Both sides used the identical 0.3.0 executable. The five-request check stayed at 389 tokens and 1,064 bytes on disk. The small timing differences are noise. A separate negative control passed the Rust comparison executable through the same checks. It passed the functional tests but increased executable size from 445,936 to 4,654,704 bytes, so the guard rejected it.
+
+After accepting a fix, keep the probe in the corresponding test suite. [The release suite](../tests/release.py) now runs the interrupted-plan probe for each matching version. Retain the prior failure and the checked revision in the log so a future worker knows why the test matters.
+
 ## How to judge a proposed change
 
 - [Linux regression guidance](https://www.kernel.org/doc/html/latest/process/handling-regressions.html) focuses on user-visible behavior and retaining the option to revert. Protect old commands and histories, including cases outside the original fix.

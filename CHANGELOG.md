@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added local improvement tracking with research, reproducible failures, paired cost checks and guarded completion. Unverified work blocks readiness and candidate packaging.
+- Release readiness now rejects a missing publication task. A planned publication may remain open.
+
 ## 0.3.0 · 2026-12-21 · Candidate
 
 The release process now uses ordinary Rattletassk tasks for planning, building, verification, packaging and publication. This source version is awaiting publication.

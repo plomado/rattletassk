@@ -37,3 +37,7 @@ with tempfile.TemporaryDirectory() as d:
     sp.check_call([cli,'reopen',events[2]['task'],'Recheck after a new binary'],cwd=d,stdout=sp.DEVNULL)
     check('ready','0.3.0',ok=False)
     print('PASS stale plan, repeat, prerequisites, independent publication and reopen')
+
+# Keep the first accepted improvement under test in every subsequent release.
+if sp.check_output([cli,'--version'],text=True).strip() == 'rattletassk '+(root/'VERSION').read_text().strip():
+    sp.run([sys.executable,root/'tests/probes/release_plan.py',cli],check=True,timeout=90)

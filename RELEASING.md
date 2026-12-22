@@ -20,7 +20,7 @@ python3 tools/release.py status 0.3.0
 
 Rerunning the plan against a reviewed current head fills missing tasks without duplicating existing ones. If a concurrent write intervenes, review it first. For each task use the ordinary guarded `claim`, `update` and `complete` commands with a stable worker ID and distinct request keys. Record the checks performed, observed results and outstanding risks. Use `reopen` when a changed input invalidates earlier evidence. Commit and push each tested change separately.
 
-Run `python3 tools/release.py ready 0.3.0` with the candidate CLI. It checks the first four task states and the two version strings. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
+Run `python3 tools/release.py ready 0.3.0` with the candidate CLI. It checks that all five tasks exist, the first four are done, and both version strings match. It also rejects unfinished improvement work. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
 
 ## Build and unpack a candidate
 
