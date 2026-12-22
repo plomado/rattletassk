@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
 from urllib.parse import urlsplit
 import guard
@@ -12,10 +13,9 @@ import frustrations
 import review
 
 ROOT = guard.ROOT
-CLI = Path(os.environ.get('RATTLETASSK',ROOT/'bin/rattletassk')).resolve()
 
-def run(*args):
-    p = sp.run([CLI,*args],text=True,capture_output=True,timeout=60)
+def run(cli,*args):
+    p = sp.run([cli,*args],text=True,capture_output=True,timeout=60)
     if p.returncode:
         raise SystemExit(p.stderr.strip() or 'Inspect the log before retrying.')
     return p.stdout
@@ -79,10 +79,17 @@ def main():
     p.add_argument('--pain',action='append',default=[])
     p.add_argument('--risk',nargs=2,action='append',default=[],metavar=('ID','REASON'))
     a=p.parse_args()
+    # Keep ./name distinct from a PATH lookup. Pin the CLI for child checks too.
+    requested=os.environ.get('RATTLETASSK',str(ROOT/'bin/rattletassk'))
+    found=shutil.which(requested)
+    if not found:
+        raise SystemExit(f'Cannot run {requested!r}. Set RATTLETASSK to the verified executable path.')
+    cli=Path(found).resolve(strict=True)
+    os.environ['RATTLETASSK']=str(cli)
     frustrations.rules()
     require(not a.pain or a.action=='research','Choose --pain during research only.')
     require(not a.risk or a.action in ('research','answer'),'Add risks during research or when answering a finding.')
-    events=list(map(json.loads,run('read').rstrip('\n').split('\n')))
+    events=list(map(json.loads,run(cli,'read').rstrip('\n').split('\n')))
     head=events[-1]['id']
     tasks=state(events)
     if a.action in ('status','gate'):
@@ -112,7 +119,7 @@ def main():
             or (a.action=='check' and todo in ('review','finish')),f'Next step: {todo}')
     def append(stage,op,*args):
         key=prefix+stage+('' if stage=='research' else '.'+str(events[-1]['seq']))
-        result=json.loads(run('--agent',a.agent,'--at',head,'--request',key,op,*args))
+        result=json.loads(run(cli,'--agent',a.agent,'--at',head,'--request',key,op,*args))
         print(json.dumps(dict(operation=stage,task=result['task'],head=result['id'])))
     def binding():
         require(a.baseline and a.baseline.is_file(),'Pass --baseline pointing to the retained executable')
@@ -171,20 +178,20 @@ def main():
     stamp=binding()
     require(stamp in original,'Baseline or test controls changed. Review before continuing.')
     current=code()
-    proof=f'Checked {current} | executable {guard.digest(CLI)}'
+    proof=f'Checked {current} | executable {guard.digest(cli)}'
     if a.action=='check':
         require(a.change and len(a.change.strip())>=20,'Describe the experiment and its limits with --change')
         tip=review.revision()
         review.patches(panel.base,tip)
         require(not panel.repair or panel.tip!=tip,'Commit the fix before rechecking.')
         try:
-            passed,observed=guard.probe(a.probe,CLI)
+            passed,observed=guard.probe(a.probe,cli)
             if not passed:
                 raise ValueError(observed)
-            if 'Before '+current in original and guard.digest(CLI)==guard.digest(a.baseline):
+            if 'Before '+current in original and guard.digest(cli)==guard.digest(a.baseline):
                 raise ValueError('No changed implementation to evaluate')
-            summary=guard.compare(a.baseline.resolve(),CLI)
-            if review.revision()!=tip or stamp!=binding() or current!=code() or not proof.endswith(guard.digest(CLI)):
+            summary=guard.compare(a.baseline.resolve(),cli)
+            if review.revision()!=tip or stamp!=binding() or current!=code() or not proof.endswith(guard.digest(cli)):
                 raise ValueError('Inputs changed during evaluation')
         except (ValueError, OSError, sp.SubprocessError) as err:
             append('blocked','update',task,f'Blocked experiment. {a.change}\n{err}',

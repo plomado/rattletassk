@@ -97,5 +97,16 @@ exec "$REAL_CLI" "$@"
              and 'Traceback' not in bad.stderr,'no executable recovery instructions')
         need(inspect('./rattletassk').returncode and marker.exists(),'explicit path ignored')
         marker.unlink()
+    here.unlink()
+    pinned=binpath/'check pin'
+    pinned.write_text('#!/bin/sh\ntest "$RATTLETASSK" = "$0" || exit 77\nexec "$REAL_CLI" "$@"\n')
+    pinned.chmod(0o700)
+    selected.unlink()
+    selected.symlink_to(pinned)
+    need(inspect('rattletassk').stdout.splitlines()==[expected],'child received an unpinned name')
+    pinned.chmod(0o600)
+    need('Cannot run' in inspect(str(pinned)).stderr,'missing execute permission did not explain recovery')
+    need(run(sys.executable,root/'tools/improve.py','--help',RATTLETASSK='missing-picker').returncode==0,
+         'help should work without an installed command')
     need(log.read_bytes()==before,'selection changed the log')
 print('PASS the selected program handles release reads, version, isolated help and the final guarded snapshot')
