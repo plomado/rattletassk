@@ -16,7 +16,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const LOG: &str = "project.jsonl";
 const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LABEL
-  rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] | story | history PREFIX]
+  rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] [--context] | story | history PREFIX]
   rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
   rattletassk session    (JSON arrays on stdin, one reply per line)
   init NAME [--compact] | create TITLE | note TEXT | decision TEXT
@@ -136,7 +136,7 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         "reopen" => "reopen ID REASON",
         "repair-tail" => "repair-tail --at LAST_VALID_HEAD (human command only, back up the project first)",
         "read" => "read [AFTER_SEQ]",
-        "list" => "list [--json]",
+        "list" => "list [--json] [--context]",
         "history" => "history ID",
         "since" => "since HEAD",
         "worker" => "worker LABEL",
@@ -255,6 +255,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let mut target = String::new();
     let mut text = String::new();
     let mut json_list = false;
+    let mut context = false;
+    let mut project = String::new();
+    let mut queue_hint = "No open tasks. Read story for unresolved decisions before assuming the work is finished.";
     let mut detail = None;
     let new_compact = op == "init" && args.len() == 3 && args[2] == "--compact";
     match op {
@@ -267,6 +270,12 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         "since" if args.len() == 2 && !args[1].is_empty() => cursor = args[1].clone(),
         "list" | "verify" | "story" if args.len() == 1 => (),
         "list" if args.len() == 2 && args[1] == "--json" => json_list = true,
+        "list" if args.len() == 2 && args[1] == "--context" => context = true,
+        "list" if args.len() == 3 && ((args[1] == "--json" && args[2] == "--context")
+            || (args[1] == "--context" && args[2] == "--json")) => {
+            context = true;
+            json_list = true;
+        }
         "create" | "decision" if agent && args.len() == 3 => {
             text = args[1].clone();
             detail = Some(args[2].as_str());
@@ -433,6 +442,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         state
             .apply(&e, id)
             .unwrap_or_else(|s| fail(&format!("line {}: {}", state.count + 1, s)));
+        if context && e.op == "init" {
+            project = e.text.clone();
+        }
         if let Some(client) = session.as_deref_mut() {
             if op == "story" || (op == "since" && after != 0) || (op == "history" && e.task == target) {
                 rows.push(client.row(&e));
@@ -595,12 +607,27 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             send(format!("head {}\n", state.head).as_bytes());
         }
         "list" => {
+            // A copied log has the same head. Keep local paths out of ordinary pipes.
+            let mut fields = String::new();
+            if context {
+                let path = env::current_dir().unwrap_or_else(|_| fail("Cannot locate the project folder. Check the working directory."));
+                let dir = path.to_str().filter(|d| !d.chars().any(|c| c.is_control()))
+                    .unwrap_or_else(|| fail("Cannot display this directory safely. Check the folder name or omit --context."));
+                if json_list {
+                    fields = format!("\"project\":\"{}\",\"directory\":\"{}\",", event::escape(&project), event::escape(dir));
+                } else {
+                    send(format!("Project {:?} in {:?}\n", project, dir).as_bytes());
+                }
+            }
+            let mut open = false;
+            let mut mine = false;
+            let mut busy = false;
             if json_list {
                 send(
                     format!(
-                        "{{\"v\":1,\"head\":\"{}\",\"total\":{},\"tasks\":[",
+                        "{{\"v\":1,\"head\":\"{}\",\"total\":{},{}\"tasks\":[",
                         state.head,
-                        state.tasks.len()
+                        state.tasks.len(), fields
                     )
                     .as_bytes(),
                 );
@@ -610,8 +637,11 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 let status = if t.done {
                     "done"
                 } else if t.owner.is_empty() {
+                    open = true;
                     "open"
                 } else {
+                    busy = true;
+                    mine |= t.owner == actor;
                     "claimed"
                 };
                 if json_list {
@@ -620,6 +650,13 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 } else {
                     send(format!("{}\t{}\t{}\t{:?}\n", id, status, t.owner, t.title).as_bytes());
                 }
+            }
+            if mine {
+                queue_hint = "Read story for decisions before resuming your work. Check the history of each task you own.";
+            } else if open {
+                queue_hint = "Run rattletassk story before claiming.";
+            } else if busy {
+                queue_hint = "No open tasks. Other workers hold the unfinished work. Check story before coordinating with them.";
             }
             if json_list {
                 send(b"]}\n");
@@ -721,7 +758,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             "history" => {
                 "Check for a reopen or a changed requirement before relying on earlier evidence."
             }
-            "list" => "Check the task history and claim an open task before working.",
+            "list" => queue_hint,
             "verify" => "Integrity checked. This does not verify completion evidence.",
             _ => {
                 "Review decisions and outstanding work. Use this head for a guarded proposal only after reviewing the relevant history."

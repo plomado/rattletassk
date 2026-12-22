@@ -45,7 +45,7 @@ pub fn prompt(op: &str) -> (&'static str, &'static str) {
         ),
         "claim" => (
             "What can you verify before making a change?",
-            "Read history for this task. Reproduce the issue, then record a finding or a blocker.",
+            "Read story for decisions, then history for this task. Reproduce the issue, then record a finding or a blocker.",
         ),
         "update" => (
             "What did you observe? What should the next worker do?",
@@ -185,8 +185,8 @@ pub fn accepted(op: &str, head: &str, task: &str) {
 
 pub fn guidance(op: &str, task: &str) -> String {
     match op {
-        "claim" => format!("Run history {}. Before changing anything, explain the customer impact and the acceptance test. As you work, record what failed, which assumption changed, why you chose the fix and how someone else can reproduce it.",task),
-        "create"|"reopen" => format!("Claim {} before working. If the brief lacks a test, record the customer goal, constraints and a concrete pass condition in an update.",task),
+        "claim" => format!("Read story for decisions, then history {}. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.",task),
+        "create"|"reopen" => format!("Read story before claiming {}. If the brief lacks a test, record the goal, constraints and a concrete pass condition in an update.",task),
         "update" => "Can the next worker resume from this history? Record the decision and tradeoff, the exact check, expected and observed behavior, and what remains untested. If blocked, name who can answer which question.".to_string(),
         "complete" => "Keep the receipt. Another worker should be able to reproduce the check from your record. Reopen with the discrepancy if the result differs.".to_string(),
         "release" => "The task is open. Stop acting on your old claim.".to_string(),

@@ -153,6 +153,8 @@ Read a compact timeline with an optional external tool. The CLI itself has no jq
 
 ## How an agent should work
 
+**Check the folder before a write.** On the revised 0.4.0 source, run `rattletassk list --context`. Two copies of a backup plan can have the same name, tasks and head. Only the directory distinguishes them. Keep the same working directory through the write. The head protects the history within a copy. It cannot tell which identical copy you meant.
+
 **Start with `rattletassk --agent worker-7 story`.** Read every event in order. This view keeps all event text, actors and sequence numbers. Each task's first line includes its permanent ID. Later lines use the creation sequence as a local reference, such as `#4`. Use the hex ID or a unique prefix in commands. The final line gives the exact head. For our 17-event project this took 2,886 bytes instead of 6,835 bytes of JSONL. We measured bytes. Token savings depend on the model.
 
 `--agent NAME` must come first. It enables local, deterministic guidance. Every guarded write needs `--at HEAD` or `--task-at HEAD`, plus `--request KEY`. Use `root` for a new project's first head. Normal data and accepted event receipts stay on stdout. Read stderr too. A coaching response is one JSON object with `code`, `head`, `message` and `next`. An empty head means no verified snapshot is being reported. No extra instructions are written to your repo.
@@ -218,11 +220,16 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
 | `story` | Every event with short references, followed by the head ID. |
 | `list`, `list --json` | Full task view. JSON includes total, head, owner, status and creation and last-event sequences. |
+| `list --context`, `list --json --context` | Include the project name and absolute directory. The JSON fields are `project` and `directory`. Omit this option when sharing output that should keep local paths private. |
 | `verify` | Replay check with record count and head digest. |
 | `--at HEAD verify` | Also require the exact expected tip. |
 | `repair-tail --at HEAD` | Save and remove only an unterminated suffix after a valid prefix. |
 
 Write options precede the command. Quote multiword arguments. Treat any nonzero exit as failure or uncertain delivery. Normal write receipts are the complete JSON event on stdout. Diagnostic messages go to stderr.
+
+A worker who already owns a task gets a reminder to check current decisions before resuming. If someone else holds all the work, coordinate with them. An empty list of open tasks tells you nothing about final approval. For example, task history can show a successful restore and miss a later decision to keep the original disk.
+
+The context view requires a UTF-8 directory name without control characters. It records no paths in the project. Ordinary list output works without that restriction.
 
 ### When a command fails
 
