@@ -26,6 +26,11 @@ with tempfile.TemporaryDirectory() as tmp:
         need((package/'platform.sh').read_bytes()==platform.read_bytes(),'published CPU check differs')
         text=(package/'START.txt').read_text()
         need('bash first-run.sh' in text and 'optional' in text.lower(),'missing first command or Python boundary')
+        guide=(package/'session.md').read_text()
+        need('Use the verified executable in this archive' in guide
+             and '/releases/tag/' not in guide
+             and 'bash ./platform.sh' in guide and '"$rt" session' in guide,
+             'session guide sends an installed reader to a different release')
         for file in ['session.md','CHANGELOG.md']:
             import re
             for link in re.findall(r'\]\(([^)]+)\)',(package/file).read_text()):

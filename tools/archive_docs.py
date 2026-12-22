@@ -19,8 +19,9 @@ for name in ['CHANGELOG.md', 'docs/session.md']:
         return f']({base}{kind}/{source}/{relative}{anchor})'
     text = re.sub(r'\]\(([^)]+)\)', link, path.read_text())
     if name == 'docs/session.md':
-        text = text.replace('Build from source and run', 'Run').replace(
-            'before using this guide.', 'if compiling your own executable.')
+        # The source guide can point to the previous release during packaging.
+        text = re.sub(r'^\[Download [^\n]+$', 'Use the verified executable in this archive.',
+                      text, count=1, flags=re.MULTILINE)
         text = ('**Unpacked archive.** After checking SHA256SUMS, run `bash ./platform.sh` in the unpacked folder. Stop on a failed CPU check. Then save '
                 '`rt="$PWD/rattletassk"` in the unpacked folder. Use `"$rt" session` '
                 'from the project folder. No rebuild is needed. Substitute `"$rt"` '
