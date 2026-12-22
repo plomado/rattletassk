@@ -1,0 +1,17 @@
+{
+  "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "log": "af6e44bda3afced0a3b101ec2d9aa7158ecf5964b98749d479bc514bb7077c4f",
+  "binaries": {
+    "rattletassk": [
+      "rattletassk 0.2.0",
+      365784,
+      "375d43ce70fcb0e767907df1f1e97d0b9001ce899af3e232833a059b6fbf93f9"
+    ],
+    "backlog": [
+      "2.0.5",
+      96628688,
+      "ed3b943e07c104ffa409454c5976ed56b48a0e8dd7bbcc1042d790803e40aa4c"
+    ]
+  }
+}

@@ -27,7 +27,7 @@ with TemporaryDirectory() as directory:
         return {p: p.read_bytes() for p in cwd.rglob("project.jsonl")}
 
     saved = histories()
-    if {p.parent.name for p in saved} != {"handoff", "conflict", "evidence", "parallel"}:
+    if {p.parent.name for p in saved} != {"afterlight", "handoff", "conflict", "evidence", "parallel"}:
         raise RuntimeError("Missing or unexpected saved example project")
     for path in saved:
         subprocess.run([binary, "verify"], cwd=path.parent, check=True, timeout=10)

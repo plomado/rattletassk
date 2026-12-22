@@ -1,0 +1,18 @@
+{
+  "tool": "backlog",
+  "trial": 1,
+  "tasks": 317,
+  "commands": 993,
+  "files": 318,
+  "size": 482208,
+  "peak_kib": 55424,
+  "cpu": 65.070774,
+  "created": 318,
+  "modified": 656,
+  "deleted": 0,
+  "wall": 51.393132602,
+  "user": 36.740709,
+  "system": 28.330065,
+  "stdout": 3003880,
+  "stderr": 0
+}

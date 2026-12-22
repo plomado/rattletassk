@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the Afterlight website example and a repeatable local comparison with Backlog.md. The engine has no new runtime dependency.
+- Agent prompts ask for customer impact, reproduction steps, changed assumptions, evidence and remaining uncertainty. New agent writes can return `needs_detail` on broad requests and blanket assurances. Previously accepted retries still replay before these extra checks. No change to commands or the v1 log.
 - Both example scripts find the executable in an unpacked Linux package without an environment variable. An explicit `RATTLETASSK` still takes precedence.
 
 ## 0.2.0 · 2026-12-21

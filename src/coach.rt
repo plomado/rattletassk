@@ -33,7 +33,7 @@ pub fn prompt(op: &str) -> (&'static str, &'static str) {
         ),
         "create" => (
             "What needs to change? How could another worker tell it worked?",
-            "Give the task a specific title. Add a second quoted argument for the acceptance check.",
+            "Explain who is affected, what goes wrong and why it matters. Give an observable acceptance test as the second argument.",
         ),
         "claim" => (
             "What can you verify before making a change?",
@@ -41,7 +41,7 @@ pub fn prompt(op: &str) -> (&'static str, &'static str) {
         ),
         "update" => (
             "What did you observe? What should the next worker do?",
-            "Report a new fact, failing example or blocker. Add the next step as a second argument if useful.",
+            "Describe the symptom, what you tried and what changed your understanding. Name the remaining uncertainty and the next check another worker can run.",
         ),
         "release" => (
             "Can another worker resume without repeating your investigation?",
@@ -49,7 +49,7 @@ pub fn prompt(op: &str) -> (&'static str, &'static str) {
         ),
         "complete" => (
             "What exactly did you test? What result did you observe?",
-            "Supply two quoted arguments after the task ID, e.g. \"Launched packaged build 7\" \"Picker appeared and reopened the saved folder\". If untested, use update.",
+            "Give two quoted arguments. Describe the change, why it was needed and how to reproduce the check. Then give the observed result against acceptance, limits and any follow-up. If untested, use update.",
         ),
         "reopen" => (
             "What was expected and what actually happened?",
@@ -117,6 +117,34 @@ fn vague(s: &str) -> bool {
     )
 }
 
+// A conservative check for blanket assurances. Run only on new writes so
+// tightening the coaching never invalidates a saved receipt.
+pub fn review(op: &str, text: &str, head: &str) {
+    let body = match op {
+        "complete" => text.split_once("\nObserved: ").map(|p| p.1).unwrap_or(""),
+        "create" if !text.contains("\nAcceptance: ") => text,
+        "update" => text.split_once("\nNext: ").map(|p| p.0).unwrap_or(text),
+        _ => return,
+    };
+    let lower = body.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
+    let line = lower.trim_end_matches(|c: char| matches!(c, '.' | '!' | '?'));
+    let empty_action = matches!(line, "made changes" | "made updates" | "changes made" | "updated it" | "review complete");
+    let broad_request = op == "create" && line.split_whitespace().count() <= 2 &&
+        matches!(line.split_whitespace().next(), Some("fix" | "improve" | "update" | "review" | "test"));
+    let assurance = ["looks fine", "looks good", "everything works", "working as expected",
+        "works as expected", "all checks passed", "no issues", "no problems", "all requirements",
+        "ready for launch", "ready for production", "ready to ship", "successfully completed"]
+        .iter().any(|phrase| line.contains(*phrase));
+    // Preserve short, precise observations and reports that qualify an assurance.
+    let qualified = line.chars().any(|c| c.is_ascii_digit() || matches!(c, '/' | '`' | '"')) ||
+        [" but ", " except ", " still ", " blocked ", " failed ", " however", " remains "]
+        .iter().any(|phrase| line.contains(*phrase));
+    if empty_action || broad_request || (op != "create" && assurance && !qualified) {
+        let (question, hint) = prompt(op);
+        reject("needs_detail", head, question, hint);
+    }
+}
+
 // A second field is required only where the distinction is important.
 // Store one human-readable string so older clients can still replay v1 files.
 pub fn compose(op: &str, first: &str, detail: Option<&str>, head: &str) -> String {
@@ -143,13 +171,13 @@ pub fn compose(op: &str, first: &str, detail: Option<&str>, head: &str) -> Strin
 
 pub fn accepted(op: &str, head: &str, task: &str) {
     let next = match op {
-        "claim" => format!("Run history {}. Record the first observation that changes the plan. Complete only after checking the result.",task),
-        "create"|"reopen" => format!("Review the acceptance check. Claim {} before working on it.",task),
-        "update" => "If blocked, state what would unblock you. Otherwise verify the result before completing.".to_string(),
-        "complete" => "Keep this receipt. A second worker can check the evidence and reopen the task if the result differs.".to_string(),
+        "claim" => format!("Run history {}. Before changing anything, explain the customer impact and the acceptance test. As you work, record what failed, which assumption changed, why you chose the fix and how someone else can reproduce it.",task),
+        "create"|"reopen" => format!("Claim {} before working. If the brief lacks a test, record the customer goal, constraints and a concrete pass condition in an update.",task),
+        "update" => "Can the next worker resume from this history? Record the decision and tradeoff, the exact check, expected and observed behavior, and what remains untested. If blocked, name who can answer which question.".to_string(),
+        "complete" => "Keep the receipt. Another worker should be able to reproduce the check from your record. Reopen with the discrepancy if the result differs.".to_string(),
         "release" => "The task is open. Stop acting on your old claim.".to_string(),
         "decision" => "Check which open tasks this decision changes. Record only consequential changes.".to_string(),
-        _ => "Review the task list. Use the returned head and a fresh request key for your next change.".to_string(),
+        _ => "Record who needs this work, what would go wrong and what the next worker should verify. Use the returned head and a fresh request key.".to_string(),
     };
     emit("accepted", head, "Saved one event.", &next);
 }

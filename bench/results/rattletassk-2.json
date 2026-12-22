@@ -1,0 +1,18 @@
+{
+  "tool": "rattletassk",
+  "trial": 2,
+  "tasks": 317,
+  "commands": 993,
+  "files": 1,
+  "size": 510591,
+  "peak_kib": 3292,
+  "cpu": 2.761903,
+  "created": 1,
+  "modified": 973,
+  "deleted": 0,
+  "wall": 12.104636617,
+  "user": 1.843501,
+  "system": 0.918402,
+  "stdout": 2560035,
+  "stderr": 307293
+}
