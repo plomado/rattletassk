@@ -150,11 +150,11 @@ fn command_help(argv: &mut Vec<String>) -> bool {
     } else {
         send(format!("Usage: rattletassk {}\n",usage).as_bytes());
         if argv[i] == "repair-tail" {
-            send(b"Use the last valid head from verify. Do not supply --agent or --by.\\n");
+            send(b"Use the last valid head from verify. Do not supply --agent or --by.\n");
         } else if agent {
-            send(b"Put --agent NAME first. For writes add --at HEAD --request KEY before the command. Use descriptive text, not a flag alone.\\n");
+            send(b"Put --agent NAME first. For writes add --at HEAD --request KEY before the command. Use descriptive text, not a flag alone.\n");
         } else if matches!(argv[i].as_str(), "note" | "init" | "create" | "decision" | "update" | "complete" | "reopen") {
-            send(b"For literal help flags put -- immediately after the command, as in note -- --help.\\n");
+            send(b"For literal help flags put -- immediately after the command, as in note -- --help.\n");
         }
     }
     flush();
@@ -298,12 +298,15 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         }
         _ => fail(HELP),
     }
+    if session.is_none() && target.starts_with('#') {
+        fail("story numbers are local references. Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed.");
+    }
     if matches!(
         op,
         "claim" | "release" | "complete" | "reopen" | "update" | "history"
     ) && target.len() < 3
     {
-        fail("need a task prefix");
+        fail("need a task prefix. Copy at least three characters of the task ID from rattletassk list.");
     }
     let writing = !matches!(
         op,
@@ -371,7 +374,12 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     }
     let mut file = opts
         .open(LOG)
-        .unwrap_or_else(|e| fail(&format!("open {} ({:?})", LOG, e)));
+        .unwrap_or_else(|e| {
+            if op != "init" && e.kind() == std::io::ErrorKind::NotFound {
+                fail("No project.jsonl here. Open the project folder, or start a new one with rattletassk init 'My photos'. Nothing changed.");
+            }
+            fail(&format!("open {} ({:?})", LOG, e))
+        });
     if writing {
         file.lock().unwrap_or_else(|_| io_failure("exclusive lock"));
     } else {
@@ -619,6 +627,15 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         }
         "read" | "since" => {
             if op == "since" && after == 0 {
+                if cursor.starts_with('#') {
+                    fail("since needs a saved head ID. A story number is local to this file. Run rattletassk story to review the project.");
+                }
+                if cursor.len() < 64 && cursor.bytes().all(|b| b.is_ascii_digit()) && cursor.parse::<u64>().is_ok() {
+                    fail(&format!("since needs a saved head ID. Run rattletassk verify first. Use rattletassk read {} only if the count is at least {} and you trust this copy.", cursor, cursor));
+                }
+                if cursor.len() != 64 || !cursor.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
+                    fail("since needs a saved head ID. Use all 64 lowercase hexadecimal characters from an earlier verify.");
+                }
                 fail("cursor not in project history; check for a fork or truncation");
             }
             if after > state.count {
@@ -657,6 +674,17 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             };
             let (line, id) = e.encode();
             if let Err(reason) = state.apply(&e,id) {
+                if !agent && op == "complete" && reason == "invalid transition or different owner" {
+                    if let Some(t) = state.tasks.get(&e.task) {
+                        if t.done {
+                            fail(&format!("Already complete. Nothing changed. Check rattletassk history {} before deciding whether to reopen with a reason.", e.task));
+                        }
+                        if t.owner.is_empty() {
+                            fail(&format!("Task is open. Nothing changed. Check rattletassk story first. If stale, read story again. Give a separate claim its own request key if using keys. To take the work, run rattletassk {}--at {} claim {}", if named { format!("--by {} ", e.by) } else { String::new() }, state.head, e.task));
+                        }
+                        fail(&format!("Only the current owner can complete this task. Nothing changed. Ask {} to finish or release it.", t.owner));
+                    }
+                }
                 return Err(coach::refusal("rejected",&state.head,&reason,"Review list --json and the task history. Only the current owner can release or complete a claim."));
             }
             check_path(&file);

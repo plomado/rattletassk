@@ -224,6 +224,18 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 Write options precede the command. Quote multiword arguments. Treat any nonzero exit as failure or uncertain delivery. Normal write receipts are the complete JSON event on stdout. Diagnostic messages go to stderr.
 
+### When a command fails
+
+These examples use the revised 0.4.0 source. Earlier builds may report `invalid transition or different owner` for all three completion failures.
+
+- **No project.jsonl here.** Open the project folder, or start a new one with rattletassk init 'My photos'. Nothing changed. In a new empty directory, run `rattletassk init 'My photos'`, then `rattletassk verify`. Expect `OK 1` and a head ID. Run `rattletassk story` to see the project name. For an existing project, locate the original file before doing anything else.
+- **story numbers are local references.** Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed. If you see `create #2 [abc123…]`, copy the entire ID without brackets. Use `rattletassk history ID` to check the title. The old message `need a task prefix` means you need at least three characters from the ID. Use the full ID for writes.
+- **since needs a saved head ID.** Run rattletassk verify first. Use rattletassk read 3 only if the count is at least 3 and you trust this copy. That prints events after the third. A story number is local to this file. Run rattletassk story to review the project. For a saved head, use all 64 lowercase hexadecimal characters from an earlier verify. If you saved a head from a previous read, use `rattletassk since HEAD` with that ID to detect a different history.
+- **cursor not in project history; check for a fork or truncation** means this file lacks the head you supplied. Stop writing. Compare the folder, project story and last known good copy. Keep both histories and resolve differences before continuing. Substituting the current head skips this check.
+- **Task is open. Nothing changed.** Check rattletassk story first. If the work is yours, run `rattletassk --at HEAD claim ID` with the head and task ID shown. If stale, read story again. Give a separate claim its own request key if using keys. Repeat the check and submit your evidence against the new head. Keep the same `--by NAME` on both commands if you use it.
+- **Only the current owner can complete this task. Nothing changed.** Ask the named owner to finish or release it. After a release, read the latest decisions and take your own claim.
+- **Already complete. Nothing changed.** Check `rattletassk history ID`. If a restore actually failed, run `rattletassk reopen ID "Restore missed two files"` with the real reason. Keep the earlier completion as evidence.
+
 ## How the file works
 
 The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
