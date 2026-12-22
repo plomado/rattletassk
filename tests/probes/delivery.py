@@ -14,6 +14,12 @@ def need(test, reason):
         print('FAIL', reason)
         sys.exit(1)
 
+def receive_interrupt():
+    # A background shell may ignore or block SIGINT. Model Ctrl-C in a
+    # foreground terminal for this child only, without changing the test host.
+    signal.signal(signal.SIGINT,signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_UNBLOCK,{signal.SIGINT})
+
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder)/'project.jsonl'
     def run(*args, out=sp.PIPE):
@@ -49,12 +55,13 @@ with tempfile.TemporaryDirectory() as folder:
         need(repair.returncode and b'project.jsonl.tail-' in repair.stderr and b'request key' not in repair.stderr
              and baseline==path.read_bytes() and [p.read_bytes() for p in Path(folder).glob('project.jsonl.tail-*')]==[b'broken'],
              'lost repair confirmation must point to the preserved fragment')
-    with sp.Popen([cli,'read'],cwd=folder,stdout=sp.PIPE,stderr=sp.PIPE) as p:
+    with sp.Popen([cli,'read'],cwd=folder,stdout=sp.PIPE,stderr=sp.PIPE,
+                  preexec_fn=receive_interrupt) as p:
         prefix=p.stdout.read(1024)
         p.send_signal(signal.SIGINT)
         p.wait(timeout=5)
         fragment=prefix+p.stdout.read()
-        need(p.returncode and 0<len(fragment)<len(baseline) and baseline.startswith(fragment)
+        need(p.returncode==-signal.SIGINT and 0<len(fragment)<len(baseline) and baseline.startswith(fragment)
              and baseline==path.read_bytes(),'interruption must stop the reader and preserve the source')
     guide=(root/'README.md').read_text()
     early=guide.split('| `repair-tail')[0]
