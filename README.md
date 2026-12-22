@@ -232,7 +232,7 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 | `decision TEXT`, `note TEXT` | Record a project-level choice or observation. |
 | `read`, `read N` | All events by default, or those after sequence N. A number alone cannot detect forks. |
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
-| `story` | Every event with short references, followed by the head ID. |
+| `story` | Every event with short references, followed by the head ID. Source after 0.4.0 displays Unicode line separators and direction controls as JSON escapes. Use the LF-delimited `read` output for exact event data. |
 | `list`, `list --json` | Current state with the original title. Read `story` before acting on a title. JSON includes total, head, owner, status and creation and last-event sequences. |
 | `list --context`, `list --json --context` | Include the project name and absolute directory. Human output shows project notes, decisions, updates, completions and reopens before the original titles. JSON keeps the existing task format. Use `story` for corrections. The JSON fields are `project` and `directory`. Omit this option when sharing output that should keep local paths private. |
 | `verify` | Replay check with record count and head digest. |

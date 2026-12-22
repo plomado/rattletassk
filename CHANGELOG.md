@@ -6,6 +6,8 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- A line separator inside a note could make the next words look like a separate decision. The story now escapes those separators and invisible direction controls. The file and JSON commands keep the original text.
+
 - Sessions reject malformed JSON separators before applying a write or changing receipt mode. Complete requests at EOF and Unicode inside strings keep working.
 
 - Refused task actions identify the action, story number, ID and current state. Claim guidance keeps the original head guard and uses the same executable. Copy IDs without the brackets.

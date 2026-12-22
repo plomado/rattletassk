@@ -217,6 +217,21 @@ fn command_help(argv: &mut Vec<String>) -> bool {
     true
 }
 
+// Keep one visible line per event. Escape backslashes first so a literal
+// "\u2028" remains distinct from a real separator. Never change event bytes.
+fn story_text(text: &str) -> String {
+    let mut visible = String::new();
+    for c in event::escape(text).chars() {
+        match c {
+            '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' => {
+                visible.push_str(&format!("\\u{:04x}", c as u32));
+            }
+            _ => visible.push(c),
+        }
+    }
+    visible
+}
+
 fn main() {
     let mut argv: Vec<String> = env::args().skip(1).collect();
     if command_help(&mut argv) {
@@ -544,7 +559,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 e.by,
                 e.op,
                 reference,
-                event::escape(&e.text)
+                story_text(&e.text)
             ));
         }
         if session.is_none() && op == "history" && e.task.starts_with(&target) {
