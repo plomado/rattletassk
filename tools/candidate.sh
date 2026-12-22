@@ -114,7 +114,7 @@ dir="$tmp/rattletassk"
 mkdir -p "$dir/examples" "$tmp/extracted"
 cp "$rt" VERSION tools/first-run.sh tools/platform.sh "$dir/"
 python3 tools/archive_docs.py "$source_id" "$dir"
-cp examples/checked-export.sh examples/demo.py examples/parallel.py "$dir/examples/"
+cp examples/checked-export.sh examples/demo.py examples/parallel.py examples/session_receipts.py "$dir/examples/"
 cp "$tool"/{LICENSE,NOTICE,BUILD-INFO} "$dir/"
 cp "$tool/notices/rattle/NOTICE" "$dir/RATTLE-NOTICE"
 cp -r "$tool/notices/rattle/library" "$dir/library-notices"
@@ -147,7 +147,10 @@ of bare rattletassk in examples, even if another version is installed.
 Read session.md for agents. Run "\$rt" worker sky to generate a worker
 ID and "\$rt" worker take to generate a separate claim key. Save both.
 Use a new key for each new proposal. For a lost reply, retry with the
-original worker, key, guard and arguments. Check story for later events.
+original worker, key, guard and arguments. Review from the saved guard
+with since, or read story in full. Use reviewSince when present.
+Run worker and session without one-shot options. The Python 3.10+
+example in examples/session_receipts.py matches the session.md guide.
 A claim stays with its owner across restarts. It has no timeout.
 
 Version 0.2.0 needs v1 logs. Only use --compact
@@ -185,6 +188,10 @@ tar -xzf "$tmp/$asset" -C "$tmp/extracted"
 )
 python3 tests/probes/export.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/examples/checked-export.sh"
 python3 tools/check_start.py "$tmp/extracted/rattletassk"
+cmp examples/session_receipts.py "$tmp/extracted/rattletassk/examples/session_receipts.py"
+for probe in standalone_help replay_gap; do
+  python3 "tests/probes/$probe.py" "$tmp/extracted/rattletassk/rattletassk"
+done
 python3 tests/probes/session_receipts.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/session.md"
 python3 tests/probes/unpack.py "$rt" "$tmp/extracted/rattletassk"
 for suite in session compact afterlight; do

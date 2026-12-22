@@ -6,6 +6,10 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+## 0.4.4 · 2026-12-22
+
+On x86-64-v3 Linux, keep 0.4.3 until the copy checks above pass. Both versions read v1 and compact v2. No conversion is needed. For rollback, stop writers, preserve the latest file and compare a copy against the saved head with 0.4.3. When retrying on 0.4.3, use the saved task guard to review changes even if the old hint suggests the receipt.
+
 - The Python session example now rejects malformed success receipts before returning them to the caller. The wire format is unchanged.
 - Help for `worker` and `session` now shows how to run them without one-shot options.
 - Retrying a task-scoped write after intervening work now points back to the supplied base. Keep the original guard and key. The event and its receipt stay unchanged.
