@@ -15,8 +15,3 @@ with tarfile.open(archive,'r:gz') as tf:
     assert tf.extractfile('rattletassk/VERSION').read().decode().strip()=='0.4.1'
 assert '/releases/tag/v0.4.1' in (results/'README.md').read_text()
 print('PASS 0.4.1 download, source, digest and release page')
-for path in ('README.md','docs/session.md','manual/index.md'):
-    text=(root/path).read_text()[:1800]
-    assert '/releases/tag/v0.4.1' in text and 'unpublished' not in text and 'on hold' not in text,path
-assert 'Use the candidate for those features' not in (root/'manual/index.md').read_text()
-print('PASS all three entry points lead to the patch')

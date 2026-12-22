@@ -1,6 +1,6 @@
 # One session per agent
 
-[Download 0.4.1](https://github.com/plomado/rattletassk/releases/tag/v0.4.1) if you need a copy.
+[Download 0.4.2](https://github.com/plomado/rattletassk/releases/tag/v0.4.2) if you need a copy.
 
 On a new host, check x86-64-v3 Linux support with `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop on failure. Start with `rattletassk --version` and `rattletassk --help`. On 0.2.0 use `rattletassk story` for a one-shot handoff. An early 0.4.0 candidate and its release report the same version. Check the archive checksum or [build from source](../README.md#build-and-test). On an unknown build, even `create --help` can write a task. Use the absolute path to the verified executable throughout.
 
