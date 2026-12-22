@@ -81,7 +81,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
-  for probe in edition help errors delivery wayfinding reflow queue manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
+  for probe in edition help errors delivery wayfinding reflow parsecost queue manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
   python3 tools/quickstart.py "$exe"
   for check in literal claim_race manual_rename; do python3 "tests/$check.py" "$exe"; done
   python3 tests/probes/release_plan.py "$exe"

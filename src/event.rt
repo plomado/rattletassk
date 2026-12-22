@@ -70,36 +70,36 @@ impl Event {
     }
 
     pub fn parse(line: &str) -> Result<(Event, String), String> {
-        let err = "expected canonical v1 JSON".to_string();
-        let (body, id) = line.rsplit_once(",\"id\":\"").ok_or(err.clone())?;
-        let id = id.strip_suffix("\"}").ok_or(err.clone())?;
+        let err = || "expected canonical v1 JSON".to_string();
+        let (body, id) = line.rsplit_once(",\"id\":\"").ok_or_else(err)?;
+        let id = id.strip_suffix("\"}").ok_or_else(err)?;
         if sha256(body.as_bytes()) != id {
             return Err("digest mismatch".to_string());
         }
-        let body = body.strip_prefix("{\"v\":1,\"seq\":").ok_or(err.clone())?;
-        let (seq, body) = body.split_once(",\"prev\":\"").ok_or(err.clone())?;
-        let (prev, body) = body.split_once("\",\"at\":").ok_or(err.clone())?;
-        let (at, body) = body.split_once(",\"by\":\"").ok_or(err.clone())?;
-        let (by, body) = body.split_once("\",\"request\":\"").ok_or(err.clone())?;
-        let (request, body) = body.split_once("\",\"event\":\"").ok_or(err.clone())?;
-        let (op, body) = body.split_once("\",\"task\":\"").ok_or(err.clone())?;
-        let (task, body) = body.split_once("\",\"text\":\"").ok_or(err.clone())?;
-        let text = body.strip_suffix('"').ok_or(err.clone())?;
+        let body = body.strip_prefix("{\"v\":1,\"seq\":").ok_or_else(err)?;
+        let (seq, body) = body.split_once(",\"prev\":\"").ok_or_else(err)?;
+        let (prev, body) = body.split_once("\",\"at\":").ok_or_else(err)?;
+        let (at, body) = body.split_once(",\"by\":\"").ok_or_else(err)?;
+        let (by, body) = body.split_once("\",\"request\":\"").ok_or_else(err)?;
+        let (request, body) = body.split_once("\",\"event\":\"").ok_or_else(err)?;
+        let (op, body) = body.split_once("\",\"task\":\"").ok_or_else(err)?;
+        let (task, body) = body.split_once("\",\"text\":\"").ok_or_else(err)?;
+        let text = body.strip_suffix('"').ok_or_else(err)?;
         for field in [seq, at] {
             if !field.bytes().all(|b| b.is_ascii_digit())
                 || (field.len() > 1 && field.starts_with('0'))
             {
-                return Err(err);
+                return Err(err());
             }
         }
         if text.chars().any(|c| c.is_control()) {
-            return Err(err);
+            return Err(err());
         }
         Ok((
             Event {
-                seq: seq.parse::<u64>().map_err(|_| err.clone())?,
+                seq: seq.parse::<u64>().map_err(|_| err())?,
                 prev: prev.to_string(),
-                at: at.parse::<u64>().map_err(|_| err.clone())?,
+                at: at.parse::<u64>().map_err(|_| err())?,
                 by: by.to_string(),
                 request: request.to_string(),
                 op: op.to_string(),
