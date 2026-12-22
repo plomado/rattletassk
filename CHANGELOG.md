@@ -6,6 +6,8 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- Sessions reject malformed JSON separators before applying a write or changing receipt mode. Complete requests at EOF and Unicode inside strings keep working.
+
 - Refused task actions identify the action, story number, ID and current state. Claim guidance keeps the original head guard and uses the same executable. Copy IDs without the brackets.
 
 ## 0.4.0 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.0)

@@ -28,7 +28,11 @@ The last request returns the two new events with the complete observation and ev
 | `["write",worker,head,key,op,...]` | Strict project guard. Use `root` only for init. The remaining arguments follow agent mode. |
 | `["task",worker,head,key,op,task,...]` | Independent task guard. Accept changes to other tasks. Reject changes to this task, decisions and project notes. |
 
-The input is a restricted JSON array of up to eight strings. Send literal UTF-8 with standard escapes for backslash, quote, newline, carriage return and tab. In Python use `json.dumps(args, ensure_ascii=False)`. The process reads until EOF.
+The input is a restricted JSON array of up to eight strings. Send literal UTF-8 with standard escapes for backslash, quote, newline, carriage return and tab. In Python use `json.dumps(args, ensure_ascii=False)`. Send a newline after every request. A complete final array also runs when the pipe closes, even if the sender dies before writing the newline. If you lose the reply, inspect the verified history for your request key before retrying. An incomplete array that is still valid UTF-8 gets an `invalid` reply and cannot reserve a key.
+
+A cut inside a multibyte character ends the process with `session input must be UTF-8` on stderr. There is no JSON reply for that frame. Earlier complete requests may have committed. Restart with the same executable. Use the one-shot `read` command to check the worker, request key and full predecessor ID, then start a fresh session with `["story"]`. Never reuse a label from the closed session. Repeat an uncertain write only with its original guard and key.
+
+The current source rejects nonbreaking spaces and other non-JSON separators outside strings. For example, a pasted nonbreaking space after a comma can produce `Send one JSON array of UTF-8 strings per line.` Serialize the array again. Preserve the text inside each string. Released 0.4.0 can accept those malformed separators, so check the original request key first.
 
 ## What to do with a reply
 

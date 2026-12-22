@@ -44,9 +44,25 @@ for fmt in ([],['--compact']):
         # Historically a complete final JSON value can end at EOF.
         assert exchange(b'["story"]\n'+good[:-1])[-1]['code']=='invalid'
         assert log.read_bytes()==original
-        assert exchange(b'["story"]\n'+good)[-1]['code']=='accepted'
+        for cut in range(1,4):
+            fragment=good[:-2]+'🎬'.encode()[:cut]
+            for suffix in (b'',b'\n'+good+b'\n'):
+                p=sp.run([cli,'session'],cwd=d,input=b'["story"]\n'+fragment+suffix,
+                         capture_output=True,timeout=10)
+                assert p.returncode==1 and b'session input must be UTF-8' in p.stderr
+                assert json.loads(p.stdout)['code']=='snapshot' and log.read_bytes()==original
+        accepted=exchange(b'["story"]\n'+good)
+        assert accepted[-1]['code']=='accepted'
+        # In a new client H1 refers to the new tip, so it is the wrong retry base.
         replies=exchange(b'["story"]\n'+good+b'\n'+good)
-        assert [r['code'] for r in replies]==['snapshot','replayed','replayed']
+        assert [r['code'] for r in replies]==['snapshot','invalid','invalid']
+        assert all('different proposal' in r['message'] for r in replies[1:])
+        base=json.loads(sp.check_output([cli,'read'],cwd=d).splitlines()[0])['id']
+        saved=log.read_bytes()
+        retry=sp.check_output([cli,'--by','sky','--at',base,'--request','same','note',text],cwd=d)
+        assert json.loads(retry)['seq']==2 and log.read_bytes()==saved
         assert exchange(b'["story"]\n')[0]['events'][-1]==[2,'sky','note','',text]
         assert len(log.read_bytes().splitlines())==2
+        next_note=good.replace(b'"same"',b'"another"')
+        assert [r['code'] for r in exchange(b'["receipts",\x0b"rows"]\n["story"]\n'+next_note+b'\n'+next_note)]==['invalid','snapshot','accepted','replayed']
         print('PASS session separators,',len(invalid)+len(bad),'invalid frames, CRLF, Unicode payload and retry',fmt)

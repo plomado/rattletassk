@@ -31,7 +31,9 @@ impl Labels {
 // A restricted JSON array of UTF-8 strings. Only the escapes used in the
 // event format are accepted. Never interpret command lines or shell quoting.
 fn arguments(line: &str) -> Option<Vec<String>> {
-    let mut rest = line.trim().strip_prefix('[')?.trim_start();
+    // LF delimits frames. JSON allows only these three other separators.
+    let ws: &[char] = &[' ', '\t', '\r'];
+    let mut rest = line.trim_matches(ws).strip_prefix('[')?.trim_start_matches(ws);
     let mut args = Vec::new();
     loop {
         rest = rest.strip_prefix('"')?;
@@ -46,11 +48,11 @@ fn arguments(line: &str) -> Option<Vec<String>> {
             return None;
         }
         args.push(decode(raw).ok()?);
-        rest = rest[end+1..].trim_start();
+        rest = rest[end+1..].trim_start_matches(ws);
         if rest == "]" {
             return Some(args);
         }
-        rest = rest.strip_prefix(',')?.trim_start();
+        rest = rest.strip_prefix(',')?.trim_start_matches(ws);
     }
 }
 
