@@ -8,6 +8,21 @@ Packaging runs the first-use probe on each compiler output. Publication readines
 
 Read the [verb review](docs/verbs.md) before publishing. Run `python3 tests/probes/first_use.py bin/rattletassk`. The probe exercises help in empty and initialized directories, then copies a project to another worker. Inspect the actual instructions too. Repeat the handoff with a fresh reader. Keep verification open if help writes data or the suggested path hides a later decision. Check the general instructions on a personal project. They must make sense without a business relationship. A passing benchmark or a valid log does not satisfy these checks.
 
+## Who retests the instructions?
+
+The person claiming verification records the source commit, both compiler results, affected procedures and any exceptions on that release task. The table names the last checked version for each procedure. Recheck it at each release and whenever a command, output, screenshot or example changes.
+
+| Procedure and source | Responsible role | Last checked | How to catch drift |
+| --- | --- | --- | --- |
+| First project in [the manual](manual/index.md) | CLI maintainer | 0.4.0 revised source | Replay all five commands, reopen the project and compare the complete and short copies. Run the rename test below. |
+| [Help, errors and task ownership](README.md#commands) | CLI maintainer | 0.4.0 revised source | Check literal flags, guarded recovery, competing writers and matching error text in the rendered reference. |
+| [Worker handoff](README.md#how-an-agent-should-work) and [sessions](docs/session.md) | Agent workflow maintainer | 0.4.0 revised source | Run first use, queue, session and transcript checks. Read the copied story before claiming. |
+| [Improvement](docs/improvement.md) and [review](docs/review.md) | Review maintainer | 0.4.0 with H001–H100 | Replay old reviews, challenge an omitted risk and reject a malformed edition. |
+| Release planning, Linux packaging and rollback | Release maintainer | 0.4.0 candidate | Run the release suite and clean candidate rehearsal below. Check the exact source and extracted files before signing off. |
+| [Manual build](manual/README.md), handoff and benchmark pages | Documentation maintainer | 0.4.0 candidate | Build all seven pages, check navigation, example links and version captions. Measurements stay attached to the tested revision. |
+
+For a rename, search the old spelling in `README.md`, `manual/`, `docs/`, `examples/` and the archive instructions in `tools/candidate.sh`. Check screenshots visually. Run `python3 tests/manual_rename.py bin/rattletassk`. Its disposable command wrapper refuses `story`. The check must name the affected page and CLI maintainer, reject incorrect counts and pass the restored example. Run `python3 tools/quickstart.py bin/rattletassk` to catch swapped counts, broken reopen commands and failed temporary directories. Repeat with the comparison binary. Have a second reader follow the corrected instructions before clearing the finding. Rerun the manual build for changed pages. Keep verification open on any mismatch.
+
 ## Review improvements
 
 Run `python3 tools/improve.py status` before choosing a candidate. The [research and regression checks](docs/improvement.md) apply to agent improvements. The packaging script and readiness command stop for unfinished or unverified improvement work. An unclaimed research proposal alone does not hold up unrelated releases.
@@ -42,7 +57,7 @@ On a separate Linux build host use an empty staging directory. Transfer just the
 git status --porcelain   # expect no changes
 {
   echo "# $(git rev-parse HEAD)"
-  git ls-files -z what-people-hate-about-software.md VERSION CHANGELOG.md build.sh project.jsonl src proofs tools tests docs/session.md examples/demo.py examples/parallel.py examples/afterlight/{index.html,project.jsonl} | xargs -0 sha256sum
+  git ls-files -z what-people-hate-about-software.md VERSION CHANGELOG.md build.sh project.jsonl src proofs tools tests manual/index.md docs/session.md examples/first-project.sh examples/demo.py examples/parallel.py examples/afterlight/{index.html,project.jsonl} | xargs -0 sha256sum
 } > /tmp/SOURCE.sha256
 ```
 
@@ -66,7 +81,9 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
-  python3 tests/probes/first_use.py "$exe"
+  for probe in edition help errors queue manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
+  python3 tools/quickstart.py "$exe"
+  for check in literal claim_race manual_rename; do python3 "tests/$check.py" "$exe"; done
   python3 tests/probes/release_plan.py "$exe"
   python3 tests/review.py "$exe"
   python3 tests/improve.py "$exe"

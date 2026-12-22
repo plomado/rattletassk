@@ -30,7 +30,7 @@ For example, here is the extra field for a hypothetical speed change that risks 
 ```json
 {
   "checks": {
-    "H039": {"test": "Time ten reads of the same 1,000-item queue on both builds.", "observation": "Median time fell from 85 ms to 62 ms and both lists contained 1,000 items.", "verdict": "pass"},
+    "H039": {"test": "On both builds repeat 20 searches and edits at 50 and 50,000 records on the same host. Target p95 below 100 ms.", "observation": "Illustrative median/p95 in ms at 50 then 50,000 records. Search 1/2 and 70/95 became 1/2 and 62/89. Edits 2/4 and 75/98 became 2/4 and 71/96. Results and saved values matched.", "verdict": "pass"},
     "H068": {"test": "Give a fresh agent the copied project after the recovery decision.", "observation": "The agent found decision 5 and kept the old disk pending a second copy.", "verdict": "pass"}
   }
 }

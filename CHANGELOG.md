@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Migrated to Plomado's [100 user checks](what-people-hate-about-software.md) for improvement proposals, independent design and user reviews, and review replay. Packaging and publication readiness now run the first-use check. The compiled CLI and project formats are unchanged.
+- Migrated to Plomado's [100 user checks](what-people-hate-about-software.md) for improvement proposals, independent design and user reviews, and review replay. Packaging and publication readiness now run the first-use check. Existing project formats remain readable.
 
-- Reopened 0.4.0 verification. Asking for command help can create events. The suggested handoff can omit a later decision. See the [first-use review](docs/verbs.md).
+- Fixed command help, mistaken task references and recovery after a refused completion. On revised builds, use `note -- --help` to save the literal help flag.
+- Added `list --context` for checking which copy is active. Personal projects get instructions based on ownership and available work. A handoff starts with the project story.
+- Packaging checks the first project against both compilers and rejects stale instructions. The human walkthrough still holds 0.4.0. See the [first-use review](docs/verbs.md).
 
 ## 0.4.0 · 2026-12-22 · Candidate
 

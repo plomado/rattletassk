@@ -8,11 +8,13 @@ If a note on the disk covers it, use a note. When several people or agents take 
 
 Rattletassk keeps that history in one plain-text file, `project.jsonl`. Run `rattletassk story` to read it in order. The software records what people and agents report. It cannot check a backup for you.
 
-> The 0.4.0 candidate is on hold. Use `rattletassk --help` for help. In this build, `create --help` creates a task. Start a handoff with `story` because task history alone omits project decisions. [Read the first-use review](https://github.com/plomado/rattletassk/blob/main/docs/verbs.md).
+**The 0.4.0 release is on hold.** Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version.
 
 ## Try a first project
 
-[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on Linux. Start in the checkout with the binary at `bin/rattletassk`. These commands create a disposable project.
+[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It creates a disposable project, stops on the first error and prints the folder on its last line. If setup fails, fix the temporary directory and rerun the script from the checkout.
+
+The following steps are for review. Use the script above with its error handling. Pasting just the body into an interactive shell could write to your starting folder if setup fails.
 
 ```bash
 rt="$PWD/bin/rattletassk"
@@ -24,9 +26,17 @@ cd "$(mktemp -d)"
 "$rt" verify
 ```
 
-A new worker can read the project from the beginning. When the history gets too large, use a verified earlier head with `since`, or read a single task with `history`. Keep the full file as the record.
+Expect `OK 3` followed by a 64-character head ID. The three events are the project name, the box office decision and one open task. The file is `project.jsonl` in the temporary folder. Save the path printed on the last line. Keep the head ID for comparison.
+
+To reopen it, first set `rt` to the absolute path of the same executable, for example `rt=/home/pat/rattletassk/bin/rattletassk`. Return to the printed folder and run `"$rt" story` and `"$rt" verify` again. Look for **Keep the Saturday screening available when Friday sells out** and the same head.
+
+If you see `OK 2`, the first two records can be intact while the task is missing. Check the folder and read the story. Keep both files if a copy differs. Compare against the source and restore a verified complete copy in a separate folder. If you are just practicing, repeat the example in a fresh directory. Never append a replacement task before checking whether you opened the wrong copy.
+
+Procedure owner — CLI maintainer. Last verified with 0.4.0.
 
 ## Can another worker take over?
+
+Start with `rattletassk story`. A task’s `history` omits project decisions. If the project has outgrown a full read, use `since` with a head you reviewed earlier before narrowing to a task.
 
 A worker received a festival website and 999 events. The open list showed three unresolved decisions. The full history revealed two more. The worker changed the printed schedule, then handed the remaining browser check to someone who could run it.
 

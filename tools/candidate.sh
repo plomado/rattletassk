@@ -44,6 +44,16 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tests/probes/help.py "$cli"
   python3 tests/probes/errors.py "$cli"
   python3 tests/claim_race.py "$cli"
+  # Exact metadata. A substring could match a former owner or 0.4.01.
+  if [[ $(grep '^Procedure owner' manual/index.md) != "Procedure owner — CLI maintainer. Last verified with $version." ]]; then
+    echo 'FAIL manual/index.md — CLI maintainer must verify this version' >&2
+    exit 1
+  fi
+  python3 tests/probes/edition.py "$cli"
+  python3 tests/probes/queue.py "$cli"
+  python3 tests/probes/manual_example.py "$cli"
+  python3 tools/quickstart.py "$cli"
+  python3 tests/manual_rename.py "$cli"
   python3 tests/probes/first_use.py "$cli"
   python3 tests/probes/release_plan.py "$cli"
   if [[ $previous == 'rattletassk 0.2.0' ]]; then

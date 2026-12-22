@@ -10,7 +10,7 @@ Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 Ki
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
-The [first-use review](docs/verbs.md) found that commands such as `create --help` can write a task. Use `rattletassk --help` for help. Read `story` before relying on task history. A project decision can change what is safe to do next.
+On 0.2.0 and the original 0.4.0 candidate, `create --help` can write a task. If unsure, use `rattletassk --help`. [Revised source](docs/verbs.md) includes read-only command help. Start a handoff with `story` because a later project decision can change what is safe to do.
 
 ## A festival website in one day
 
@@ -136,12 +136,12 @@ Use a disposable directory. This preview targets local, cooperating writers on x
 ```bash
 # From the repository root after building
 rt="$PWD/bin/rattletassk"
-work=$(mktemp -d)
-cd "$work"
-"$rt" init "Workspace picker"
-"$rt" decision "We need an actual launch test. The build passed before the crash."
-"$rt" create "Launch the packaged app on a disposable workspace"
-"$rt" list
+work=$(mktemp -d) &&
+cd -- "$work" &&
+"$rt" init "Workspace picker" &&
+"$rt" decision "We need an actual launch test. The build passed before the crash." &&
+"$rt" create "Launch the packaged app on a disposable workspace" &&
+"$rt" list &&
 "$rt"
 ```
 
@@ -204,6 +204,8 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 **Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. `--by` defaults to `USER` or `local`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
 
 ## Commands
+
+On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) onward, use `rattletassk create --help` for usage. Put `--` immediately after the command to save a literal help flag, as in `rattletassk note -- --help`. The latter saves a note. On older builds use only `rattletassk --help` for help. The version number alone cannot distinguish the two 0.4.0 builds.
 
 | Command | Effect |
 | --- | --- |

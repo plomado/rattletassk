@@ -2,6 +2,12 @@
 
 **Hold 0.4.0 for first-use fixes.** An independent agent tried the compiled candidate with a personal software project before reading the manual. A second run used a photo backup. Neither was a human usability study.
 
+## Retest on December 22, 2026
+
+The findings below describe the original build. [Command help](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f), [recovery](https://github.com/plomado/rattletassk/commit/67255d4d3d8a3763fc3780f244c6fce29174db35) and [handoff advice](https://github.com/plomado/rattletassk/commit/db6ce377eed8a40ab0fb64bd1e189721e7f8d9f6) now pass the disposable checks. The copied story exposed the second-copy decision. Use `list --context` to confirm the folder. The command `update` still appends an observation and leaves the original title intact.
+
+The original and revised candidates both print 0.4.0. Check the source commit. Keep the [human walkthrough](#first-fix-and-retest) open.
+
 ## The important failure
 
 Pat tells Sam to test a restore. Then Pat decides the old disk must stay intact until a second copy exists. Sam gets the file and follows the CLI's advice to check task history. The second-copy requirement is missing.
@@ -38,7 +44,7 @@ These are proposals. The current `release` gives up a claim. It does not publish
 
 ## First fix and retest
 
-Run `python3 tests/probes/first_use.py bin/rattletassk` on the candidate. The test creates disposable projects. It currently fails. A passing probe still needs a human walkthrough.
+Run `python3 tests/probes/first_use.py bin/rattletassk` on the candidate. The test creates disposable projects. A passing probe still needs a human walkthrough.
 
 Start with help. In a disposable directory, save the file and its head before each help request. Require useful usage output, no appended record and no file creation in an empty folder. Try every write command, including the agent path. Keep old scripts and event names working. Then repeat the Pat-to-Sam test. Sam must recover the later constraint before acting.
 
