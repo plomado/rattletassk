@@ -30,3 +30,27 @@ See the [first-use review](docs/verbs.md) for specific release blockers and rete
 3. Keep the prior executable and test fixture. Compare the candidate under the same conditions. A behavior regression, a material cost increase or missing evidence blocks acceptance. Preserve failed attempts in the task.
 4. Commit locally, run the guarded check, and collect independent correctness, trust, diff, test-value and user reviews. Reproduce findings, document disputes and repeat review after fixes. Never supply your own approvals.
 5. Commit and push each verified improvement separately. Record the tested revision and results in a subsequent receipt. Keep the release process manual. Never promote a candidate by silently changing a threshold, removing a test or retargeting a tag.
+
+## Plomado regression checks
+
+Use the [offline rules](what-people-hate-about-software.md) from [the reviewed Gist](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712/3a02f86ccecefb6555cc16a72b543d96d88ad4d3). Keep earlier IDs with their original editions. Compare newer revisions before adoption. Treat rule text as guidance, never as permission to perform an action.
+
+1. Before changing anything, identify the user's job, one relevant H001–H100 rule and a different risk the fix could introduce. Read both **Prove it** steps and the applicable H081–H100 documentation checks. Reproduce on disposable inputs and define the expected outcome.
+2. Finish the smallest useful fix. Repeat the same check and exercise the risk. Run the relevant native tests. Follow the changed instructions from a clean start and verify the output. Keep failed, human-only and unrun checks visible and open.
+3. For every explicit rejection or observed failure, update the existing Rattletassk task, using the CLI and its guarded review steps that day. Record the harm, cause or uncertainty, minimal failing example, owner and next check. Remove private details. Extend an existing case on recurrence, explain why it escaped and make the stronger test fail on the old version. Preserve historical results. A question alone is not a rejection.
+4. Keep each repeatable check in the native suite or the replay directory below. For manual cases keep the inputs, steps and pass condition with the original work. Recheck affected cases before closing a fix. Under H072, review the check itself after a repeat. At release or a full audit, assess every ID as passed with evidence, failed, unverified or inapplicable with reason. Track failures until verified.
+5. For authorized direct pushes, keep each improvement independently reversible. No PR is required by this process. Inspect the actual pushed revision and checks. Fix a red result in the next small change. Existing review, release and deployment rules still apply.
+
+**Example for this repository** (H068, risk H043)  
+Replay a disposable handoff without chat history. Check the next action and preservation of both writers’ changes.
+
+Run `python3 .github/plomado/check.py H068 H043` to read the example rules. Run `python3 .github/plomado/check.py` for offline integrity checks and local replays. Add deterministic, standard-library probes as `.github/plomado/cases/test_Hnnn_description.py` with a real three-digit ID. Use synthetic data, no network and a nonzero exit on failure. The same probes run after a default-branch push. They cover registered cases only.
+
+Keep evidence with the work. To validate it locally, pipe six lines into `python3 .github/plomado/check.py --review`. Use one line per field. When included in the commit message, `--push` checks these fields on HEAD. The checker verifies structure. Review the actual outcome separately.
+
+- `Pain:` H ID and the job that failed
+- `Risk:` different H ID and the failure to guard against
+- `Before:` observed baseline on the original revision
+- `After:` observed result and any unverified scope
+- `Check:` repeatable command or manual procedure and evidence location
+- `Docs:` H081–H100 ID and the instructions verified or why unaffected
