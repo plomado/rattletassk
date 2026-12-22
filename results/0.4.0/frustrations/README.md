@@ -1,6 +1,6 @@
 # Rattletassk against 100 software frustrations
 
-**Hold 0.4.0.** Asking for help can save a task. Following a suggested handoff can miss a decision about whether to erase a disk. Both problems also reproduced with the 0.2.0 executable.
+**Original audit · 0.4.0 remains on hold.** In the builds originally tested, asking for help could save a task. Following a suggested handoff could miss a decision about whether to erase a disk. Both problems also reproduced with the 0.2.0 executable.
 
 Reviewed December 22, 2026 against the [exact Gist revision](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712/3a02f86ccecefb6555cc16a72b543d96d88ad4d3) and [repository at review](https://github.com/plomado/rattletassk/tree/90aa4802498458f5c20220189aaaacb20a95c0ca). Each H number below refers to that revision. The original P numbers have different meanings.
 
@@ -13,7 +13,34 @@ Reviewed December 22, 2026 against the [exact Gist revision](https://gist.github
 
 These are 100 review judgments. The executable tests cover a subset. Examples about invoices, accounts or websites were adapted to local work where there was an equivalent action. No human usability or assistive technology test was performed.
 
-## What to fix first
+## Retest of the twelve reported failures
+
+The original table below describes the earlier executables. On December 22, 2026 we repeated the failed cases on the revised source. The [project log](../../../project.jsonl#L133) includes the proposals, rejections, revised checks and exact commits. The 33 unverified items and the 32 outside scope keep their original status. Passing these cases does not prove the whole rule or replace a human trial. See [the tested source](https://github.com/plomado/rattletassk/tree/8386470dcf1e35c22c203008e4ed9cb7ec5d0166) and [the manual](https://plomado.github.io/rattletassk/).
+
+| Original finding | What the new check established |
+| --- | --- |
+| H098 | [The new reader](https://github.com/plomado/rattletassk/commit/9f97e69743044ff544a4cefce40c5a56b73a7448) takes all 100 rules from the pinned edition and rejects mixed IDs. The [Build Lab copy](https://github.com/plomado/build-lab/commit/67cd222232eb9a918f60c5a91f3d8a0fb39c02a5) matched. Existing P reviews still replay under their original edition. |
+| H015 | [Help](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) left files untouched across all 60 first-use attempts per executable. A separate test stored literal help flags and kept a compact project named `--` intact. |
+| H007, H014, H017, H091 | [Recovery](https://github.com/plomado/rattletassk/commit/67255d4d3d8a3763fc3780f244c6fce29174db35) distinguishes a missing project, a story number, a sequence, a missing digest and three refused completions. Search the [actual messages](../../../README.md#when-a-command-fails). A hold inserted before the suggested claim stops it without writing. |
+| H013, H020, H065, H068 | [Personal handoff](https://github.com/plomado/rattletassk/commit/db6ce377eed8a40ab0fb64bd1e189721e7f8d9f6) passed in one-shot and all three session modes. With identical copies, `list --json --context` identified the directory. Ordinary list output omits local paths. A closed queue stopped suggesting a claim. Sam found the second-copy decision through `story`. |
+| H084, H099 | [The first project](../../../manual/index.md#try-a-first-project) now gives the path, task title, expected event count and recovery for a short copy. The packaging checks reject a simulated rename and identify the guide and maintainer. [Owners and retests](../../../RELEASING.md#who-retests-the-instructions) are part of manual release review. |
+
+### What got slower
+
+We ran [the original replay](replay.py) again on the same Linux host, alternating the retained Rattle build and the revised one in both orders. The original hash is in the audit below. The revised binary at `db6ce37` has SHA-256 `821f0a760f82d40447699ef850313c4a0503b39e86e09064ce0ff7662be080d7`. Each cell is median / p95 milliseconds across 20 launches after warm-up.
+
+| Order | Build | List 50 | List 50,000 | Guarded note 50 | Guarded note 50,000 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Original | 0.50 / 0.63 | 76.37 / 81.61 | 0.93 / 2.90 | 77.88 / 125.10 |
+| 2 | Revised | 0.54 / 0.66 | 79.02 / 94.12 | 1.02 / 1.80 | 80.00 / 91.25 |
+| 3 | Revised | 0.54 / 0.64 | 80.55 / 94.82 | 0.96 / 1.29 | 77.42 / 86.13 |
+| 4 | Original | 0.50 / 0.56 | 74.40 / 81.07 | 0.88 / 0.94 | 78.35 / 84.06 |
+
+A fresh build from `8386470` ran the same replay at 79.43 / 85.28 ms for the 50,000-event list and 78.85 / 81.40 ms for the guarded note. The archive rehearsal used this separate build. Its checksum and limitations are recorded under [verification](../../../project.jsonl#L219).
+
+Large-list medians and p95 were higher in both orders. These runs do not isolate the cause. The release guard measures verification on 999 events, a different operation. H039 stays unverified. The five-request session check went from 389 to 386 tokens at the same 1,064 stored bytes. That small fixture cannot establish the cost of taking over a real project.
+
+## Original priorities
 
 1. [Protect help and handoffs](../../../project.jsonl#L102). In an empty folder, init with help created a file. In existing projects, create, note and decision saved help as content. All four failures occurred with bare commands and with an explicit worker using `--by`. That makes eight writing paths in 60 attempts per executable. For now use `rattletassk --help` and read `story` before relying on task history.
 2. [Recover from mistakes](../../../project.jsonl#L128) and [identify the destination and next action](../../../project.jsonl#L129). In a project with no open items, the agent was told to claim one. A [personal project](../../../project.jsonl#L111) still elicited instructions about a customer.
