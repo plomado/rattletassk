@@ -1,0 +1,39 @@
+# One session per agent
+
+Build from source and run `rattletassk session` in the project directory. The released 0.2.0 binary predates this command. An agent keeps its own process open and exchanges one UTF-8 JSON line at a time. There is no shared service, label file or background worker. The lock is released between commands. Every operation still replays the file.
+
+## Try the handoff
+
+In an empty directory, start the session and send each request after reading the previous response. The following inputs assume a successful run without other writers. A real client must use the labels it receives.
+
+```jsonl
+["write","lead","root","festival.start","init","Afterlight festival preview","--compact"]
+["write","lead","H1","festival.repeat","create","Keep the Saturday screening available when Friday sells out. Parents planning a weekend visit were seeing a warning for the whole film.","Friday shows sold out. Saturday still offers a working calendar action for the same film."]
+["task","editor","H2","repeat.take","claim","T1"]
+["history","T1"]
+["write","editor","H3","repeat.find","update","T1","The badge used film capacity for both dates. A check for the Friday warning still passed when Saturday disappeared.","Read availability from each screening and test both actions together at 375 px."]
+["write","editor","H4","repeat.verify","complete","T1","Opened the film at 375 px with Friday full, then followed its Saturday link without a reload. Repeated with the old film flag as a negative control.","Friday showed sold out and Saturday exported the right date. The old flag hid Saturday. The external box office was outside this offline test."]
+["since","H3"]
+```
+
+The last request returns the two new events with the complete observation and evidence. For an existing project, begin with `["story"]`. Use the returned `head` for the next proposal. A snapshot row contains sequence, actor, operation, task label and text, in that order. Project notes have an empty task label. The one-shot `read` command provides full IDs, timestamps and request keys.
+
+| Request | Behavior |
+|---|---|
+| `["story"]` | Read the entire verified chronology and bind the current head. |
+| `["since","H3"]` | Read all later events or report a missing cursor. No changes gives an empty array. |
+| `["history","T1"]` | Read one task. Its snapshot head covers the whole project. Review intervening project decisions with `since` before advancing your working base. |
+| `["write",worker,head,key,op,...]` | Strict project guard. Use `root` only for init. The remaining arguments follow agent mode. |
+| `["task",worker,head,key,op,task,...]` | Independent task guard. Accept changes to other tasks. Reject changes to this task, decisions and project notes. |
+
+The input is a restricted JSON array of up to eight strings. Send literal UTF-8 with standard escapes for backslash, quote, newline, carriage return and tab. In Python use `json.dumps(args, ensure_ascii=False)`. The process reads until EOF.
+
+## What to do with a reply
+
+- **accepted** carries the new head, a task label when applicable and coaching in `next`. The full event is saved once. If `reviewSince` appears, read from that older label to see the intervening events.
+- **stale** leaves the log unchanged. Run `since` with the original label. Review the new facts before deciding whether to proceed. A missing cursor can indicate another branch.
+- **needs_detail**, **usage**, **invalid_scope**, **invalid** and **rejected** require correction. A failed proposal does not reserve a new request key.
+- **replayed** returns the original receipt head. Later work may already exist. Use `since` before continuing.
+- A fatal I/O or verification error may end the session. If a receipt was lost, inspect the verified log for the request key before attempting another write. Within a live session, retry the same proposal and key. After restart recover full IDs from the one-shot CLI and verify the original base before retrying.
+
+**Labels belong to one running process.** An agent can call a revision H1 while another calls that same revision H3. Never send labels across processes, store them for a later session, or derive them from event numbers. Keep the worker identity and request keys stable. A new process starts with empty label tables and may reuse names. The engine expands each label back to the original full ID before applying the ordinary write checks. See [the concurrent session test](../tests/session.py).

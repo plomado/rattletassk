@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `rattletassk session` for short process-local task and revision labels, coached receipts and incremental reads using the same guarded command path.
+
 - Added optional `init NAME --compact` for new logs. The v2 storage codec preserves full IDs and explicit predecessors. Existing v1 logs keep their format. Older binaries need a v1 export.
 
 - Added the Afterlight website example and a repeatable local comparison with Backlog.md. The engine has no new runtime dependency.

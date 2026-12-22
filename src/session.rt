@@ -1,0 +1,145 @@
+#![dialect(Rust)]
+// Process-local labels. The native one-shot path owns every lock, validation,
+// recovery check and sync. No shell and no per-project cache or service.
+use crate::event::{decode, escape, Event};
+use std::collections::BTreeMap;
+use std::io::BufRead;
+
+#[derive(Default)]
+struct Labels {
+    by_name: BTreeMap<String,String>,
+    by_value: BTreeMap<String,String>,
+}
+
+impl Labels {
+    fn bind(&mut self, prefix: &str, value: &str) -> String {
+        if let Some(name) = self.by_value.get(value) {
+            return name.clone();
+        }
+        let name = format!("{}{}", prefix, self.by_name.len() + 1);
+        self.by_name.insert(name.clone(), value.to_string());
+        self.by_value.insert(value.to_string(), name.clone());
+        name
+    }
+
+    fn lookup(&self, name: &str) -> Result<String,String> {
+        self.by_name.get(name).cloned().ok_or_else(||
+            "Unknown session label. Read story in this session.".to_string())
+    }
+}
+
+// A restricted JSON array of UTF-8 strings. Only the escapes used in the
+// event format are accepted. Never interpret command lines or shell quoting.
+fn arguments(line: &str) -> Option<Vec<String>> {
+    let mut rest = line.trim().strip_prefix('[')?.trim_start();
+    let mut args = Vec::new();
+    loop {
+        rest = rest.strip_prefix('"')?;
+        let mut escaped = false;
+        let end = rest.char_indices().find(|(_,c)| {
+            let stop = !escaped && *c == '"';
+            escaped = !escaped && *c == '\\';
+            stop
+        })?.0;
+        let raw = &rest[..end];
+        if raw.chars().any(|c| c.is_control()) || args.len() >= 8 {
+            return None;
+        }
+        args.push(decode(raw).ok()?);
+        rest = rest[end+1..].trim_start();
+        if rest == "]" {
+            return Some(args);
+        }
+        rest = rest.strip_prefix(',')?.trim_start();
+    }
+}
+
+#[derive(Default)]
+pub struct Session {
+    heads: Labels,
+    tasks: Labels,
+}
+
+impl Session {
+    pub fn snapshot(&mut self, id: &str, events: Vec<String>) -> String {
+        let head = self.heads.bind("H",id);
+        format!("{{\"code\":\"snapshot\",\"head\":\"{}\",\"events\":[{}]}}",head,events.join(","))
+    }
+
+    pub fn row(&mut self, e: &Event) -> String {
+        let label = if e.task.is_empty() { String::new() } else { self.tasks.bind("T",&e.task) };
+        format!("[{},\"{}\",\"{}\",\"{}\",\"{}\"]",e.seq,e.by,e.op,label,escape(&e.text))
+    }
+
+    pub fn receipt(&mut self, event: &Event, id: &str, base: &str, replay: bool) -> String {
+        let head = self.heads.bind("H",id);
+        let task = if event.task.is_empty() { String::new() } else { self.tasks.bind("T",&event.task) };
+        let code = if replay { "replayed" } else { "accepted" };
+        let next = if replay {
+            format!("Original receipt. Run since {} before further work.",head)
+        } else {
+            crate::coach::guidance(&event.op,&task)
+        };
+        let gap = if base != event.prev {
+            format!(",\"reviewSince\":\"{}\"",self.heads.bind("H",base))
+        } else { String::new() };
+        format!("{{\"code\":\"{}\",\"head\":\"{}\",\"task\":\"{}\",\"next\":\"{}\"{}}}",
+            code,head,task,escape(&next),gap)
+    }
+
+    fn request(&mut self, a: &[String]) -> Result<String,String> {
+        let mut read = vec!["--agent".to_string(), "session".to_string(), a[0].clone()];
+        match (a[0].as_str(),a.len()) {
+            ("story",1) => (),
+            ("since",2) => read.push(self.heads.lookup(&a[1])?),
+            ("history",2) => read.push(self.tasks.lookup(&a[1])?),
+            ("write",_) | ("task",_) => return self.write(a),
+            _ => return Err("Use story, since HEAD, history TASK, write or task.".to_string()),
+        }
+        crate::execute(read,Some(self))
+    }
+
+    fn write(&mut self, a: &[String]) -> Result<String,String> {
+        let scope = if a[0] == "write" { "--at" } else { "--task-at" };
+        if a.len() < 5 || a[1].is_empty() || a[3].is_empty() {
+            return Err("Use write or task, worker, head, request key, command and arguments.".to_string());
+        }
+        let op = a[4].as_str();
+        if op == "init" && (a[2] != "root" || !(a.len() == 6 || (a.len() == 7 && a[6] == "--compact"))) {
+            return Err("Use root, a request key, init, project name and optionally --compact.".to_string());
+        }
+        if (op == "note" || op == "claim" || op == "release") && a.len() != 6 {
+            return Err("Expected one argument after the command.".to_string());
+        }
+        let base = if a[2] == "root" && op == "init" {
+            a[2].clone()
+        } else {
+            self.heads.lookup(&a[2])?
+        };
+        let mut cmd = vec!["--agent".to_string(), a[1].clone(), scope.to_string(),
+            base, "--request".to_string(), a[3].clone(), a[4].clone()];
+        match op {
+            "claim" | "release" | "update" | "complete" | "reopen" if a.len() >= 6 => {
+                cmd.push(self.tasks.lookup(&a[5])?);
+                cmd.extend_from_slice(&a[6..]);
+            }
+            "init" | "create" | "decision" | "note" => cmd.extend_from_slice(&a[5..]),
+            _ => return Err("Expected a write command and its arguments.".to_string()),
+        }
+        crate::execute(cmd, Some(self))
+    }
+}
+
+pub fn run() {
+    let mut session = Session::default();
+    for line in std::io::stdin().lock().lines() {
+        let line = line.unwrap_or_else(|_| crate::fail("session input must be UTF-8"));
+        let reply = arguments(&line)
+            .ok_or_else(|| "Send one JSON array of UTF-8 strings per line.".to_string())
+            .and_then(|a| session.request(&a))
+            .unwrap_or_else(|e| if e.starts_with("{\"code\":") { e } else { format!("{{\"code\":\"invalid\",\"message\":\"{}\"}}",escape(&e)) });
+        crate::send(reply.as_bytes());
+        crate::send(b"\n");
+        crate::flush();
+    }
+}

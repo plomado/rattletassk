@@ -36,6 +36,10 @@ When the worker says “done,” the CLI asks what it checked and what it observ
 
 These are real terminal sessions using disposable data. [Run the evidence example](examples/demo.py) to see the CSV comparison.
 
+## Short references for agents
+
+The unreleased [session command](docs/session.md) keeps full identifiers in memory. Start `rattletassk session` and send `["story"]` on its own line. Keep the process open. After reviewing the project, use the returned labels for guarded writes and `["since","H1"]` for changes after H1. Each agent needs its own session. Labels expire at exit. Both v1 and compact v2 projects work.
+
 ## Several agents on one computer
 
 Processes can share a login and a single local file. Create one worker ID per agent and retain it for that worker's entire assignment. A session restart must recover the same ID to release or complete its claim. Labels alone are not authentication.
@@ -195,6 +199,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 | Command | Effect |
 | --- | --- |
+| `session` | Unreleased. Exchange JSON lines with short labels and compact receipts. |
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
 | `init NAME --compact` | Unreleased. Start a smaller v2 log. All writers and readers need the new build. |
 | `create TITLE` | Open a task. The receipt contains its permanent ID. |

@@ -1,6 +1,7 @@
 #![dialect(Rust)]
 mod coach;
 mod compact;
+mod session;
 mod digest;
 mod event;
 mod rules;
@@ -17,6 +18,7 @@ const LOG: &str = "project.jsonl";
 const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LABEL
   rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] | story | history PREFIX]
   rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
+  rattletassk session    (JSON arrays on stdin, one reply per line)
   init NAME [--compact] | create TITLE | note TEXT | decision TEXT
   claim PREFIX | release PREFIX | update PREFIX TEXT
   complete PREFIX EVIDENCE | reopen PREFIX REASON
@@ -92,6 +94,10 @@ fn check_path(file: &File) {
 
 fn main() {
     let argv: Vec<String> = env::args().skip(1).collect();
+    if argv.len() == 1 && argv[0] == "session" {
+        session::run();
+        return;
+    }
     if argv.len() == 1 && argv[0] == "--version" {
         send(format!("rattletassk {}\n", version::VERSION).as_bytes());
         flush();
@@ -111,7 +117,13 @@ fn main() {
         flush();
         return;
     }
-    let agent = coach::active();
+    if let Err(message) = execute(argv,None) {
+        fail(&message);
+    }
+}
+
+fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Result<String,String> {
+    let agent = session.is_some() || coach::active();
     let mut task_scope = false;
     let mut named = false;
     let mut i = 0;
@@ -124,7 +136,7 @@ fn main() {
             send(HELP.as_bytes());
             send(b"\n");
             flush();
-            return;
+            return Ok(String::new());
         }
         if i + 1 >= argv.len() || argv[i + 1].is_empty() {
             fail(HELP);
@@ -210,7 +222,7 @@ fn main() {
         }
         "complete" | "update" | "decision" | "reopen" | "create" | "note" if agent => {
             let (q, hint) = coach::prompt(op);
-            coach::reject("usage", "", q, hint);
+            return Err(coach::refusal("usage", "", q, hint));
         }
         _ => fail(HELP),
     }
@@ -233,23 +245,23 @@ fn main() {
                 .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
             || expected == "root")
     {
-        coach::reject(
+        return Err(coach::refusal(
             "invalid_scope",
             "",
             "Task scope requires an existing task's full ID and an observed event ID.",
             "Use --at for project-wide changes. Use --task-at only for independent tasks.",
-        );
+        ));
     }
     if agent && writing && (expected.is_empty() || key.is_empty()) {
-        coach::reject(
+        return Err(coach::refusal(
             "missing_guard",
             "",
             "Which project version did you read?",
             "Use --at with that exact head (root for init) and --request with a stable key before the command.",
-        );
+        ));
     }
     if agent && writing && !matches!(op, "claim" | "release") {
-        text = coach::compose(op, &text, detail, "");
+        text = coach::compose(op, &text, detail, "")?;
     }
     if !writing && !key.is_empty() {
         fail("--request needs a write");
@@ -272,7 +284,7 @@ fn main() {
             task: String::new(),
             text: text.clone(),
         };
-        check.apply(&e, String::new()).unwrap_or_else(|s| fail(&s));
+        check.apply(&e, String::new())?;
     }
 
     // One descriptor holds the advisory lock from before replay through sync.
@@ -315,7 +327,7 @@ fn main() {
     // as replay. Recovery offsets always refer to the original file bytes.
     let packed = data.starts_with("{\"v\":2,") || (end == 0 && new_compact);
     if new_compact && !packed {
-        fail("cannot change an existing project's storage format");
+        return Err("cannot change an existing project's storage format".to_string());
     }
     let mut expanded = String::new();
     if packed {
@@ -334,13 +346,18 @@ fn main() {
     let mut unchanged = false;
     let mut story = String::new();
     let mut history = String::new();
+    let mut rows = Vec::new();
     for line in data.split_terminator('\n') {
         let (e, id) = Event::parse(line)
             .unwrap_or_else(|s| fail(&format!("line {}: {}", state.count + 1, s)));
         state
             .apply(&e, id)
             .unwrap_or_else(|s| fail(&format!("line {}: {}", state.count + 1, s)));
-        if op == "story" {
+        if let Some(client) = session.as_deref_mut() {
+            if op == "story" || (op == "since" && after != 0) || (op == "history" && e.task == target) {
+                rows.push(client.row(&e));
+            }
+        } else if op == "story" {
             let reference = if e.task.is_empty() {
                 String::new()
             } else {
@@ -360,7 +377,7 @@ fn main() {
                 event::escape(&e.text)
             ));
         }
-        if op == "history" && e.task.starts_with(&target) {
+        if session.is_none() && op == "history" && e.task.starts_with(&target) {
             history.push_str(line);
             history.push('\n');
         }
@@ -370,7 +387,7 @@ fn main() {
         if writing && e.request == key {
             // Check retries at the original acceptance point, before this event
             // invalidates its own base. Never append a second copy.
-            retry = Some((e, line, unchanged));
+            retry = Some((e, line, unchanged, state.head.clone()));
         } else if task_scope {
             unchanged = rules::still_current(
                 unchanged,
@@ -419,7 +436,7 @@ fn main() {
             .as_bytes(),
         );
         flush();
-        return;
+        return Ok(String::new());
     }
     if op == "repair-tail" {
         fail("no unfinished tail");
@@ -428,9 +445,9 @@ fn main() {
         fail("empty project, run init");
     }
 
-    if let Some((old, line, prior)) = retry {
+    if let Some((old, line, prior, original_id)) = retry {
         if !target.is_empty() {
-            target = state.resolve(&target).unwrap_or_else(|s| fail(&s));
+            target = state.resolve(&target)?;
         }
         if actor != old.by
             || op != old.op
@@ -438,7 +455,7 @@ fn main() {
             || (!target.is_empty() && old.task != target)
             || (!expected.is_empty() && expected != old.prev && !prior)
         {
-            fail("request key already used for a different proposal");
+            return Err("request key already used for a different proposal".to_string());
         }
         file.sync_all().unwrap_or_else(|_| io_failure("sync retry"));
         if op == "init" {
@@ -446,6 +463,9 @@ fn main() {
         }
         check_path(&file);
         file.unlock().unwrap_or_else(|_| io_failure("unlock retry"));
+        if let Some(client) = session {
+            return Ok(client.receipt(&old,&original_id,&expected,true));
+        }
         send(line.as_bytes());
         send(b"\n");
         flush();
@@ -457,10 +477,14 @@ fn main() {
                 "Use since with the receipt ID to review later events before acting.",
             );
         }
-        return;
+        return Ok(String::new());
     }
     if !expected.is_empty() && expected != state.head && !unchanged {
-        coach::reject(
+        if session.is_some() {
+            return Err(coach::refusal("stale", "", "The observed revision is stale.",
+                "Run since with the original head label. Review changes before proposing again."));
+        }
+        return Err(coach::refusal(
             "stale",
             &state.head,
             &format!(
@@ -468,13 +492,21 @@ fn main() {
                 state.count, state.head
             ),
             "Run since OLD_HEAD with the ID you read. Review intervening decisions. Never substitute the new head blindly.",
-        );
+        ));
     }
     if !target.is_empty() {
-        target = state.resolve(&target).unwrap_or_else(|s| fail(&s));
+        target = state.resolve(&target)?;
     }
     if agent && writing {
-        coach::review(op, &text, &state.head);
+        coach::review(op, &text, &state.head)?;
+    }
+    if !writing {
+        if let Some(client) = session.as_deref_mut() {
+            if op == "since" && after == 0 {
+                return Err("Cursor missing. Check for a fork or truncation.".to_string());
+            }
+            return Ok(client.snapshot(&state.head,rows));
+        }
     }
     match op {
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
@@ -552,7 +584,9 @@ fn main() {
                 text,
             };
             let (line, id) = e.encode();
-            state.apply(&e, id).unwrap_or_else(|s| coach::reject("rejected",&state.head,&s,"Review list --json and the task history. Only the current owner can release or complete a claim."));
+            if let Err(reason) = state.apply(&e,id) {
+                return Err(coach::refusal("rejected",&state.head,&reason,"Review list --json and the task history. Only the current owner can release or complete a claim."));
+            }
             check_path(&file);
             let mut record = if packed {
                 compact::convert(&line, true).unwrap_or_else(|| fail("cannot encode compact record"))
@@ -570,6 +604,9 @@ fn main() {
             check_path(&file);
             file.unlock()
                 .unwrap_or_else(|_| io_failure("unlock writer"));
+            if let Some(client) = session {
+                return Ok(client.receipt(&e,&state.head,&expected,false));
+            }
             send(line.as_bytes());
             send(b"\n");
             flush();
@@ -601,4 +638,5 @@ fn main() {
             hint,
         );
     }
+    Ok(String::new())
 }

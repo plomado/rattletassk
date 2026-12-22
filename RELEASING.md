@@ -18,6 +18,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
+  python3 tests/session.py "$exe"
   python3 tests/compact.py "$exe"
   python3 tests/coaching.py "$exe"
   python3 tests/afterlight.py "$exe"
