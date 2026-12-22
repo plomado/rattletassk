@@ -245,6 +245,8 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 
 Write options precede the command. Quote multiword arguments. Treat any nonzero exit as failure or uncertain delivery. Normal write receipts are the complete JSON event on stdout. Diagnostic messages go to stderr.
 
+When you run `list --json --context` without `--agent`, the warning about original titles goes to stderr before the JSON. If that write fails, the current source exits 1 without printing the list. The 0.4.4 download can exit 0 even when the warning fails. Read `story` for decisions before acting on any title.
+
 A worker who already owns a task gets a reminder to check current decisions before resuming. If someone else holds all the work, coordinate with them. An empty list of open tasks tells you nothing about final approval. For example, task history can show a successful restore and miss a later decision to keep the original disk.
 
 The context view requires a UTF-8 directory name without control characters. It records no paths in the project. Ordinary list output works without that restriction.

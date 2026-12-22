@@ -11,6 +11,7 @@ use event::{Event, State};
 use std::env;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
+use std::os::fd::AsFd;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -61,6 +62,13 @@ fn delivery_failure(stage: &str, err: std::io::Error, hint: &str) -> ! {
         _ => err.to_string(),
     };
     reject_io(&format!("{} ({})",stage,cause), hint)
+}
+
+// The standard stderr wrapper can swallow EBADF on a read-only descriptor.
+// A duplicate preserves the access mode without taking ownership of fd 2.
+fn diagnostic(bytes: &[u8]) -> std::io::Result<()> {
+    let fd = std::io::stderr().as_fd().try_clone_to_owned()?;
+    File::from(fd).write_all(bytes)
 }
 
 fn send(bytes: &[u8]) {
@@ -734,7 +742,10 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                     .unwrap_or_else(|| fail("Cannot display this directory safely. Check the folder name or omit --context."));
                 if json_list {
                     if !agent {
-                        let _ = std::io::stderr().write_all(b"Original titles only. Read rattletassk story for corrections and decisions before acting.\n");
+                        if diagnostic(b"Original titles only. Read rattletassk story for corrections and decisions before acting.\n").is_err() {
+                            // Without this warning an old title can look like a current instruction.
+                            std::process::exit(1);
+                        }
                     }
                     fields = format!("\"project\":\"{}\",\"directory\":\"{}\",", event::escape(&project), event::escape(dir));
                 } else {
