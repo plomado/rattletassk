@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.0 · 2026-12-22 · Candidate
+
+- Added local design review, five independent inspections of the checked Git range and explicit responses to findings. The release gates reject unreviewed improvements. Existing v1 and v2 files keep their formats.
+- Added a verified workload comparison by operation and a separately built Zensical manual.
+
 - Added opt-in session replies with full instructions in rows or reusable guides. Default replies, conflict handling, event IDs and file formats are unchanged.
 - The local improvement checks now compare human output, coaching, retries and handoffs against a retained executable. The release checks also cover upgrades from the pre-session CLI.
 - Added a fresh-worker continuation of Afterlight with a reproducible PDF check, two newly tracked launch obligations and a paired write-token comparison including setup.

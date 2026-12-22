@@ -1,5 +1,7 @@
 # Afterlight benchmark
 
+[0.4.0 paired results by operation](results/0.4.0/README.md) · The original comparison follows below.
+
 How much work does each CLI do to maintain the same customer project? This test drives two actual Linux executables in separate empty directories on the same host. No server, browser UI, Git history or CI jobs are involved.
 
 [Agent tokens and storage](tokens.md) · [Measured results](results/README.md) · [Workload](../examples/afterlight/project.jsonl) · [Driver](compare.py) · [Resource meter](meter.c) · [Chart generator](report.py)

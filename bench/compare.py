@@ -96,6 +96,21 @@ def trial(name,binary,meter,tasks,folder,trial_number,observe=None):
     for t in tasks:
         for part in [t['desc'],t['ac'],*t['notes'],t['done']]:
             if ' '.join(part.split()) not in corpus: raise ValueError(('Missing content',part[:90]))
+    # Never credit a run for evidence copied to the wrong task.
+    by_task={k:[] for k in keys}
+    if rt:
+        for entry in (folder/'project.jsonl').read_bytes().splitlines():
+            ev=json.loads(entry)
+            if ev['task']:
+                by_task[ev['task']].append(ev['text'])
+    else:
+        for path in (folder/'backlog/tasks').glob('*.md'):
+            by_task[path.name.split(' - ')[0].upper()].append(path.read_text())
+    for key,t in zip(keys,tasks):
+        payload=' '.join(' '.join(by_task[key]).split())
+        for part in [t['desc'],t['ac'],*t['notes'],t['done']]:
+            if ' '.join(part.split()) not in payload:
+                raise ValueError(('Wrong task evidence',key,part[:90]))
     totals={k:sum(r[k] for r in records) for k in ['created','modified','deleted','wall','user','system','stdout','stderr']}
     return dict(tool=name,trial=trial_number,tasks=len(tasks),commands=len(records),files=len(files),
                 size=sum(v[0] for v in files.values()),peak_kib=max(r['rss_kib'] for r in records),
@@ -108,6 +123,7 @@ if __name__=='__main__':
     ap.add_argument('--log',type=Path,default=HERE.parent/'examples/afterlight/project.jsonl')
     ap.add_argument('--runs',type=int,default=3)
     ap.add_argument('--limit',type=int)
+    ap.add_argument('--preflight',action='store_true',help='First verify a full untimed pair on disposable copies')
     ap.add_argument('--out',type=Path,required=True)
     a=ap.parse_args()
     binaries={'rattletassk':a.rattletassk.resolve(),'backlog':a.backlog.resolve()}
@@ -120,6 +136,14 @@ if __name__=='__main__':
         info={'platform':platform.platform(),'python':platform.python_version(),'log':digest(a.log.read_bytes()),
               'binaries':{k:[subprocess.check_output([p,'--version'],text=True).strip(),p.stat().st_size,digest(p.read_bytes())] for k,p in binaries.items()}}
         (a.out/'environment.json').write_text(json.dumps(info,indent=2)+'\n')
+        if a.preflight:
+            for tool,binary in binaries.items():
+                with tempfile.TemporaryDirectory(dir=td) as d:
+                    trial(tool,binary,meter,tasks,Path(d),0)
+            info.update(preflight=True,runs=a.runs,tasks=len(tasks),cpu_affinity=sorted(os.sched_getaffinity(0)),
+                        driver=digest(Path(__file__).read_bytes()),meter=digest((HERE/'meter.c').read_bytes()))
+            (a.out/'environment.json').write_text(json.dumps(info,indent=2)+'\n')
+            print('Verified both complete workloads before recording samples.',flush=True)
         for i in range(a.runs):
             for tool in list(binaries)[::(-1 if i%2 else 1)]:
                 with tempfile.TemporaryDirectory(dir=td) as d:

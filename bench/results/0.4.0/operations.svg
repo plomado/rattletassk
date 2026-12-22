@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" role="img" aria-labelledby="t d">
+<title id="t">Afterlight median command time in milliseconds</title>
+<desc id="d">Paired timings for seven operations on Linux. The accompanying table contains exact values.</desc>
+<rect width="980" height="600" fill="#f7f8fa"/>
+<g font-family="system-ui,sans-serif" font-size="18" fill="#193040">
+<text x="32" y="44" font-size="26" font-weight="700">Afterlight · 993 commands</text>
+<text x="32" y="79" fill="#096b61">Rattletassk</text><text x="184" y="79" fill="#a44222">Backlog.md</text>
+<text x="944" y="79" text-anchor="end">Median ms · separate scale per row</text>
+<text x="32" y="132">init</text>
+<rect x="153" y="108" width="39.85" height="13" fill="#096b61"/>
+<text x="944" y="120" text-anchor="end" fill="#096b61">1.48</text>
+<rect x="153" y="129" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="141" text-anchor="end" fill="#a44222">22.25</text>
+<text x="32" y="192">create</text>
+<rect x="153" y="168" width="32.03" height="13" fill="#096b61"/>
+<text x="944" y="180" text-anchor="end" fill="#096b61">694.47</text>
+<rect x="153" y="189" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="201" text-anchor="end" fill="#a44222">13,009.88</text>
+<text x="32" y="252">claim</text>
+<rect x="153" y="228" width="35.76" height="13" fill="#096b61"/>
+<text x="944" y="240" text-anchor="end" fill="#096b61">1,175.07</text>
+<rect x="153" y="249" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="261" text-anchor="end" fill="#a44222">19,715.76</text>
+<text x="32" y="312">update</text>
+<rect x="153" y="288" width="40.82" height="13" fill="#096b61"/>
+<text x="944" y="300" text-anchor="end" fill="#096b61">116.02</text>
+<rect x="153" y="309" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="321" text-anchor="end" fill="#a44222">1,705.42</text>
+<text x="32" y="372">complete</text>
+<rect x="153" y="348" width="35.82" height="13" fill="#096b61"/>
+<text x="944" y="360" text-anchor="end" fill="#096b61">1,174.64</text>
+<rect x="153" y="369" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="381" text-anchor="end" fill="#a44222">19,674.11</text>
+<text x="32" y="432">list</text>
+<rect x="153" y="408" width="37.25" height="13" fill="#096b61"/>
+<text x="944" y="420" text-anchor="end" fill="#096b61">50.36</text>
+<rect x="153" y="429" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="441" text-anchor="end" fill="#a44222">811.16</text>
+<text x="32" y="492">detail</text>
+<rect x="153" y="468" width="27.83" height="13" fill="#096b61"/>
+<text x="944" y="480" text-anchor="end" fill="#096b61">18.28</text>
+<rect x="153" y="489" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="501" text-anchor="end" fill="#a44222">394.17</text>
+<text x="32" y="552">total</text>
+<rect x="153" y="528" width="35.38" height="13" fill="#096b61"/>
+<text x="944" y="540" text-anchor="end" fill="#096b61">3,236.56</text>
+<rect x="153" y="549" width="600.00" height="13" fill="#a44222"/>
+<text x="944" y="561" text-anchor="end" fill="#a44222">54,884.88</text>
+</g></svg>

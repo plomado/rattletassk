@@ -13,5 +13,11 @@ time npm install --prefix "$temp" --ignore-scripts --no-audit --no-fund --save-e
 b="$temp/node_modules/backlog.md-linux-x64/backlog"
 [[ $("$b" --version) == 2.0.5 ]]
 (cd examples/afterlight && "$rt" verify)
-python3 bench/compare.py "$rt" "$b" --runs "${RUNS:-3}" --out "$out"
+python3 bench/compare.py "$rt" "$b" --preflight --runs "${RUNS:-3}" --out "$out"
 python3 bench/report.py "$out"
+
+if [[ ${RUNS:-3} == 3 ]]; then
+  python3 bench/suite.py "$out" > "$out/suite.json"
+  python3 bench/suite.py "$out/suite.json" > "$out/operations.md"
+  python3 bench/suite.py "$out/suite.json" --chart > "$out/operations.svg"
+fi

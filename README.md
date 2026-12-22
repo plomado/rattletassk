@@ -6,7 +6,7 @@ rattletassk is intentionally headless. The agent claims work, records what it le
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.3.0 candidate · 0.2.0 released · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)
+**0.4.0 candidate · 0.2.0 released · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
@@ -42,7 +42,7 @@ These are real terminal sessions using disposable data. [Run the evidence exampl
 
 ## Short references for agents
 
-The 0.3.0 [session command](docs/session.md) keeps full identifiers in memory. Start `rattletassk session` and send `["story"]` on its own line. Keep the process open. After reviewing the project, use the returned labels for guarded writes and `["since","H1"]` for changes after H1. Each agent needs its own session. Labels expire at exit. Both v1 and compact v2 projects work.
+The 0.4.0 [session command](docs/session.md) keeps full identifiers in memory. Start `rattletassk session` and send `["story"]` on its own line. Keep the process open. After reviewing the project, use the returned labels for guarded writes and `["since","H1"]` for changes after H1. Each agent needs its own session. Labels expire at exit. Both v1 and compact v2 projects work.
 
 ## Several agents on one computer
 
@@ -203,9 +203,9 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 | Command | Effect |
 | --- | --- |
-| `session` | 0.3.0 candidate. Exchange JSON lines with short labels and compact receipts. |
+| `session` | 0.4.0 candidate. Exchange JSON lines with short labels and compact receipts. |
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
-| `init NAME --compact` | 0.3.0 candidate. Start a smaller v2 log. All writers and readers need the new build. |
+| `init NAME --compact` | 0.4.0 candidate. Start a smaller v2 log. All writers and readers need the new build. |
 | `create TITLE` | Open a task. The receipt contains its permanent ID. |
 | `claim ID`, `release ID` | Take an open task or relinquish your own claim. |
 | `update ID TEXT` | Add an observation to an unfinished task. Other workers can contribute. |
@@ -243,7 +243,7 @@ The following rules describe the canonical record.
 
 ## How agents improve Rattletassk
 
-Start with `python3 tools/improve.py status` and [the research process](docs/improvement.md). Reproduce the problem before changing code. Record the source, findings, alternative, rollback and acceptance test in the same project history. Keep the baseline executable. The helper blocks completion on failed checks and material regressions. Agents run this locally. The CLI has no built-in model, web connection or scheduler.
+Start with `python3 tools/improve.py status` and [the research process](docs/improvement.md). Reproduce the problem before changing code. Record the source, findings, alternative, rollback and acceptance test in the same project history. Keep the baseline executable. The helper blocks completion on failed checks and material regressions. A separate [design and implementation review](docs/review.md) challenges the proposed fix, the tests and the complete diff before acceptance. Agents run this locally. The CLI has no built-in model, web connection or scheduler.
 
 ## What we want next
 
