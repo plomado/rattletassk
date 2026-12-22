@@ -43,6 +43,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   export RATTLETASSK="$cli"
   python3 tests/literal.py "$cli"
   python3 tests/probes/help.py "$cli"
+  python3 tests/probes/standalone_help.py "$cli"
   python3 tests/probes/delivery.py "$cli"
   python3 tests/probes/backpressure.py "$cli"
   python3 tests/probes/dirsync.py "$cli"

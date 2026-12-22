@@ -207,6 +207,8 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         }
         if argv[i] == "repair-tail" {
             send(b"Use the last valid head from verify. Do not supply --agent or --by.\n");
+        } else if matches!(argv[i].as_str(), "worker" | "session") {
+            send(b"Run this command without --agent, --by, --at, --task-at or --request on the command line.\n");
         } else if agent {
             send(b"Put --agent NAME first. For writes add --at HEAD --request KEY before the command. Use descriptive text, not a flag alone.\n");
         } else if matches!(argv[i].as_str(), "note" | "init" | "create" | "decision" | "update" | "complete" | "reopen") {

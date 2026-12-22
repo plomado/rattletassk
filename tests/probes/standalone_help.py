@@ -17,7 +17,8 @@ with tempfile.TemporaryDirectory() as d:
         before = log.read_bytes() if initialized else None
         for command, operand in (('worker', ['sky']), ('session', [])):
             usage = 'Usage: rattletassk ' + command + (' LABEL' if operand else '')
-            for opts in ([], ['--agent', 'pat'], ['--by', 'pat']):
+            for opts in ([], ['--agent', 'pat'], ['--by', 'pat'],
+                         ['--agent', 'pat', '--at', 'root', '--request', 'help']):
                 for flag in ('-h', '--help'):
                     reply = run(*opts, command, flag)
                     assert not reply.stderr and reply.stdout.splitlines()[0] == usage
@@ -35,6 +36,8 @@ with tempfile.TemporaryDirectory() as d:
             else:
                 ack = run(command, stdin='["receipts","rows"]\n')
                 assert json.loads(ack.stdout) == {'receipts': 'rows'}
-        assert 'Put --agent NAME first' in run('--agent', 'pat', 'claim', '-h').stdout
+        claim = run('--agent', 'pat', 'claim', '-h').stdout
+        assert 'Put --agent NAME first' in claim and '--at HEAD --request KEY' in claim
+        assert re.fullmatch(r'--help\.[a-f0-9]{32}\n', run('worker', '--', '--help').stdout)
         assert (log.read_bytes() if log.exists() else None) == before
 print('PASS standalone worker and session instructions, exit status, guard advice and unchanged logs')
