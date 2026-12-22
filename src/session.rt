@@ -172,12 +172,18 @@ pub fn run() {
     let mut session = Session::default();
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap_or_else(|_| crate::fail("session input must be UTF-8"));
+        let mut hint = crate::READ_RECOVERY;
         let reply = arguments(&line)
             .ok_or_else(|| "Send one JSON array of UTF-8 strings per line.".to_string())
-            .and_then(|a| session.request(&a))
+            .and_then(|a| {
+                if matches!(a.first().map(String::as_str), Some("write" | "task")) {
+                    hint = crate::KEY_RECOVERY;
+                }
+                session.request(&a)
+            })
             .unwrap_or_else(|e| if e.starts_with("{\"code\":") { e } else { format!("{{\"code\":\"invalid\",\"message\":\"{}\"}}",escape(&e)) });
-        crate::send(reply.as_bytes());
-        crate::send(b"\n");
-        crate::flush();
+        crate::output(reply.as_bytes(), hint);
+        crate::output(b"\n", hint);
+        crate::finish_output(hint);
     }
 }

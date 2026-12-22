@@ -42,6 +42,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   export RATTLETASSK="$cli"
   python3 tests/literal.py "$cli"
   python3 tests/probes/help.py "$cli"
+  python3 tests/probes/delivery.py "$cli"
   python3 tests/probes/errors.py "$cli"
   python3 tests/claim_race.py "$cli"
   # Exact metadata. A substring could match a former owner or 0.4.01.

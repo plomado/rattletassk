@@ -27,6 +27,7 @@ const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LA
   Agent writes require a head and request key. Use root for init. Feedback is JSON on stderr.
   Agent only: decision CHOICE WHY | complete ID CHECK RESULT | reopen ID EXPECTED ACTUAL
   Agent optional: create TITLE [ACCEPTANCE] | update ID OBSERVATION [NEXT]
+  Before repair, stop writers, back up the log and run verify. Only an unfinished tail can be removed.
   repair-tail --at LAST_VALID_HEAD
 Options go before the command (except repair-tail). Quote multiword text.
 Use --at and a stable --request for agent writes. Prefixes need 3+ characters.";
@@ -40,25 +41,46 @@ fn fail(reason: &str) -> ! {
     )
 }
 
+// Set before generating a key. Session frames must not inherit the last command.
+const READ_RECOVERY: &str = "Keep partial output separate. Verify the source before trying again.";
+const KEY_RECOVERY: &str = "A write may already be saved. Verify before retrying with the original request key.";
+
 fn io_failure(stage: &str) -> ! {
-    coach::reject(
-        "io_error",
-        "",
-        &format!("I/O failed during {}", stage),
-        "Verify the log. A write may already have succeeded. Retry the identical request key only after checking.",
-    );
+    reject_io(stage, "Verify the project before trying again.");
+}
+
+fn reject_io(stage: &str, hint: &str) -> ! {
+    coach::reject("io_error", "", &format!("I/O failed during {}. {}", stage, hint), hint);
+}
+
+// A failed stdout write can follow a successful append. Never suggest a new key.
+fn delivery_failure(stage: &str, err: std::io::Error, hint: &str) -> ! {
+    let cause = match err.raw_os_error() {
+        Some(28) => "No space left on device".to_string(),
+        Some(32) => "Broken pipe".to_string(),
+        _ => err.to_string(),
+    };
+    reject_io(&format!("{} ({})",stage,cause), hint)
 }
 
 fn send(bytes: &[u8]) {
+    output(bytes, READ_RECOVERY);
+}
+
+fn output(bytes: &[u8], hint: &str) {
     std::io::stdout()
         .write_all(bytes)
-        .unwrap_or_else(|_| io_failure("stdout"));
+        .unwrap_or_else(|err| delivery_failure("stdout", err, hint));
 }
 
 fn flush() {
+    finish_output(READ_RECOVERY);
+}
+
+fn finish_output(hint: &str) {
     std::io::stdout()
         .flush()
-        .unwrap_or_else(|_| io_failure("stdout flush"));
+        .unwrap_or_else(|err| delivery_failure("stdout flush", err, hint));
 }
 
 fn random_id() -> String {
@@ -69,11 +91,11 @@ fn random_id() -> String {
     digest::hex(&bytes)
 }
 
-fn sync_dir() {
+fn sync_dir(hint: &str) {
     File::open(".")
         .unwrap_or_else(|_| io_failure("open project directory"))
         .sync_all()
-        .unwrap_or_else(|_| io_failure("sync project directory"));
+        .unwrap_or_else(|err| delivery_failure("sync project directory", err, hint));
 }
 
 // A process can wait on a lock while an editor replaces the path.
@@ -118,6 +140,9 @@ fn command_help(argv: &mut Vec<String>) -> bool {
     if i + 2 < argv.len() && argv[i + 1] == "--" && !argv[i].starts_with("-") {
         argv.remove(i + 1);
         return false;
+    }
+    if argv[i] == "repair-tail" {
+        send(b"Stop writers, back up the file and run verify first. Only an unfinished tail is saved separately and removed.\n");
     }
     let usage = match argv[i].as_str() {
         "init" => "init NAME [--compact]",
@@ -350,6 +375,17 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     if !writing && !key.is_empty() {
         fail("--request needs a write");
     }
+    let hint = if op == "repair-tail" {
+        "Verify the log and inspect project.jsonl.tail- fragments against the backup before any further repair."
+    } else if !writing {
+        READ_RECOVERY
+    } else if key.is_empty() {
+        "A write may already be saved. Verify and inspect the log before repeating it."
+    } else {
+        KEY_RECOVERY
+    };
+    let send = |bytes: &[u8]| output(bytes, hint);
+    let flush = || finish_output(hint);
     if writing && key.is_empty() {
         key = random_id();
     }
@@ -504,19 +540,19 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             .write(true)
             .create_new(true)
             .open(name.as_str())
-            .unwrap_or_else(|_| io_failure("new tail backup"));
+            .unwrap_or_else(|err| delivery_failure("new tail backup", err, hint));
         backup
             .write_all(&bytes[end..])
-            .unwrap_or_else(|_| io_failure("backup tail"));
+            .unwrap_or_else(|err| delivery_failure("backup tail", err, hint));
         backup
             .sync_all()
-            .unwrap_or_else(|_| io_failure("sync backup"));
-        sync_dir();
+            .unwrap_or_else(|err| delivery_failure("sync backup", err, hint));
+        sync_dir(hint);
         check_path(&file);
         file.set_len(end as u64)
             .unwrap_or_else(|_| io_failure("truncate tail"));
         file.sync_all()
-            .unwrap_or_else(|_| io_failure("sync repaired file"));
+            .unwrap_or_else(|err| delivery_failure("sync repaired file", err, hint));
         check_path(&file);
         file.unlock()
             .unwrap_or_else(|_| io_failure("unlock repair"));
@@ -549,9 +585,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         {
             return Err("request key already used for a different proposal".to_string());
         }
-        file.sync_all().unwrap_or_else(|_| io_failure("sync retry"));
+        file.sync_all().unwrap_or_else(|err| delivery_failure("sync retry", err, hint));
         if op == "init" {
-            sync_dir();
+            sync_dir(hint);
         }
         check_path(&file);
         file.unlock().unwrap_or_else(|_| io_failure("unlock retry"));
@@ -732,11 +768,11 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             };
             record.push('\n');
             file.write_all(record.as_bytes())
-                .unwrap_or_else(|_| io_failure("append failed; verify and retry by request"));
+                .unwrap_or_else(|err| delivery_failure("append", err, hint));
             file.sync_all()
-                .unwrap_or_else(|_| io_failure("sync failed; retry by request"));
+                .unwrap_or_else(|err| delivery_failure("sync", err, hint));
             if op == "init" {
-                sync_dir();
+                sync_dir(hint);
             }
             check_path(&file);
             file.unlock()

@@ -205,6 +205,8 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 ## Commands
 
+**Before repairing a log**, stop all writers and back up the entire file in another folder. Run `rattletassk verify` without changing anything. Only an **unterminated** final record can be removed. Inspect the reported byte offset and length in the backup. The repair saves those exact bytes beside the original as `project.jsonl.tail-…` before truncating. Keep both copies and the fragment. A complete bad line or a shorter file that still verifies needs reconciliation with a trusted copy. Neither is a torn tail. Never run repair on a file just because a receipt is missing.
+
 On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) onward, use `rattletassk create --help` for usage. Put `--` immediately after the command to save a literal help flag, as in `rattletassk note -- --help`. The latter saves a note. On older builds use only `rattletassk --help` for help. The version number alone cannot distinguish the two 0.4.0 builds.
 
 | Command | Effect |
@@ -245,13 +247,40 @@ These examples use the revised 0.4.0 source. Earlier builds may report `invalid 
 - **Only the current owner can complete this task. Nothing changed.** Ask the named owner to finish or release it. After a release, read the latest decisions and take your own claim.
 - **Already complete. Nothing changed.** Check `rattletassk history ID`. If a restore actually failed, run `rattletassk reopen ID "Restore missed two files"` with the real reason. Keep the earlier completion as evidence.
 
+### Missing receipt or interrupted copy
+
+- **No space left on device** during append or sync means storage for the log may be full. Pause writers. Save the exact proposed command, evidence, actor, original head and request key. Free space elsewhere. Keep the original log and any incomplete tail. Run `rattletassk verify` and inspect `read` for the request key before retrying.
+- **Broken pipe** during stdout means the receiving program closed the stream. **No space left on device** during stdout can also mean only the receipt destination filled. Restore the receiver or use a writable destination. The project may already contain the event. A session ends on fatal I/O. Restart it, read the log and recover full IDs before acting.
+- After verification, retry only the identical proposal with the same request key and original guard. An accepted request returns its original receipt. A stale head calls for review. If you never supplied a key, compare the project history and evidence before deciding whether another write is necessary.
+
+### Export a checked copy
+
+Never redirect into the source file. Stop writers. From the project folder, set `rt` to the absolute path of the revised executable. This Bash example writes in a new private folder. Press Ctrl+C to stop the foreground export. Treat the output as partial unless you see the final confirmation. It may already contain sensitive records. Keep it separate from working copies.
+
+```bash
+(
+  set -eu
+  : "${rt:?set rt to the absolute CLI path}"
+  source_check=$("$rt" verify)
+  dest=$(mktemp -d) || exit 1
+  printf 'Unverified copy in %s\n' "$dest" >&2
+  trap 'echo "Stopped. Keep the partial copy separate." >&2; exit 130' INT TERM
+  "$rt" read > "$dest/project.jsonl"
+  copy_check=$(cd -- "${dest:?}" && "$rt" verify)
+  [[ "$source_check" == "$copy_check" ]] || { echo "Different histories. Preserve both." >&2; exit 1; }
+  printf 'Verified copy in %s — %s\n' "$dest" "$copy_check"
+)
+```
+
+A copy can stop exactly between events and still verify. Compare both successful counts and heads. If they differ, check which folder you read and whether another writer advanced the source. Start a fresh export after reconciling. Do not splice the files together.
+
 ## How the file works
 
 The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
 
 **Optional compact storage, available in source.** For a new project run `rattletassk init "Festival preview" --compact`. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.
 
-**Compatibility.** The released 0.2.0 binary cannot read v2. The new build expands v2 before checking the original digests, which adds decoding work and a temporary in-memory copy. One-shot CLI commands use full hexadecimal IDs. `read`, `since`, `history` and write receipts emit canonical v1. To export, stop writers, keep the original and redirect `rattletassk read` into a new directory's empty `project.jsonl`. Verify both heads before using the copy. Never redirect into the active file.
+**Compatibility.** The released 0.2.0 binary cannot read v2. The new build expands v2 before checking the original digests, which adds decoding work and a temporary in-memory copy. One-shot CLI commands use full hexadecimal IDs. `read`, `since`, `history` and write receipts emit canonical v1. Use the checked export above to produce a v1 copy for older readers.
 
 The following rules describe the canonical record.
 
