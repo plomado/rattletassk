@@ -25,6 +25,11 @@ for options in ([], ['--compact']):
             interrupted(fd, [], errno.EISDIR)
         finally:
             os.close(fd)
+        with open('/dev/null','wb') as denied:
+            interrupted(denied, [], errno.EBADF)
+        with open('/dev/null','rb') as empty:
+            eof = run('session', stdin=empty)
+            assert not eof.stdout and not eof.stderr
         assert not log.exists()
         init = json.dumps(['write','sam','root','start','init','Keep the originals',*options]).encode()
         note = b'["write","sam","H1","hold","note","Do not erase the old drive"]'
@@ -54,5 +59,14 @@ for options in ([], ['--compact']):
                 saved = log.read_bytes()
             assert log.read_bytes() == saved
         assert [json.loads(x)['request'] for x in run('read').stdout.splitlines()] == ['start','hold']
+        # Force refills inside a multibyte character, with another frame queued.
+        prefix = b'["write","sam","H1","long","note","'
+        text = 'x' * (8191-len(prefix)) + '€' * 5000
+        frame = prefix + text.encode() + b'"]\n'
+        p = run('session', input=b'["story"]\n' + frame + frame + b'["story"]\n')
+        assert not p.stderr
+        rows = [json.loads(line) for line in p.stdout.splitlines()]
+        assert [r['code'] for r in rows] == ['snapshot','accepted','replayed','snapshot']
+        assert rows[-1]['events'][-1][-1] == text and run('verify').stdout.startswith(b'OK 3 ')
 assert not errors, errors
-print('PASS both formats, failed reads, damaged frames, complete EOF and exact retries')
+print('PASS both formats, failed reads, damaged frames, complete EOF, retries and large frames')
