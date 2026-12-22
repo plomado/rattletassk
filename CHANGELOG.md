@@ -2,7 +2,7 @@
 
 ### Before switching builds
 
-On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. In 0.4.0 and later, `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
+On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use successful `--at HEAD read` outputs for byte comparisons. Older stories can render Unicode separators differently. Use 0.2.0 only with v1. In 0.4.0 and later, `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
 ## Unreleased
 

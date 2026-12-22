@@ -283,7 +283,9 @@ Use [checked-export.sh](examples/checked-export.sh) from the checkout or the ver
 TMPDIR="$destination" bash "$script" "$rt"
 ```
 
-Expect `Verified copy in` followed by a new folder, event count and head. The script compares two guarded reads before publishing the filename and checks the saved copy. The result is ordinary v1 even for compact input. Keep writers stopped, open the new folder with the previous CLI and compare `verify` and `story` before switching. Resume in one copy only.
+Expect `Verified copy in` followed by a new folder, event count and head. The script compares two guarded reads before publishing the filename and checks the saved copy. The result is ordinary v1 even for compact input. Keep writers stopped. In the new folder, compare `verify` with the count **and head** saved before export. A different decision can leave two copies with the same count, task titles and owners. If the head differs, stop and reconcile the histories.
+
+For an exact comparison, run `--at HEAD read` with the current executable on the source and the older executable on the v1 copy. Replace HEAD with the saved digest. Save each output separately and check both exit codes before comparing the bytes. A 0.2.0 story can display a raw line separator where 0.4.2 prints `\u2028`. Read the newer story for decisions. Resume in one copy only.
 
 Press Ctrl+C to interrupt. If anything fails or the confirmation is missing, treat the output as partial even if a file looks complete. Preserve both folders, including any `events.partial`. Check for storage errors and intervening writes, then retry in a fresh destination. Never splice the files together.
 
@@ -291,7 +293,7 @@ Press Ctrl+C to interrupt. If anything fails or the confirmation is missing, tre
 
 The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and its containing directory under the lock, then releases the lock before returning the receipt. Returning an earlier receipt repeats both syncs. A readable first record does not prove the creator finished syncing the directory. The directory itself must already be durable in its parent. Independent agents can do the actual work concurrently.
 
-**Optional compact storage, available in source.** For a new project run `rattletassk init "Festival preview" --compact`. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.
+**Optional compact storage in 0.4.0 and later.** For a new project run `rattletassk init "Festival preview" --compact`. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.
 
 **Compatibility.** The released 0.2.0 binary cannot read v2. The new build expands v2 before checking the original digests, which adds decoding work and a temporary in-memory copy. One-shot CLI commands use full hexadecimal IDs. `read`, `since`, `history` and write receipts emit canonical v1. Use the checked export above to produce a v1 copy for older readers.
 

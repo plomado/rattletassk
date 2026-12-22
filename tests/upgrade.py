@@ -24,7 +24,7 @@ for fmt in ([],['--compact']):
         log=work/'project.jsonl'
         first=compact_writer if fmt else old
         run(first,'init','Personal video archive',*fmt)
-        task=json.loads(run(first,'create','Disk "2"\nkeep both 🐦\u2028originals'))['task']
+        task=json.loads(run(first,'create','Disk "2"\nkeep both 🐦\u2028originals and literal \\u2028'))['task']
         base=json.loads(run(first,'decision','Do not erase either card.'))['id']
         key=['--by','owner','--request','mine','--at',base,'claim',task]
         claim=run(first,*key)
@@ -50,7 +50,21 @@ for fmt in ([],['--compact']):
         run(cli,'since',head,ok=False)
         run(cli,'--at',head,'note','Do not accept on an older copy.',ok=False)
         assert log.read_bytes()==original
+        # A valid sibling can have the same count and ownership yet a different decision.
+        branch=b'\n'.join(original.split(b'\n',2)[:2])+b'\n'
+        log.write_bytes(branch)
+        run(first,'decision','Preserve the left card only.')
+        run(first,'--by','owner','claim',task)
+        run(first,'--by','owner','release',task)
+        run(first,'--by','next','claim',task)
+        sibling=log.read_bytes()
+        assert run(cli,'verify').split()[:2]==[b'OK',b'6']
+        assert json.loads(run(cli,'list','--json'))['tasks'][0]['owner']=='next'
+        run(cli,'--at',head,'read',ok=False)
+        run(cli,'--at',head,'note','Wrong copy.',ok=False)
+        assert log.read_bytes()==sibling
         log.write_bytes(before)
+        canonical=run(cli,'--at',head,'read')
         result=sp.run(['bash',export,cli],env=dict(os.environ,TMPDIR=tmp),cwd=work,
                       capture_output=True,check=True,timeout=20)
         copy,=Path(tmp).glob('rattletassk.*/copy')
@@ -58,6 +72,12 @@ for fmt in ([],['--compact']):
         expected=run(cli,'list','--json')
         work=copy
         assert run(old,'verify')==run(cli,'verify')
+        # Story escaping changed. Compare LF-delimited records for exact equality.
+        assert run(old,'--at',head,'read')==canonical==run(cli,'--at',head,'read')
+        assert run(old,'story')!=run(cli,'story')
+        title=json.loads(canonical.split(b'\n')[1])['text']
+        assert '\u2028' in title and r'\u2028' in title
+        assert json.loads(run(cli,'story').split(b'\n')[1].split(b'] ',1)[1])==title
         assert run(old,'list','--json')==expected and run(old,*key)==claim
         assert json.loads(expected)['tasks'][0]['owner']=='next'
         run(old,'--by','next','--at',head,'update',task,'Old reader resumed after rollback.')

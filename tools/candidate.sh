@@ -150,7 +150,9 @@ archive and destination to a private durable folder. From the project run
 
 Requires GNU coreutils and cmp. Expect Verified copy in and the same head.
 If interrupted, preserve the unconfirmed copy separately. Compare verify
-and story with the old CLI before resuming writes in one folder only.
+with the saved count and head. Compare successful --at HEAD read outputs
+for exact bytes, using the saved digest for HEAD. Story escaping can
+differ on older builds. Resume writes in one folder only.
 
 Optional CSV exercise from the unpacked directory (requires Python 3.10+)
 
