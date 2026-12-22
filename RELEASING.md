@@ -1,6 +1,6 @@
 # Manual release process
 
-Releases start manually. Track the [0.4.3 plan](project.jsonl#L589-L593). See [0.4.2 publication receipts](results/0.4.2/README.md) and the [0.4.2 plan](project.jsonl#L545-L549). See the [0.4.1 publication receipts](results/0.4.1/README.md). The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
+Releases start manually. See [0.4.3 publication receipts](results/0.4.3/README.md) and the [0.4.3 plan](project.jsonl#L589-L593). See [0.4.2 publication receipts](results/0.4.2/README.md) and the [0.4.2 plan](project.jsonl#L545-L549). See the [0.4.1 publication receipts](results/0.4.1/README.md). The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
 
 ## First-use checks
 

@@ -2,7 +2,7 @@
 
 Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
 
-[Download 0.4.2 for x86-64-v3 Linux](https://github.com/plomado/rattletassk/releases/tag/v0.4.2) and follow the checksum and practice steps there. The archive’s `first-run.sh` prints `OK 2`. Use the verified binary’s absolute path for `rattletassk` below. Start with `rattletassk --help`. In an existing project, record a finding with `rattletassk note "Photo 183 failed to open. Keep the original disk."` Use the CLI to add corrections. Editing an earlier line breaks the chain.
+[Download 0.4.3 for x86-64-v3 Linux](https://github.com/plomado/rattletassk/releases/tag/v0.4.3) and follow the checksum and practice steps there. The archive’s `first-run.sh` prints `OK 2`. Use the verified binary’s absolute path for `rattletassk` below. Start with `rattletassk --help`. In an existing project, record a finding with `rattletassk note "Photo 183 failed to open. Keep the original disk."` Use the CLI to add corrections. Editing an earlier line breaks the chain.
 
 The [x86-64-v3 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
@@ -10,11 +10,11 @@ rattletassk is intentionally headless. The agent claims work, records what it le
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.4.2 released · x86-64-v3 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
+**0.4.3 released · x86-64-v3 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
-Use `rattletassk --help` on an unfamiliar build. Releases 0.4.0 through 0.4.2 support [read-only command help](docs/verbs.md). On 0.2.0 and an early candidate labeled 0.4.0, `create --help` can write a task. Check the archive checksum before relying on the version number. Start a handoff with `story` because a later project decision can change what is safe to do.
+Use `rattletassk --help` on an unfamiliar build. Releases 0.4.0 through 0.4.3 support [read-only command help](docs/verbs.md). On 0.2.0 and an early candidate labeled 0.4.0, `create --help` can write a task. Check the archive checksum before relying on the version number. Start a handoff with `story` because a later project decision can change what is safe to do.
 
 ## A festival website in one day
 
