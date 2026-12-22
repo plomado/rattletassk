@@ -38,6 +38,7 @@ sha256sum bin/rattletassk bin/rattletassk-rust
 RATTLETASSK="$PWD/bin/rattletassk" python3 tools/improve.py gate
 python3 tests/check.py
 python3 tests/regressions.py
+python3 tests/claim_epochs.py "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"
 for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   [[ $("$cli" --version) == "rattletassk $version" ]]
   export RATTLETASSK="$cli"
