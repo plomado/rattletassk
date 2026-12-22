@@ -52,7 +52,7 @@ def chart(data):
           '<rect width="980" height="600" fill="#f7f8fa"/>',
           '<g font-family="system-ui,sans-serif" font-size="18" fill="#193040">',
           '<text x="32" y="44" font-size="26" font-weight="700">Afterlight · 993 commands</text>',
-          '<text x="32" y="79" fill="#096b61">Rattletassk</text><text x="184" y="79" fill="#a44222">Backlog.md</text>',
+          '<text x="32" y="79" fill="#096b61">RT · Rattletassk</text><text x="230" y="79" fill="#a44222">BL · Backlog.md</text>',
           '<text x="944" y="79" text-anchor="end">Median ms · separate scale per row</text>']
     for i,op in enumerate((*OPS,'total')):
         times=[median(r['cases'][op][1] for r in data['runs'] if r['engine']==name) for name in NAMES]
@@ -60,8 +60,9 @@ def chart(data):
         rows.append(f'<text x="32" y="{y+12}">{op}</text>')
         for j,(v,c) in enumerate(zip(times,('#096b61','#a44222'))):
             dy=y+j*21
+            engine=("RT","BL")[j]
             rows.append(f'<rect x="153" y="{dy-12}" width="{600*v/max(times):.2f}" height="13" fill="{c}"/>')
-            rows.append(f'<text x="944" y="{dy}" text-anchor="end" fill="{c}">{v:,.2f}</text>')
+            rows.append(f'<text x="944" y="{dy}" text-anchor="end" fill="{c}">{engine} {v:,.2f}</text>')
     print('\n'.join(rows+['</g></svg>']))
 
 if __name__=='__main__':

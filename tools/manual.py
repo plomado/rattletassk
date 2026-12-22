@@ -74,6 +74,12 @@ def build(out):
                 continue
             links=Links()
             html=path.read_text()
+            # Preserve line bookmarks without adding an empty tab stop per line.
+            html=re.sub(r'<a id="(__codelineno-[0-9]+-[0-9]+)" name="\1" href="#\1"></a>',
+                        r'<span id="\1"></span>', html)
+            if re.search(r'<a [^>]*href="#__codelineno-[^"]+"[^>]*></a>',html):
+                raise ValueError('Unnamed code line link in '+key)
+            path.write_text(html)
             links.feed(html)
             nav=html.split('<nav ',1)[1].split('</nav>',1)[0]
             labels=re.findall(r'<a href="[^"]+"[^>]*>([^<]+)</a>',nav)

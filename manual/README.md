@@ -14,3 +14,13 @@ Choose a new output path. The builder selects the introduction, README sections,
 For a manual documentation release, review the output and copy only those generated files, including the empty `.nojekyll`, to the root of the dedicated `gh-pages` branch. Check the live manual, CSS and benchmark chart. This step is separate from a CLI release. No runtime installation is required for readers.
 
 [Zensical getting started](https://zensical.org/docs/get-started/) · [GitHub Pages branch configuration](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
+## Test with a keyboard and a screen reader
+
+In a temporary directory install the browser test dependencies with `npm install --ignore-scripts playwright-core @guidepup/virtual-screen-reader@0.33.0 jsdom@24.1.3`. From that directory run the following with absolute paths to your checkout and generated site. Set CHROME to your Chrome executable if it is outside /usr/bin/google-chrome.
+
+```sh
+NODE_PATH="$PWD/node_modules" node "$checkout/tests/screen.cjs" "$site"
+```
+
+Expect all 28 layouts to fit, no unnamed links, and both totals in the spoken table. Check screen.png and print.pdf in grayscale. Each value should identify its engine. Open a saved line bookmark and verify its ID still exists. Tab once from page load, press Enter and confirm focus reaches the main section. Repeat with a daily screen reader before claiming real-device support. The virtual reader only checks a simulated spoken transcript.

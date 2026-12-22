@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="{{ base_url }}/manual.css">
 </head>
 <body>
+<a class="skip" href="#content">Skip to content</a>
 <header><div><a class="logo" href="{{ base_url }}/"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
 <div class="layout">
 <nav aria-label="Manual"><small>DOCUMENTATION</small>
@@ -16,7 +17,7 @@
 <a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
 <a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
 </nav>
-<main>
+<main id="content" tabindex="-1">
 <div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; {{ config.site_name }} {{ config.extra.version }} CANDIDATE</div>
 {{ page.content | safe }}
 <footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
