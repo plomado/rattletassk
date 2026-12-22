@@ -218,7 +218,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 ## Commands
 
-The [0.5.0 workflow guide](docs/workflow.md) covers brief, resume, next, blocked, priority, block, unblock, handoff, goal, milestone, milestones, needs, unneed, require, submit, review, approve and return. These are one-shot commands. Older releases and sessions have a smaller vocabulary.
+The [0.5.0 workflow guide](docs/workflow.md) covers brief, resume, event, find, next, blocked, priority, block, unblock, handoff, goal, milestone, milestones, needs, unneed, require, submit, review, approve and return. These are one-shot commands. Older releases and sessions have a smaller vocabulary.
 
 [Text limit](#text-limit) · [Fix a refused command](#when-a-command-fails) · [Recover a missing receipt](#missing-receipt-or-interrupted-copy)
 

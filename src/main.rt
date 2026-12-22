@@ -18,6 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const LOG: &str = "project.jsonl";
 const HELP: &str = "one local project.jsonl\n  Start here: brief for goals, decisions and unfinished work
+  Evidence: event NUMBER [--json] | find TEXT [--json]
   Returning: --by NAME resume [HEAD] | --agent NAME resume [HEAD] --json
   rattletassk --version | worker LABEL
   rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] [--context] | story | history PREFIX]
@@ -200,6 +201,8 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         "priority" => "priority ID high|normal|low",
         "brief" => "brief [--json]",
         "resume" => "resume [HEAD] [--json]",
+        "event" => "event NUMBER [--json]",
+        "find" => "find TEXT [--json]",
         "next" => "next [--json]",
         "blocked" => "blocked [--json]",
         "goal" => "goal OUTCOME",
@@ -373,6 +376,23 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let mut detail = None;
     let new_compact = op == "init" && args.len() == 3 && args[2] == "--compact";
     match op {
+        "event" | "find" if args.len() == 2 || (args.len() == 3 && args[2] == "--json") => {
+            json_list = args.len() == 3;
+            if op == "event" {
+                if !args[1].bytes().all(|b| b.is_ascii_digit()) {
+                    fail("Use the event number without #.");
+                }
+                after = args[1].parse::<u64>().unwrap_or(0);
+                if after == 0 {
+                    fail("Use a positive event number.");
+                }
+            } else {
+                if args[1].trim().is_empty() {
+                    fail("Give some text to find.");
+                }
+                text = args[1].to_ascii_lowercase();
+            }
+        }
         "goal" if args.len() == 2 => text = args[1].clone(),
         "milestone" if args.len() == 3 => {
             if args[1].contains("\nAcceptance: ") {
@@ -449,7 +469,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let reporting = matches!(op,"brief" | "resume");
     let writing = !matches!(
         op,
-        "brief" | "resume" | "next" | "blocked" | "milestones" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
+        "event" | "find" | "brief" | "resume" | "next" | "blocked" | "milestones" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
     );
     // Resolve implicit identity before opening the log or returning a retry.
     // Only an absent login may use the historical fallback.
@@ -604,7 +624,10 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         state
             .apply(&e, id)
             .unwrap_or_else(|s| locked_fail(&file, &format!("line {}: {}", state.count + 1, s)));
-        if reporting {
+        if (op == "event" && e.seq == after) || (op == "find" && e.text.to_ascii_lowercase().contains(&text)) {
+            rows.push(work::evidence(&e,json_list));
+        }
+        if reporting || matches!(op,"next" | "blocked") {
             report.observe(&e,after != 0,json_list);
         }
         if context && e.op == "init" {
@@ -783,7 +806,18 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             }
             send(report.render(&state,&actor,after,json_list).as_bytes());
         }
-        "next" | "blocked" => send(work::queue(&state,&actor,op,json_list).as_bytes()),
+        "event" | "find" => {
+            if op == "event" && rows.is_empty() {
+                fail("Event outside this history. Check the project and run verify.");
+            }
+            let result = if json_list {
+                format!("{{\"head\":\"{}\",\"events\":[{}]}}\n",state.head,rows.join(","))
+            } else {
+                format!("Matching events  {}\n{}\nhead {}\n",rows.len(),rows.join("\n"),state.head)
+            };
+            send(result.as_bytes());
+        }
+        "next" | "blocked" => send(work::queue(&state,&actor,op,json_list,&report).as_bytes()),
         "milestones" => send(work::milestones(&state,json_list).as_bytes()),
         "review" => send(work::reviews(&state,json_list).as_bytes()),
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),

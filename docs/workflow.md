@@ -12,6 +12,12 @@ An agent can read `rattletassk --agent jo resume --json` and save the returned h
 
 The briefing shows up to six recent notes, six decisions and six excerpts matching phrases such as “still needs” in updates, completions or approvals. The excerpts help locate possible gaps in older projects. They can miss important evidence and include outdated statements. Check the omission counts and read `story` or `history ID` before relying on them. The full `changes` array is independent of these limits. Use `since HEAD` for the original event records and receipts. Use `block` for a hold the tool must enforce.
 
+## Check a decision without reading every event
+
+If the handoff cites #962, use `rattletassk event 962`. To trace a subject, try `rattletassk find "room sheet"`. Both accept a final `--json`. Search checks event text in order with ASCII case ignored. A search with no matches succeeds with an empty list. An absent number fails. Event numbers belong to the current copy. Pin the lookup with `--at HEAD` for a particular snapshot. For full receipts use `read`.
+
+Both `next` and `blocked` show the latest project note and decision even when there are no matching tasks. A zero count says nothing about permission to act. Questions are leads from the latest progress text containing a question mark on unfinished work. They may already have answers. Run `brief` for more context or use `find` to check what changed. In text views, the indented vertical bar continues a quoted field. JSON retains the original text.
+
 ## When a result needs a second person
 
 A personal task can still use claim and complete. For a decision requiring a second pair of eyes, put a reviewer on the task before work starts. This also works on claimed work when the reviewer and owner differ. The required reviewer stays attached through return, release and reopen. Choose a stable identity. Worker labels are trusted local names. Anyone able to write the file can impersonate them. These records provide coordination and an audit trail, not authentication or permission to deploy.

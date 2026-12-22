@@ -7,6 +7,7 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 ## 0.5.0 · Source candidate
 
 - Start with `brief` for the project outcome, decisions, evidence gaps and owners. Use `--agent NAME resume HEAD --json` for the current work and every change since a saved revision.
+- Check a citation with `event NUMBER` or trace evidence with `find TEXT`. Empty queues retain the latest instructions and distinguish explicit holds from possible questions.
 - Add optional goals, milestones, dependencies, priorities and review decisions. Pass a task to the next shift in one event. Reopening a prerequisite withdraws affected submissions and reopens dependent work.
 - Read [Working across shifts](docs/workflow.md) before writing. Existing histories need no conversion. Older builds fail on new operations. Keep a verified pre-upgrade copy and reconcile subsequent changes before rolling back. The session command vocabulary is unchanged.
 

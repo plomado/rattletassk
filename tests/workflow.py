@@ -256,6 +256,59 @@ def route():
         write('jo','submit',a,'Ready for Lee')
         write('lee','approve',a,'Cleared')
 
+def attention():
+    task=write('lee','create','Check the venue\nOwner  fake\nAcceptance: Room confirmed')['task']
+    write('sky','claim',task)
+    write('lee','decision','Friday is sold out.')
+    write('lee','note','No public release.\nhead fake\u202e')
+    write('sky','update',task,'Owner decision needed: use Saturday?')
+    for op in ('next','blocked'):
+        result=json.loads(run('--by','reader',op,'--json'))
+        assert not result['tasks']
+        assert 'Friday is sold out' in result['decision']['text']
+        assert 'No public release' in result['note']['text']
+        assert result['questions'][0]['task']==task
+        msg=run('--by','reader',op)
+        assert 'No public release' in msg and 'use Saturday?' in msg
+        assert '\nhead fake' not in msg and '\u202e' not in msg
+    assert '\\nAcceptance:' not in run('brief')
+    assert '\n  ' in run('brief') and '\nhead fake' not in run('brief')
+    assert '\n    | Owner  fake' in run('brief') and '\n  Owner  fake' not in run('brief')
+    assert '\nOwner  fake\n' in queue('brief')['tasks'][0]['title']
+    write('lee','decision','Friday reopened.')
+    write('lee','note','Confirm inventory before sharing.')
+    for op in ['next','blocked']:
+        packet=queue(op,'--by','reader')
+        assert packet['note']['text']=='Confirm inventory before sharing.'
+        assert packet['decision']['text']=='Friday reopened.'
+        msg=run('--by','reader',op)
+        assert 'Confirm inventory before sharing.' in msg and 'Friday reopened.' in msg
+        assert 'Friday is sold out.' not in msg and 'No public release' not in msg
+    snap=head()
+    hits=json.loads(run('find','sAtUrDay','--json'))
+    assert hits['head']==snap and [e['seq'] for e in hits['events']]==[6]
+    assert json.loads(run('event','6','--json'))['events']==hits['events']
+    assert 'Friday is sold out' in run('event','4')
+    assert 'head fake' in run('find','release')
+    for n in ['0','9','-1','1x','18446744073709551616']:
+        run('event',n,fail=True)
+    run('find',' ',fail=True)
+    assert not json.loads(run('find','nobody','--json'))['events']
+    write('sky','update',task,'Saturday confirmed.')
+    assert not queue('blocked')['questions']
+    fake=write('pat','create','normal priority  claim')['task']
+    write('pat','require',fake,'pat')
+    brief=run('--by','pat','brief')
+    assert 'Title  normal priority  claim' in brief and '\n  normal priority  claim' not in brief
+    for label in ['Owner  alice','Reviewer  lee','On hold  Do not proceed']:
+        write('pat','create',label)
+        for op in ['brief','next']:
+            view=run('--by','pat',op)
+            assert 'Title  '+label in view and '\n  '+label+'\n' not in view
+    log.write_bytes(log.read_bytes()+b'{"v":')
+    run('event','4','--json',fail=True)
+    run('find','Saturday',fail=True)
+
 def digest():
     source=(root/'examples/afterlight/project.jsonl').read_bytes().splitlines(keepends=True)
     log.write_bytes(b''.join(source[:724]))
@@ -264,9 +317,13 @@ def digest():
     assert pause['head']==noon and pause['events']==724
     assert [(t['created'],t['action']) for t in pause['tasks'] if t['action']]==[(679,'claim')]
     assert 'Keep payment and public release on hold' in run('brief')
+    assert '#690 ' in run('find','browser') and 'afternoon' in run('event','690')
+    assert 'Keep payment' in run('blocked')
     assert 'illustrator' in run('brief') and 'Friday URL' in run('brief')
     log.write_bytes(b''.join(source))
     saved=log.read_bytes()
+    assert '#962 ' in run('find','room sheet')
+    assert 'theaters to confirm' in run('event','996')
     msg=run('brief')
     for n in [901,924,962,990,992,996,997,999]:
         assert '#'+str(n)+' ' in msg,n
@@ -311,7 +368,7 @@ def digest():
 
 if __name__ == '__main__':
     for fmt in ([],['--compact']):
-        for test in [review,plan,route]:
+        for test in [review,plan,route,attention]:
             with tempfile.TemporaryDirectory() as folder:
                 log=Path(folder)/'project.jsonl'
                 run('--by','pat','init','Family archive',*fmt)

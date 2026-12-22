@@ -2,6 +2,20 @@
 use crate::event::{State,Task,escape};
 use std::collections::BTreeMap;
 
+fn visible_text(text: &str) -> String {
+    text.split('\n').map(crate::story_text).collect::<Vec<_>>().join("\n    | ")
+}
+
+pub fn evidence(e: &crate::event::Event, json: bool) -> String {
+    if json {
+        format!("{{\"seq\":{},\"by\":\"{}\",\"op\":\"{}\",\"task\":\"{}\",\"text\":\"{}\"}}",
+            e.seq,e.by,e.op,e.task,escape(&e.text))
+    } else {
+        let reference = if e.task.is_empty() { String::new() } else { format!(" [{}]",e.task) };
+        format!("#{} {} {}{}  {}",e.seq,e.by,e.op,reference,visible_text(&e.text))
+    }
+}
+
 pub fn reviews(state: &State, json: bool) -> String {
     let mut rows = Vec::new();
     for (id,t) in &state.tasks {
@@ -14,7 +28,7 @@ pub fn reviews(state: &State, json: bool) -> String {
                 id,t.created,escape(&t.title),t.owner,t.reviewer,t.submitted,escape(&t.submission)));
         } else {
             rows.push(format!("#{} {}  [{}]\n  {} submitted #{} for {}  {}",
-                t.created,crate::story_text(&t.title),id,t.owner,t.submitted,t.reviewer,crate::story_text(&t.submission)));
+                t.created,visible_text(&t.title),id,t.owner,t.submitted,t.reviewer,visible_text(&t.submission)));
         }
     }
     if json {
@@ -43,13 +57,14 @@ fn task_json(state: &State, id: &str, t: &Task, action: &str) -> String {
 }
 
 fn card(state: &State, id: &str, t: &Task, action: &str) -> String {
-    let mut body = format!("#{}  {}  {}  [{}]",t.created,status(state,t),crate::story_text(&t.title),id);
+    let mut body = format!("#{}  {}  {}  [{}]\n  Title  {}",t.created,status(state,t),
+        if t.milestone { "milestone" } else { "task" },id,visible_text(&t.title));
     if !action.is_empty() || t.priority != "normal" {
         body.push_str(&format!("\n  {} priority  {}",t.priority,action));
     }
     for (label,value) in [("On hold",&t.hold),("Handoff",&t.handoff),("Progress",&t.progress),("Evidence",&t.submission)] {
         if !value.is_empty() {
-            body.push_str(&format!("\n  {}  {}",label,crate::story_text(value)));
+            body.push_str(&format!("\n  {}  {}",label,visible_text(value)));
         }
     }
     if !t.owner.is_empty() {
@@ -63,7 +78,7 @@ fn card(state: &State, id: &str, t: &Task, action: &str) -> String {
     }
     for key in &t.needs {
         let dep = state.tasks.get(key).unwrap();
-        body.push_str(&format!("\n  Needs #{}  {}  {}  [{}]",dep.created,status(state,dep),crate::story_text(&dep.title),key));
+        body.push_str(&format!("\n  Needs #{}  {}  {}  [{}]",dep.created,status(state,dep),visible_text(&dep.title),key));
     }
     body
 }
@@ -80,7 +95,7 @@ pub fn milestones(state: &State, json: bool) -> String {
             state.head,escape(&state.goal),state.goal_at,rows.join(","));
     }
     let goal = if state.goal_at == 0 { "No explicit goal recorded".to_string() }
-        else { format!("Goal #{}  {}",state.goal_at,crate::story_text(&state.goal)) };
+        else { format!("Goal #{}  {}",state.goal_at,visible_text(&state.goal)) };
     format!("{}\nMilestones  {}\n{}\nhead {}\n",goal,rows.len(),rows.join("\n"),state.head)
 }
 
@@ -109,7 +124,7 @@ fn ranked(state: &State, actor: &str, op: &str, json: bool) -> Vec<String> {
     rows.into_values().collect()
 }
 
-pub fn queue(state: &State, actor: &str, op: &str, json: bool) -> String {
+pub fn queue(state: &State, actor: &str, op: &str, json: bool, report: &Report) -> String {
     let rows = ranked(state,actor,op,json);
     let hint = if op == "blocked" {
         "Check holds, prerequisites and pending reviews. Read story before changing a hold."
@@ -118,10 +133,33 @@ pub fn queue(state: &State, actor: &str, op: &str, json: bool) -> String {
     } else {
         "Check story before acting. Your reviews come first, then priority, your claims and oldest tasks. Eligibility does not imply permission."
     };
-    if json {
-        return format!("{{\"head\":\"{}\",\"hint\":\"{}\",\"tasks\":[{}]}}\n",state.head,hint,rows.join(","));
+    let mut questions = Vec::new();
+    for (id,t) in &state.tasks {
+        if !t.done && t.progress.contains('?') {
+            let row = if json {
+                format!("{{\"task\":\"{}\",\"owner\":\"{}\",\"progress\":\"{}\"}}",id,t.owner,escape(&t.progress))
+            } else {
+                format!("#{} [{}]  {}",t.created,id,visible_text(&t.progress))
+            };
+            questions.push(row);
+        }
     }
-    format!("{}  {}\n{}\n{}\nhead {}\n",op,rows.len(),hint,rows.join("\n"),state.head)
+    let caveat = "Only explicit holds, unmet prerequisites and pending reviews appear in blocked. Check brief for instructions. Question marks are clues only.";
+    let empty = if json { "null" } else { "" };
+    let note = report.notes.last().map(String::as_str).unwrap_or(empty);
+    let decision = report.decisions.last().map(String::as_str).unwrap_or(empty);
+    if json {
+        return format!("{{\"head\":\"{}\",\"hint\":\"{} {}\",\"note\":{},\"decision\":{},\"questions\":[{}],\"tasks\":[{}]}}\n",
+            state.head,hint,caveat,note,decision,questions.join(","),rows.join(","));
+    }
+    let mut text = format!("{}  {}\n{}\n{}\n",op,rows.len(),hint,caveat);
+    if !note.is_empty() { text.push_str(&format!("Latest note  {}\n",note)); }
+    if !decision.is_empty() { text.push_str(&format!("Latest decision  {}\n",decision)); }
+    if !questions.is_empty() {
+        text.push_str(&format!("Possible questions in unfinished work\n{}\n",questions.join("\n")));
+    }
+    text.push_str(&format!("\n{}\nhead {}\n",rows.join("\n\n"),state.head));
+    text
 }
 
 // Accumulate snapshots during the same validated replay that constructs State.
@@ -157,13 +195,7 @@ impl Report {
         if !changed && !check && !matches!(op,"note" | "decision") {
             return;
         }
-        let row = if json {
-            format!("{{\"seq\":{},\"by\":\"{}\",\"op\":\"{}\",\"task\":\"{}\",\"text\":\"{}\"}}",
-                e.seq,e.by,op,e.task,escape(&e.text))
-        } else {
-            let reference = if e.task.is_empty() { String::new() } else { format!(" [{}]",e.task) };
-            format!("#{} {} {}{}  {}",e.seq,e.by,op,reference,crate::story_text(&e.text))
-        };
+        let row = evidence(e,json);
         if changed {
             self.changes.push(row.clone());
         }
@@ -208,9 +240,9 @@ impl Report {
                 counts[0],counts[1],counts[2],counts[3],counts[4],passed,gates,hint,n,d,c,
                 notes,decisions,checks,rows.join(","),after,self.changes.join(","));
         }
-        let mut text = format!("#1  {}\n",crate::story_text(&self.project));
+        let mut text = format!("#1  {}\n",visible_text(&self.project));
         if state.goal_at != 0 {
-            text.push_str(&format!("Goal #{}  {}\n",state.goal_at,crate::story_text(&state.goal)));
+            text.push_str(&format!("Goal #{}  {}\n",state.goal_at,visible_text(&state.goal)));
         }
         text.push_str(&format!("{} events   {} done   {} open   {} claimed   {} blocked   {} in review\n",
             state.count,counts[4],counts[0],counts[1],counts[2],counts[3]));
@@ -221,8 +253,13 @@ impl Report {
             text.push_str(&format!("Omitted  {} older note(s), {} older decision(s), {} older wording match(es).\n",n,d,c));
         }
         text.push_str(&format!("{}\n",hint));
-        if !notes.is_empty() {
-            text.push_str(&format!("\nRecent notes, newest first\n{}\n",notes));
+        if let Some(latest) = self.notes.last() {
+            text.push_str(&format!("\nLatest note\n{}\n",latest));
+        }
+        if rows.is_empty() {
+            text.push_str("\nNo unfinished tasks. Verify evidence before calling the project finished.\n");
+        } else {
+            text.push_str(&format!("\nOutstanding work  {}   Suggested actions for {}\n{}\n",rows.len(),actor,rows.join("\n\n")));
         }
         if !decisions.is_empty() {
             text.push_str(&format!("\nDecisions, newest first\n{}\n",decisions));
@@ -230,15 +267,14 @@ impl Report {
         if !checks.is_empty() {
             text.push_str(&format!("\nCheck these excerpts (wording matches only)\n{}\n",checks));
         }
-        if rows.is_empty() {
-            text.push_str("\nNo unfinished tasks. Verify evidence before calling the project finished.\n");
-        } else {
-            text.push_str(&format!("\nOutstanding work  {}   Suggested actions for {}\n{}\n",rows.len(),actor,rows.join("\n\n")));
+        if self.notes.len() > 1 {
+            let older = self.notes.iter().rev().skip(1).take(5).cloned().collect::<Vec<_>>();
+            text.push_str(&format!("\nEarlier notes, newest first\n{}\n",older.join("\n")));
         }
         if after != 0 {
             text.push_str(&format!("\n{} changes since #{} in order\n{}\n",self.changes.len(),after,self.changes.join("\n")));
         }
-        text.push_str(&format!("\nRun next for eligible work, blocked for holds, or history ID for evidence.\nhead {}\n",state.head));
+        text.push_str(&format!("\nRun next for eligible work, blocked for holds, event NUMBER for a citation or find TEXT to search.\nhead {}\n",state.head));
         text
     }
 }
