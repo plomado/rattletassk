@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[2]
 readme = (root/'README.md').read_text()
 home = (root/'manual/index.md').read_text()
 session = (root/'docs/session.md').read_text()
-notes = (root/'CHANGELOG.md').read_text().split('## 0.4.0')[0]
+notes = (root/'CHANGELOG.md').read_text().split('## 0.4.1')[0]
 reference = readme.split('## Commands\n')[1].split('## How agents improve')[0]
 missing = []
 
@@ -22,7 +22,7 @@ require('first input and result', readme.split('\n\n')[1], 'agent','project.json
 require('entry point', readme[:1100], 'bash examples/first-project.sh','OK 3')
 require('homepage routes', home, 'commands.md#when-a-command-fails','commands.md#text-limit')
 require('reference routes', reference,'(#when-a-command-fails)','### Text limit','65,536')
-require('bookmark',session[:850], '0.2.0','/releases/tag/v0.4.0','same version','--help','#build-and-test')
+require('bookmark',session[:850], '0.2.0','/releases/tag/v0.4.1','same version','--help','#build-and-test')
 require('upgrade check',notes,'verify','story','head','copy','0.2.0')
 require('image transcript',readme.split('## One file for the next agent')[1].split('## Short references')[0],
         '0.2.0','1,002','--agent','complete')

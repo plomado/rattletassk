@@ -13,7 +13,5 @@ assert (results/'SOURCE.sha256').read_text().splitlines()[0]=='# '+commit
 with tarfile.open(archive,'r:gz') as tf:
     assert tf.extractfile('rattletassk/SOURCE').read().decode().strip()==commit
     assert tf.extractfile('rattletassk/VERSION').read().decode().strip()=='0.4.0'
-for path in ('README.md','docs/session.md','manual/index.md'):
-    text=(root/path).read_text()[:1800]
-    assert '/releases/tag/v0.4.0' in text and 'unpublished' not in text and 'on hold' not in text,path
-print('PASS downloaded bytes, tag source, release digest and three entry points')
+assert '/releases/tag/v0.4.0' in (results/'README.md').read_text()
+print('PASS historical 0.4.0 download, source, digest and release page')

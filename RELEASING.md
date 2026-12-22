@@ -1,6 +1,6 @@
 # Manual release process
 
-Releases start manually. The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
+Releases start manually. See the [0.4.1 publication receipts](results/0.4.1/README.md). The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
 
 ## First-use checks
 
@@ -18,12 +18,12 @@ The person claiming verification records the source commit, both compiler result
 
 | Procedure and source | Responsible role | Last checked | How to catch drift |
 | --- | --- | --- | --- |
-| First project in [the manual](manual/index.md) | CLI maintainer | 0.4.0 revised source | Replay all five commands, reopen the project and compare the complete and short copies. Run the rename test below. |
-| [Help, errors and task ownership](README.md#commands) | CLI maintainer | 0.4.0 revised source | Check literal flags, guarded recovery, competing writers and matching error text in the rendered reference. |
-| [Worker handoff](README.md#how-an-agent-should-work) and [sessions](docs/session.md) | Agent workflow maintainer | 0.4.0 revised source | Run first use, queue, session and transcript checks. Read the copied story before claiming. |
-| [Improvement](docs/improvement.md) and [review](docs/review.md) | Review maintainer | 0.4.0 with H001–H100 | Replay old reviews, challenge an omitted risk and reject a malformed edition. |
-| Release planning, Linux packaging and rollback | Release maintainer | 0.4.0 candidate | Run the release suite and clean candidate rehearsal below. Check the exact source and extracted files before signing off. |
-| [Manual build](manual/README.md), handoff and benchmark pages | Documentation maintainer | 0.4.0 candidate | Build all seven pages, check navigation, example links and version captions. Measurements stay attached to the tested revision. |
+| First project in [the manual](manual/index.md) | CLI maintainer | 0.4.1 | Replay all five commands, reopen the project and compare the complete and short copies. Run the rename test below. |
+| [Help, errors and task ownership](README.md#commands) | CLI maintainer | 0.4.1 | Check literal flags, guarded recovery, competing writers and matching error text in the rendered reference. |
+| [Worker handoff](README.md#how-an-agent-should-work) and [sessions](docs/session.md) | Agent workflow maintainer | 0.4.1 | Run first use, queue, session and transcript checks. Read the copied story before claiming. |
+| [Improvement](docs/improvement.md) and [review](docs/review.md) | Review maintainer | 0.4.1 with H001–H100 | Replay old reviews, challenge an omitted risk and reject a malformed edition. |
+| Release planning, Linux packaging and rollback | Release maintainer | 0.4.1 | Run the release suite and clean candidate rehearsal below. Check the exact source and extracted files before signing off. |
+| [Manual build](manual/README.md), handoff and benchmark pages | Documentation maintainer | 0.4.1 | Build all seven pages, check navigation, example links and version captions. Measurements stay attached to the tested revision. |
 
 For a rename, search the old spelling in `README.md`, `manual/`, `docs/`, `examples/` and the archive instructions in `tools/candidate.sh`. Check screenshots visually. Run `python3 tests/manual_rename.py bin/rattletassk`. Its disposable command wrapper refuses `story`. The check must name the affected page and CLI maintainer, reject incorrect counts and pass the restored example. Run `python3 tools/quickstart.py bin/rattletassk` to catch swapped counts, broken reopen commands and failed temporary directories. Repeat with the comparison binary. Have a second reader follow the corrected instructions before clearing the finding. Rerun the manual build for changed pages. Keep verification open on any mismatch.
 

@@ -6,7 +6,7 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
-## 0.4.1 · 2026-12-22
+## 0.4.1 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.1)
 
 No file conversion is needed from 0.4.0. Stop writers, save your head outside the project and verify a copy before switching. To roll back, check that copy with the previous executable. Both versions read v1 and v2. A 0.2.0 reader needs a checked v1 export of compact data.
 
