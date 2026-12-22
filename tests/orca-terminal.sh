@@ -15,6 +15,7 @@ id=$("$cli" --by casey create 'Erase card nine after copying.' | python3 -c 'imp
 "$cli" --by casey update "$id" "Keep card nine. The second player showed a black frame." >/dev/null
 "$cli" --by casey decision "Preserve every card until two restores pass." >/dev/null
 "$cli" --by alex claim "$id" >/dev/null
+other=$("$cli" --by casey create 'Erase card nine after copying.' | python3 -c 'import sys,json;print(json.load(sys.stdin)["task"])')
 cp project.jsonl ../before
 cat > "$d/commands" <<'EOF'
 set -eu
@@ -23,14 +24,16 @@ sleep 4
 sleep 1
 "$cli" --by ren complete "$id" "The player opened." || test $? = 1
 sleep 1
+"$cli" --by ren reopen "$other" "Same title." || test $? = 1
+sleep 1
 "$cli" list --context
 sleep 1
 "$cli" story
 sleep 1
 printf 'End of rehearsal.\n'
 xdotool key KP_Up
-for i in $(seq 1 22); do xdotool key KP_Home; sleep .38; done
-for i in $(seq 1 22); do xdotool key KP_Prior; sleep .38; done
+for i in $(seq 1 30); do xdotool key KP_Home; sleep .38; done
+for i in $(seq 1 30); do xdotool key KP_Prior; sleep .38; done
 sleep 4
 EOF
 cat > "$d/desk" <<'EOF'
@@ -69,10 +72,10 @@ orca=$!
 trap 'kill "$orca" "$wm" "$speechpid" 2>/dev/null || :' EXIT
 sleep 4
 kill -0 "$orca"
-xfce4-terminal --hide-menubar --hide-toolbar --disable-server --working-directory="$HOME/studio" --geometry=118x38 --title=Rehearsal --execute bash "$HOME/commands"
+xfce4-terminal --hide-menubar --hide-toolbar --disable-server --working-directory="$HOME/studio" --geometry=165x40 --title=Rehearsal --execute bash "$HOME/commands"
 EOF
-env -i PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 HOME="$d" XDG_RUNTIME_DIR="$d/runtime" GSETTINGS_BACKEND=memory XDG_SESSION_TYPE=x11 PYTHONPATH="$root/lib/python3/dist-packages" GI_TYPELIB_PATH="$root/lib/x86_64-linux-gnu/girepository-1.0" LD_LIBRARY_PATH="$root/lib/x86_64-linux-gnu" XDG_DATA_DIRS="$root/share:/usr/share" root="$root" cli="$cli" id="$id" spd="$spd" \
-  xvfb-run -a dbus-run-session -- bash "$d/desk" >"$d/out" 2>&1 || { tail "$d/out"; tail "$d/orca.log";exit 1; }
+env -i PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 HOME="$d" XDG_RUNTIME_DIR="$d/runtime" GSETTINGS_BACKEND=memory XDG_SESSION_TYPE=x11 PYTHONPATH="$root/lib/python3/dist-packages" GI_TYPELIB_PATH="$root/lib/x86_64-linux-gnu/girepository-1.0" LD_LIBRARY_PATH="$root/lib/x86_64-linux-gnu" XDG_DATA_DIRS="$root/share:/usr/share" root="$root" cli="$cli" id="$id" other="$other" spd="$spd" \
+  xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash "$d/desk" >"$d/out" 2>&1 || { tail "$d/out"; tail "$d/orca.log";exit 1; }
 cmp project.jsonl ../before
 python3 - "$d/reader.log" "$d/orca.raw" <<'PY'
 from pathlib import Path
@@ -83,11 +86,13 @@ spoken=[t.strip() for t in re.findall(r"SPEECH OUTPUT: '(.*?)' (?:\[?\{)",s,re.S
 for line in spoken:
     print(line)
 it=iter(spoken)
-for term in ('Usage: rattletassk update', 'original title stays unchanged', 'Ask alex to finish or release it.',
+for term in ('Usage: rattletassk update', 'original title stays unchanged', 'complete refused for task #2.', 'reopen refused for task #6. Already open.',
              'Read rattletassk story before acting.', 'Keep card nine.', 'Preserve every card',
              'original titles.', 'claimed', 'casey decision'):
     if not any(term in t for t in it):
         raise SystemExit('Missing or out of order: '+term)
+if not any('Ask alex to finish or release it.' in t and 'complete refused for task #2.' in t for t in spoken):
+    raise SystemExit('Missing owner advice on the refused completion')
 if not any(Path(sys.argv[2]).read_bytes()):
     raise SystemExit('No synthesized output')
 print('PASS Orca terminal review, ordered speech, synthesized audio and unchanged project')

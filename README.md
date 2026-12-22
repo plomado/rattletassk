@@ -251,15 +251,17 @@ One event holds up to 65,536 bytes (64 KiB) of decoded UTF-8 text, including any
 
 ### When a command fails
 
-These examples use the revised 0.4.0 source. Earlier builds may report `invalid transition or different owner` for all three completion failures.
+The source after 0.4.0 names the refused action and the task’s creation number. Find that number in `story` and check the latest project decisions. Use the full ID without brackets for commands. The published 0.4.0 build can still say `invalid transition or different owner` on a refused claim, release, update or reopen. Check `list --context` to see the current state and owner. A completed task needs a reason to reopen. An open or claimed task can take an update.
+
+Use the same executable you started with. If you saved its absolute path in `rt`, use `"$rt" story`. After reading it, put the arguments following **Claim arguments** after `"$rt"` only if you should take the task. Earlier builds may report `invalid transition or different owner` for all three completion failures.
 
 - **No project.jsonl here.** Open the project folder, or start a new one with rattletassk init 'My photos'. Nothing changed. In a new empty directory, run `rattletassk init 'My photos'`, then `rattletassk verify`. Expect `OK 1` and a head ID. Run `rattletassk story` to see the project name. For an existing project, locate the original file before doing anything else.
-- **story numbers are local references.** Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed. If you see `create #2 [abc123…]`, copy the entire ID without brackets. Use `rattletassk history ID` to check the title. With a bare number like `history 3`, the message `need a task prefix` means you need at least three characters from the ID. Use the full ID for writes.
+- **story numbers are local references.** Nothing changed. Run story with the same executable. Copy the task ID from the create line without brackets. If you see `create #2 [abc123…]`, copy the entire ID without brackets. Use `rattletassk history ID` to check the title. With a bare number like `history 3`, the message `need a task prefix` means you need at least three characters from the ID. Use the full ID for writes.
 - **since needs a saved head ID.** Run rattletassk verify first. Use rattletassk read 3 only if the count is at least 3 and you trust this copy. That prints events after the third. A story number is local to this file. Run rattletassk story to review the project. For a saved head, use all 64 lowercase hexadecimal characters from an earlier verify. If you saved a head from a previous read, use `rattletassk since HEAD` with that ID to detect a different history.
 - **cursor not in project history; check for a fork or truncation** means this file lacks the head you supplied. Stop writing. Compare the folder, project story and last known good copy. Keep both histories and resolve differences before continuing. Substituting the current head skips this check.
 - **Task is open. Nothing changed.** Check rattletassk story first. If the work is yours, run `rattletassk --at HEAD claim ID` with the head and task ID shown. If stale, read story again. Give a separate claim its own request key if using keys. Repeat the check and submit your evidence against the new head. Keep the same `--by NAME` on both commands if you use it.
 - **Only the current owner can complete this task. Nothing changed.** Ask the named owner to finish or release it. After a release, read the latest decisions and take your own claim.
-- **Already complete. Nothing changed.** Check `rattletassk history ID`. If a restore actually failed, run `rattletassk reopen ID "Restore missed two files"` with the real reason. Keep the earlier completion as evidence.
+- **Already complete. Nothing changed.** Check `rattletassk story` and then `rattletassk history ID`. If a restore actually failed, run `rattletassk reopen ID "Restore missed two files"` with the real reason. Keep the earlier completion as evidence.
 
 ### Missing receipt or interrupted copy
 

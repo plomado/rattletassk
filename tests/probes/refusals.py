@@ -23,6 +23,14 @@ for fmt in ([],['--compact']):
             before=log.read_bytes()
             p=call(*args)
             assert p.returncode==1 and not p.stdout and before==log.read_bytes()
+            number=next((x for x in wanted if x.startswith('#')),None)
+            if number:
+                action=args[2] if args[0]=='--by' else args[0]
+                prefix=f'rattletassk: {action} refused for task {number}. '
+                if not p.stderr.startswith(prefix):
+                    missing.append(('wrong action or story number',p.stderr[:80]))
+                # A change from #2 to #20 must not count as the same spoken reference.
+                assert not p.stderr.replace(number+'.',number+'0.').startswith(prefix)
             if any(t not in p.stderr for t in wanted):
                 missing.append((args[0],p.stderr.strip()[:115]))
             assert 'ERASE' not in p.stderr and '\x1b' not in p.stderr

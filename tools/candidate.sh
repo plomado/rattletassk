@@ -53,6 +53,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tests/probes/reading.py "$cli"
   python3 tests/probes/parsecost.py "$cli"
   python3 tests/probes/errors.py "$cli"
+  python3 tests/probes/refusals.py "$cli"
   python3 tests/claim_race.py "$cli"
   # Exact metadata. A substring could match a former owner or 0.4.01.
   if [[ $(grep '^Procedure owner' manual/index.md) != "Procedure owner — CLI maintainer. Last verified with $version." ]]; then

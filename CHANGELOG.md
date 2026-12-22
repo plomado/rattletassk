@@ -4,6 +4,10 @@
 
 On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
+## Unreleased
+
+- Refused task actions identify the action, story number, ID and current state. Claim guidance keeps the original head guard and uses the same executable. Copy IDs without the brackets.
+
 ## 0.4.0 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.0)
 
 - Human-readable `list --context` shows later decisions and corrections before the original task titles. The JSON output and the stored history are unchanged.

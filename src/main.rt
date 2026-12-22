@@ -363,7 +363,13 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         }
         _ => fail(HELP),
     }
+    if !agent && (target.starts_with('[') || target.ends_with(']')) {
+        fail("Nothing changed. Run story with the same executable. Copy the task ID from the create line without brackets.");
+    }
     if session.is_none() && target.starts_with('#') {
+        if !agent {
+            fail("story numbers are local references. Nothing changed. Run story with the same executable. Copy the task ID from the create line without brackets.");
+        }
         fail("story numbers are local references. Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed.");
     }
     if matches!(
@@ -796,15 +802,31 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             let (line, id) = e.encode();
             if let Err(reason) = state.apply(&e,id) {
                 drop(file);
-                if !agent && op == "complete" && reason == "invalid transition or different owner" {
+                if !agent && reason == "invalid transition or different owner" {
                     if let Some(t) = state.tasks.get(&e.task) {
+                        // A story number helps with spoken navigation. Only the ID targets a write.
+                        let label = format!("{} refused for task #{}.", op, t.created);
+                        let review = format!("Read story with the same executable before acting. Task ID {}", e.task);
                         if t.done {
-                            fail(&format!("Already complete. Nothing changed. Check rattletassk history {} before deciding whether to reopen with a reason.", e.task));
+                            fail(&format!("{} Already complete. Nothing changed. {}. Check history for this ID before deciding whether to reopen with a reason.", label, review));
+                        }
+                        if op == "reopen" {
+                            let status = if t.owner.is_empty() { "open".to_string() } else { format!("claimed by {}", t.owner) };
+                            fail(&format!("{} Already {}. Nothing changed. {}. Use update to record a correction.", label, status, review));
                         }
                         if t.owner.is_empty() {
-                            fail(&format!("Task is open. Nothing changed. Check rattletassk story first. If stale, read story again. Give a separate claim its own request key if using keys. To take the work, run rattletassk {}--at {} claim {}", if named { format!("--by {} ", e.by) } else { String::new() }, state.head, e.task));
+                            if op == "release" {
+                                fail(&format!("{} Task is open. Nothing changed. There is no claim to release. {}", label, review));
+                            }
+                            fail(&format!("{} Task is open. Nothing changed. {}. If stale, read story again. Give a separate claim its own request key if using keys. Claim arguments: {}--at {} claim {}", label, review, if named { format!("--by {} ", e.by) } else { String::new() }, state.head, e.task));
                         }
-                        fail(&format!("Only the current owner can complete this task. Nothing changed. Ask {} to finish or release it.", t.owner));
+                        if op == "claim" && e.by == t.owner {
+                            fail(&format!("{} This name already holds the claim. Claimed by {}. Nothing changed. {}", label, t.owner, review));
+                        }
+                        if op == "claim" {
+                            fail(&format!("{} Claimed by {}. Nothing changed. Ask the owner to release it before claiming. {}", label, t.owner, review));
+                        }
+                        fail(&format!("{} Only the current owner can {} this task. Nothing changed. Ask {} to finish or release it. {}", label, op, t.owner, review));
                     }
                 }
                 return Err(coach::refusal("rejected",&state.head,&reason,"Review list --json and the task history. Only the current owner can release or complete a claim."));
