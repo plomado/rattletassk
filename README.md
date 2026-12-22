@@ -103,7 +103,7 @@ A feature can make sense for a team and still have no business in the engine. He
 | IDs that encode the team, parent, title or place in a list | Generate a permanent random task ID. Accept a unique prefix. Refuse to guess. |
 | Renumbering tasks after two branches both created task 42 | Give order and identity different jobs. The same sequence on two branches can mean two different events. |
 | Mandatory estimates, story points, sprint rollover and velocity charts | Record the result and how to check it. A fast agent can still spend all day solving the wrong problem. |
-| A custom workflow designer and twenty synonyms for “working on it” | Keep three states. Open, claimed, done. Explain a blocker in an update. |
+| A custom workflow designer and twenty synonyms for “working on it” | Keep open, claimed and done for ordinary work. In 0.5.0 an unmet dependency or explicit hold shows as blocked. A submitted task shows as review. |
 | Percent complete | Say “19 of 20 fixtures pass. The empty file still crashes.” |
 | A dashboard that silently becomes a second source of truth | Rebuild the task list from the log. Throw the view away whenever you want. |
 
@@ -233,10 +233,10 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
 | `init NAME --compact` | Since 0.4.0. Start a smaller v2 log. All writers and readers need the new build. |
 | `create TITLE` | Open a task. The receipt contains its permanent ID. |
-| `claim ID`, `release ID` | Take an open task or relinquish your own claim. |
+| `claim ID`, `release ID` | Take eligible work or relinquish your own claim. Submitted work stays claimed through review. |
 | `update ID TEXT` | Add an observation to an unfinished task. Other workers can contribute. |
-| `complete ID EVIDENCE` | Owner only. Store nonempty evidence text and clear the claim. |
-| `reopen ID REASON` | Return a completed task to the open pool. |
+| `complete ID EVIDENCE` | Owner only. Store nonempty evidence and clear the claim. In 0.5.0 use submit for a task with a reviewer. Blocked work must wait. |
+| `reopen ID REASON` | Reopen a completed task. In 0.5.0 this also invalidates dependent results and submissions. |
 | `decision TEXT`, `note TEXT` | Record a project-level choice or observation. |
 | `read`, `read N` | All events by default, or those after sequence N. A number alone cannot detect forks. |
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
@@ -329,9 +329,9 @@ Start with `python3 tools/improve.py status` and [the research process](docs/imp
 These are proposals. The command table above describes what ships.
 
 1. **Keep unanswered questions visible.** Give questions and answers stable IDs. Let a fresh worker find open questions and the tasks they affect without reconstructing them from prose.
-2. **Track dependencies.** Let workers declare other tasks a proposal relies on. Today the caller must know when two tasks are independent.
-3. **Survive a dead agent.** Allow explicit, recorded handoff with a reason and a new ownership generation. A late result from the previous worker must fail. Silence alone should never authorize takeover.
-4. **Separate a claim of success from an observed result.** Link criteria, revisions and test receipts. Let a different worker verify or dispute them. The agent prompts ask for a test and observation, but a plausible answer can still be wrong.
+2. **Explain dependencies before a change.** The 0.5.0 build enforces declared prerequisites. A preview could show every downstream result at risk before reopening a task.
+3. **Recover a stranded claim.** The 0.5.0 handoff requires a live owner. Design a deliberate recovery path for a worker that cannot return. A late result from the previous worker must fail. Silence alone should never authorize takeover.
+4. **Link evidence to revisions.** The 0.5.0 named reviewer can accept or return a submission. Connect checks to the exact candidate and test receipts. The agent prompts ask for a test and observation, but a plausible answer can still be wrong.
 5. **Compare forks.** Extend the stale-head response with read-only common ancestor detection and deliberate replay of selected changes with provenance.
 6. **Give agents a safe place for proposals.** Preview a change and its consequences before acceptance. A suggestion, a rejected attempt and a project decision have different meanings.
 7. **Escalate selectively.** Offer a read-only list of questions that need the owner, with the consequence of waiting. External clients can decide how to notify someone.
