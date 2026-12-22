@@ -191,8 +191,6 @@ pub fn run() {
                 session.request(&a)
             })
             .unwrap_or_else(|e| if e.starts_with("{\"code\":") { e } else { format!("{{\"code\":\"invalid\",\"message\":\"{}\"}}",escape(&e)) });
-        crate::output(reply.as_bytes(), hint);
-        crate::output(b"\n", hint);
-        crate::finish_output(hint);
+        crate::output(format!("{}\n", reply).as_bytes(), hint);
     }
 }

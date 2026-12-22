@@ -10,14 +10,27 @@ def exercise(folder,fmt):
     def run(args, fault='', frames=None):
         spec=['-e','inject='+fault] if fault else []
         result=sp.run(['strace','-qq','-yy','-s','8','-o',trace,
-                       '-e','trace=flock,write,writev,fsync,fdatasync,ftruncate',*spec,cli,*args],
+                       '-e','trace=flock,write,writev,fsync,fdatasync,ftruncate,fcntl,close',*spec,cli,*args],
                       cwd=folder,capture_output=True,input=frames,timeout=10)
         actual=[]
+        outputs={}
         for line in trace.read_text().splitlines():
             m=re.match(r'^(\w+)\((\d+)<([^>]+)>',line)
             if not m:
                 continue
             op,fd,name=m.groups()
+            # Only recognize successful copies of the actual output descriptors.
+            if op=='fcntl':
+                duplicate=re.search(r', F_DUPFD_CLOEXEC, \d+\)\s+= (\d+)<',line)
+                if duplicate and fd in ('1','2'):
+                    outputs[duplicate[1]]=(fd,name)
+                continue
+            if op=='close':
+                outputs.pop(fd,None)
+                continue
+            if fd in outputs:
+                fd,source=outputs[fd]
+                assert source==name and op in ('write','writev'),line
             if op=='flock':
                 op='unlock' if 'LOCK_UN' in line else 'lock'
             where='stdout' if fd=='1' else ('stderr' if fd=='2' else

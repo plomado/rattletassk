@@ -67,28 +67,28 @@ fn delivery_failure(stage: &str, err: std::io::Error, hint: &str) -> ! {
 // The standard stderr wrapper can swallow EBADF on a read-only descriptor.
 // A duplicate preserves the access mode without taking ownership of fd 2.
 fn diagnostic(bytes: &[u8]) -> std::io::Result<()> {
-    let fd = std::io::stderr().as_fd().try_clone_to_owned()?;
-    File::from(fd).write_all(bytes)
+    match std::io::stderr().as_fd().try_clone_to_owned() {
+        Ok(fd) => File::from(fd).write_all(bytes),
+        Err(err) => {
+            // Even under descriptor exhaustion, try to deliver recovery advice.
+            let _ = std::io::stderr().write_all(bytes);
+            Err(err)
+        }
+    }
 }
 
 fn send(bytes: &[u8]) {
     output(bytes, READ_RECOVERY);
 }
 
+// File writes are unbuffered. Drop the duplicate before the next request.
 fn output(bytes: &[u8], hint: &str) {
-    std::io::stdout()
-        .write_all(bytes)
+    if bytes.is_empty() {
+        return;
+    }
+    std::io::stdout().as_fd().try_clone_to_owned()
+        .and_then(|fd| File::from(fd).write_all(bytes))
         .unwrap_or_else(|err| delivery_failure("stdout", err, hint));
-}
-
-fn flush() {
-    finish_output(READ_RECOVERY);
-}
-
-fn finish_output(hint: &str) {
-    std::io::stdout()
-        .flush()
-        .unwrap_or_else(|err| delivery_failure("stdout flush", err, hint));
 }
 
 fn random_id() -> Result<String, &'static str> {
@@ -160,7 +160,6 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         if i + 2 == argv.len() && matches!(argv[i + 1].as_str(), "-h" | "--help") {
             send(HELP.as_bytes());
             send(b"\n");
-            flush();
             return true;
         }
         i += 2;
@@ -223,7 +222,6 @@ fn command_help(argv: &mut Vec<String>) -> bool {
             send(b"For literal help flags put -- immediately after the command, as in note -- --help.\n");
         }
     }
-    flush();
     true
 }
 
@@ -261,7 +259,6 @@ fn main() {
     }
     if argv.len() == 1 && argv[0] == "--version" {
         send(format!("rattletassk {}\n", version::VERSION).as_bytes());
-        flush();
         return;
     }
     if argv.len() == 2 && argv[0] == "worker" {
@@ -275,7 +272,6 @@ fn main() {
             fail("use 1-63 letters, digits, dots, dashes or underscores for a worker label");
         }
         send(format!("{}.{}\n", label, random_id().unwrap_or_else(|stage| io_failure(stage))).as_bytes());
-        flush();
         return;
     }
     if let Err(message) = execute(argv,None) {
@@ -296,7 +292,6 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             send(format!("rattletassk {}  |  ", version::VERSION).as_bytes());
             send(HELP.as_bytes());
             send(b"\n");
-            flush();
             return Ok(String::new());
         }
         if i + 1 >= argv.len() || argv[i + 1].is_empty() {
@@ -465,7 +460,6 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         KEY_RECOVERY
     };
     let send = |bytes: &[u8]| output(bytes, hint);
-    let flush = || finish_output(hint);
     if writing && key.is_empty() {
         key = random_id().unwrap_or_else(|stage| io_failure(stage));
     }
@@ -650,7 +644,6 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             )
             .as_bytes(),
         );
-        flush();
         return Ok(String::new());
     }
     if op == "repair-tail" {
@@ -682,9 +675,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         if let Some(client) = session {
             return Ok(client.receipt(&old,&original_id,&expected,true));
         }
-        send(line.as_bytes());
-        send(b"\n");
-        flush();
+        send(format!("{}\n", line).as_bytes());
         if agent {
             let next = if task_scope && expected != old.prev {
                 format!("Run since {} to review intervening and later events before acting.", expected)
@@ -727,6 +718,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             return Ok(client.snapshot(&state.head,rows));
         }
     }
+    // Readers own their snapshot. Release the descriptor before opening an
+    // output handle, including when the descriptor limit is four.
+    let writer = if writing { Some(file) } else { drop(file); None };
     match op {
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
         "story" => {
@@ -818,9 +812,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 send(data.as_bytes());
             } else {
                 for line in data.split_terminator('\n').skip(after as usize) {
-                    send(line.as_bytes());
-                    send(b"\n");
-                    flush();
+                    send(format!("{}\n", line).as_bytes());
                 }
             }
         }
@@ -829,6 +821,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             send(history.as_bytes());
         }
         _ => {
+            let file = writer.unwrap();
             if op == "create" {
                 target = locked_id(&file);
             }
@@ -903,15 +896,12 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             if let Some(client) = session {
                 return Ok(client.receipt(&e,&state.head,&expected,false));
             }
-            send(line.as_bytes());
-            send(b"\n");
-            flush();
+            send(format!("{}\n", line).as_bytes());
             if agent {
                 coach::accepted(op, &state.head, &e.task);
             }
         }
     }
-    flush();
     if agent && !writing {
         let hint = match op {
             "history" => {

@@ -15,7 +15,7 @@ pub fn emit(code: &str, head: &str, message: &str, next: &str) {
         escape(message),
         escape(next)
     );
-    if std::io::stderr().write_all(line.as_bytes()).is_err() {
+    if crate::diagnostic(line.as_bytes()).is_err() {
         // The event may already be durable. Do not panic or write another reply.
         std::process::exit(1);
     }
