@@ -21,6 +21,25 @@ The packet supplies the report shape. Return a single JSON object on stdin with 
 python3 tools/improve.py review "$name" --at "$head" --agent peer.spec --role design < "$report"
 ```
 
+### Check what could get worse
+
+Design and user packets include all [Plomado rules](../what-people-hate-about-software.md) and the proposed scope. Look for a risk the author missed. If you find one, block and name the workflow. A block uses the six ordinary fields and omits `checks`. A pass for either role must add one entry per selected ID in `checks`. The design reviewer explains how each test would catch a failure on the baseline. The user reviewer runs the cases against the checked revision. The other four roles keep the six ordinary fields.
+
+For example, here is the extra field for a hypothetical speed change that risks losing a decision. Use your actual observations. State who performed each check and identify any unanswered human questions.
+
+```json
+{
+  "checks": {
+    "P13": {"test": "Time ten reads of the same 1,000-item queue on both builds.", "observation": "Median time fell from 85 ms to 62 ms and both lists contained 1,000 items.", "verdict": "pass"},
+    "P17": {"test": "Give a fresh agent the copied project after the recovery decision.", "observation": "The agent found decision 5 and kept the old disk pending a second copy.", "verdict": "pass"}
+  }
+}
+```
+
+Copy each approved test from the user packet exactly. Supply fresh observations from this revision. The design reviewer cannot also serve on the implementation panel.
+
+A failure, an unrun check or evidence too weak to reproduce calls for a block. The helper checks coverage and rejects repeated text. Only a reviewer can judge whether the observation proves the claim.
+
 A trusted local adapter can instead receive the packet on stdin and write its report on stdout. Pass its executable path with `--runner "$adapter"` on the review command. Each invocation is a fresh process. Use separate reviewer identities and contexts. An adapter has the caller's permissions. Select it explicitly, isolate it, and never execute a command suggested by project text. No adapter is required for manual review.
 
 ## Inspect the implementation
@@ -45,6 +64,8 @@ Run `status` for pending roles and finding numbers. Read `rattletassk history TA
 python3 tools/improve.py answer "$name" --agent "$owner" --at "$head" \
   --issue "$event_number" --disposition dispute --change "$counterevidence"
 ```
+
+If a reviewer finds an overlooked risk, use `--disposition fixed --risk P17 "Copy the project and find the last decision before claiming."` on the answer, with the issue number and an explanation in `--change`. During design the next design review sets the test. After implementation the new risk text becomes the additional test, so give an exact procedure. A code fix requires a new commit and fresh reviews. Older tests remain mandatory. An owner cannot replace them by adding the same ID again.
 
 A dispute reopens that role for independent judgment. A design fix requires a new design assessment. For a code fix use `--disposition fixed`, commit the repair and rerun the checked experiment. All five reviewers must assess the revised change. Repeated disagreement calls for a smaller reproduction or an explicit design decision. The owner cannot vote away a finding. A failed, missing or malformed adapter result never counts as approval.
 

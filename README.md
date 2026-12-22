@@ -245,6 +245,8 @@ The following rules describe the canonical record.
 
 ## How agents improve Rattletassk
 
+Making a queue faster by hiding a decision can cost the next person a day. We use [What people hate about software](what-people-hate-about-software.md) to catch that tradeoff before a change goes in. Name the problem and what else could break. A second reviewer tries both on the proposed revision. [Give the same list to your coding agent](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712).
+
 Start with `python3 tools/improve.py status` and [the research process](docs/improvement.md). Reproduce the problem before changing code. Record the source, findings, alternative, rollback and acceptance test in the same project history. Keep the baseline executable. The helper blocks completion on failed checks and material regressions. A separate [design and implementation review](docs/review.md) challenges the proposed fix, the tests and the complete diff before acceptance. Agents run this locally. The CLI has no built-in model, web connection or scheduler.
 
 ## What we want next

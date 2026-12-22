@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added Plomado's [25 user checks](what-people-hate-about-software.md) to improvement proposals, independent design and user reviews, and review replay. Packaging and publication readiness now run the first-use check. The compiled CLI and project formats are unchanged.
+
 - Reopened 0.4.0 verification. Asking for command help can create events. The suggested handoff can omit a later decision. See the [first-use review](docs/verbs.md).
 
 ## 0.4.0 · 2026-12-22 · Candidate

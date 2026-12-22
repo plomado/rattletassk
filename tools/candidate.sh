@@ -40,6 +40,8 @@ python3 tests/regressions.py
 for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   [[ $("$cli" --version) == "rattletassk $version" ]]
   export RATTLETASSK="$cli"
+  python3 tests/probes/first_use.py "$cli"
+  python3 tests/probes/release_plan.py "$cli"
   if [[ $previous == 'rattletassk 0.2.0' ]]; then
     # The last pre-session release has no session protocol.
     python3 tests/features.py "$cli" "$cli"

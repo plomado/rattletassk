@@ -2,6 +2,22 @@
 
 Start from a specific user-visible failure. Record the reproduction, baseline, source findings, alternative, acceptance test and rollback in the project file. Another agent must be able to repeat the check with the same inputs. Keep the prior version available until the candidate passes.
 
+## What could this fix break?
+
+Read [What people hate about software](../what-people-hate-about-software.md) before proposing a change. Pick one problem for `--pain`. Its reproduction and goal explain why the change matters. Repeat `--risk ID "reason"` for each other thing that could get worse. Consider what happens to an old project, a second writer and a person coming back tomorrow. If you cannot name a risk, ask another reviewer to challenge the scope before committing to a change.
+
+For example, a faster queue (P13) could leave out a decision the next worker needs (P17). Time the same data on both builds. Then hand a second worker a copy without the chat and ask what they must do before erasing the old disk. A speedup buys nothing if they miss the second-copy requirement.
+
+Both design and user reviewers see the whole list. They can block on an omitted risk. A passing report requires separate checks for the original problem and every risk. The [review instructions](review.md) explain what to record. Keep these observations in the existing project log. No extra tracking file is needed in projects that use the CLI.
+
+### Changing the list
+
+The [public Gist](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712) and Plomado Studios Build's `standards/what-people-hate-about-software.md` share this text. This checkout uses the reviewed copy from Build Lab commit `39a78c222fe9e346f015075bfef6c337ac25df80`. The checks run offline. Before adopting an update, compare all three copies, preserve existing IDs, add a failing case and get independent review. Never put private feedback in the public list.
+
+Finish active reviews before changing the frozen controls. Keep all prior entries in `EDITIONS` in `tools/frustrations.py`. Append the reviewed file's SHA-256 and row count, then rerun the improvement, review and release suites. A missing or changed copy blocks the gate. Completed receipts replay under their original edition. An outdated unfinished review cannot pass under a new edition. Roll back the controls and matching list together, retaining the log.
+
+The automated first-use checks cover specific P08 and P17 failures. A partial repair can pass comparison if it adds no new failures and satisfies all other checks. Packaging and readiness require zero first-use failures. A new phrasing for the story instruction needs a reviewed test against misleading advice. Other rules depend on independent judgment. A reviewer can still overlook a risk or supply false evidence.
+
 ## First investigation · interrupted release plans
 
 A maintainer can be told that a release is ready even when there is no publication task. On the 0.3.0 candidate the planner inserts five tasks sequentially. The readiness loop exempts publication from completion checks, which also exempts a missing task. A valid log prefix can therefore produce the wrong answer.
@@ -36,6 +52,7 @@ A sample invocation for the original failing revision follows. Each new change n
 python3 tools/improve.py status
 common=(release-plan --agent maintainer --baseline "$baseline" --probe release_plan)
 python3 tools/improve.py research "${common[@]}" --at "$head" \
+  --pain P18 --risk P14 "A resumed release plan could duplicate existing tasks." \
   --title "$problem" --source "$url" --finding "$finding" \
   --alternative "$alternative" --rollback "$rollback" --goal "$test"
 # Complete the independent design review before starting.

@@ -6,6 +6,8 @@ Record each distinct unit of work as an ordinary task with acceptance criteria w
 
 ## What to do when the owner rejects something
 
+Use [What people hate about software](what-people-hate-about-software.md) for every improvement. Keep the original feedback in its appropriate record. Remove private details before sharing. Pick the ID that describes the problem and name each other failure the change could bring back. Make the independent reviewers look for omissions. Keep a failing example with the tests. Follow the [edition procedure](docs/improvement.md#changing-the-list) for a new kind of harm.
+
 Infer the mistake from what happened. Write the narrowest rule that would have caught it here, give a concrete example, and try the check against the failure. Apply it to the current work. Record what still fails. Do not wait for the owner to write the rule. A question about an alternative is still a question.
 
 ## Before starting more work

@@ -74,7 +74,23 @@ def costs(cli,folder):
         raise ValueError('Expected one project file')
     return {'binary_bytes':cli.stat().st_size,'log_bytes':(folder/'project.jsonl').stat().st_size},lines+replies
 
+def first_use(cli):
+    passed, observation = probe('first_use', cli)
+    if not passed:
+        raise ValueError('Plomado P08/P17 first use blocked. '+observation)
+    return observation
+
+def first_use_losses(old,new):
+    def failures(cli):
+        passed, text = probe('first_use',cli)
+        return set() if passed else set(text.removeprefix('FAIL ').split(' | '))
+    before, after = failures(old), failures(new)
+    if after-before:
+        raise ValueError('New first-use failures: '+' | '.join(sorted(after-before)))
+    return f'First-use failures {len(before)} to {len(after)}. '
+
 def compare(old,new):
+    first = first_use_losses(old,new)
     if not __debug__ or os.getenv('PYTHONOPTIMIZE'):
         raise ValueError('Run with Python assertions enabled')
     require([sys.executable,ROOT/"tests/features.py",old,new],cwd=ROOT)
@@ -110,4 +126,4 @@ def compare(old,new):
     summary=', '.join(f'{k} {metrics[0][k]} to {metrics[1][k]}' for k in BUDGETS)
     if problems:
         raise ValueError('Material regression. '+'; '.join(problems)+'. '+summary)
-    return summary
+    return first+summary

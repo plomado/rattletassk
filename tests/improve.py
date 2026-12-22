@@ -6,10 +6,26 @@ import shutil
 import subprocess as sp
 import sys
 import tempfile
+from unittest.mock import patch
 
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tools'))
 import guard
+from probes.first_use import directs_to_story, usage
+assert not usage('create','create unavailable')
+assert not usage('create','Usage: create unavailable')
+assert usage('create','Usage: rattletassk create TITLE [ACCEPTANCE]')
+assert directs_to_story('Run rattletassk story before claiming.')
+assert not directs_to_story('No need to read story.')
+with patch.object(guard,'probe',side_effect=[(False,'FAIL old'),(False,'FAIL old | new')]):
+    try:
+        guard.first_use_losses('old','new')
+    except ValueError as exc:
+        assert 'new' in str(exc)
+    else:
+        raise AssertionError('New first-use failure escaped comparison')
+with patch.object(guard,'probe',side_effect=[(False,'FAIL old | new'),(False,'FAIL old')]):
+    assert '2 to 1' in guard.first_use_losses('old','new')
 cli=Path(sys.argv[1]).resolve()
 cost={k:10000 for k in guard.BUDGETS}
 assert not guard.violations(cost,cost)
@@ -22,7 +38,7 @@ with tempfile.TemporaryDirectory() as d:
     work=Path(d)
     (work/'tools').mkdir()
     (work/'tests/probes').mkdir(parents=True)
-    for f in ('improve.py','release.py','guard.py','review.py'):
+    for f in ('improve.py','release.py','guard.py','review.py','frustrations.py'):
         shutil.copy(root/'tools'/f,work/'tools')
     probe=work/'tests/probes/rehearsal.py'
     probe.write_text("print('FAIL a disposable reproduction')\nraise SystemExit(1)\n")
@@ -30,7 +46,8 @@ with tempfile.TemporaryDirectory() as d:
         sp.run(['git','-c','user.name=Test','-c','user.email=test@example.org',*args],cwd=d,check=True,
                env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')})
     git('init','-q')
-    git('add','tools','tests')
+    shutil.copy(root/'what-people-hate-about-software.md',work)
+    git('add','tools','tests','what-people-hate-about-software.md')
     git('commit','-qm','baseline')
     def call(*args,ok=True,data=None):
         r=sp.run([sys.executable,work/'tools/improve.py',*args],cwd=d,text=True,capture_output=True,
@@ -47,12 +64,15 @@ with tempfile.TemporaryDirectory() as d:
     write('start',ok=False)
     write('research',ok=False)
     assert head()==before
-    write('research','--title','Document the failed release rehearsal','--source','https://example.org/manual',
+    write('research','--pain','P18','--risk','P14','An interrupted release may no longer resume.','--title','Document the failed release rehearsal','--source','https://example.org/manual',
           '--finding','The fourth step allows the plan through.','--alternative','Blocking all releases prevents the happy path.',
           '--goal','Refuse incomplete plans and allow the repaired plan.','--rollback','Restore the previous check and suspend packaging.')
     write('start',ok=False)
     call('review','sample','--agent','peer','--at',head(),'--role','design',
-         data=json.dumps(dict(target=head(),role='design',verdict='pass',
+         data=json.dumps(dict(checks={
+             'P18':dict(test='Remove the final task from the plan.',observation='The incomplete plan still reports ready.',verdict='pass'),
+             'P14':dict(test='Resume after an interrupted plan.',observation='All preexisting task IDs must survive.',verdict='pass')},
+             target=head(),role='design',verdict='pass',
              challenge='Interrupted planning after the fourth insertion.',
              observation='Incomplete plan went through before the fix.',
              evidence='Checked all four remaining tasks on a clean log.')))
@@ -78,4 +98,5 @@ with tempfile.TemporaryDirectory() as d:
     sp.check_output([cli,'--by','worker','complete',task,'Attempt to bypass the checked completion'],cwd=d)
     call('gate',ok=False)
     assert 'unverified' in call('status')
+sp.run([sys.executable,root/'tests/probes/missing_risk.py',cli],check=True,timeout=60)
 print('PASS missing research, stale head, changed source, changed test, unverified completion and six cost limits')

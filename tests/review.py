@@ -31,7 +31,7 @@ def commit(message):
     run('git','add','VERSION')
     run('git','commit','-qm',message)
     return run('git','rev-parse','HEAD')
-def vote(role,verdict='pass',who=None,ok=True,at=None,wrong=False):
+def vote(role,verdict='pass',who=None,ok=True,at=None,wrong=False,defect=None):
     who=who or 'audit.'+role
     packet=json.loads(call('packet','--role',role,agent=who))
     if role!='design':
@@ -40,7 +40,34 @@ def vote(role,verdict='pass',who=None,ok=True,at=None,wrong=False):
                 evidence=f'{role} checked the recovery path after an interrupted writer.',
                 challenge=f'{role} tried an expired cursor after a second agent claimed the task.',
                 observation=f'{role} compared the history before and after reopening the file.')
-    return call('review','--role',role,agent=who,ok=ok,at=at,data=json.dumps(report))
+    if role in ('design','user'):
+        assert 'P25' in packet['rules'] and packet['scope']['pain']=='P09'
+        expected={'P09','P17'} if role=='design' else {'P09','P17','P10','P12'}
+        assert set(packet['report']['checks'])==expected
+        if verdict=='pass':
+            report['checks']=checks={
+                'P09':dict(test='Claim with the old head after a decision.',observation='The stale write left both histories intact.',verdict='pass'),
+                'P17':dict(test='Resume with a second worker on a copy.',observation='Pat found the decision before claiming.',verdict='pass')}
+            if role=='user':
+                assert packet['report']['checks']['P10']['test']=='Rehearsed the proposed failure for P10'
+                assert packet['report']['checks']['P12']['test']=='Move the project to another disk and compare all records.'
+                for key,case in packet['report']['checks'].items():
+                    checks.setdefault(key,dict(observation='The copied file retained the evidence for '+key,verdict='pass'))
+                    checks[key]['test']=case['test']
+            if defect=='substitute': checks['P17']['test']='Read just the title and ignore the late decision.'
+            if defect=='omitted': del checks['P10']
+            if defect=='missing': del checks['P17']
+            if defect=='failed': checks['P17']['verdict']='fail'
+            if defect=='unknown': checks['P99']=checks.pop('P17')
+            if defect=='generic': checks['P17']=checks['P09']
+            if defect=='empty': checks['P09']['observation']=''
+            if defect=='absent': del report['checks']
+            if defect=='reused': checks['P17']['observation']='The baseline demonstrated the risk for P17'
+            if role=='user' and not defect: checks['P09']['observation']+='\u2028Verified after restart.'
+    data=json.dumps(report)
+    if defect=='duplicate':
+        data=data.replace('"verdict": "pass"}', '"verdict": "fail", "verdict": "pass"}')
+    return call('review','--role',role,agent=who,ok=ok,at=at,data=data)
 
 with tempfile.TemporaryDirectory() as folder:
     d=Path(folder)
@@ -59,24 +86,35 @@ raise SystemExit(0 if changed else 1)
     run('git','config','user.email','fixture@example.org')
     run('git','config','user.name','Fixture')
     (d/'VERSION').write_text('old')
-    run('git','add','tools','tests')
+    shutil.copy(root/'what-people-hate-about-software.md',d)
+    run('git','add','tools','tests','what-people-hate-about-software.md')
     base=commit('baseline')
     run(cli,'init','Local review exercise')
-    call('research','--title','Retain a claim across a restart','--source','https://example.org/design',
+    research=('--title','Retain a claim across a restart','--source','https://example.org/design',
          '--finding','The current recovery drops a live claim.','--alternative','A file per task destroys chronology.',
          '--goal','Stale writes fail without losing the current claim.','--rollback','Switch to the retained reader on a copy.')
+    risk=('--risk','P17','Dropping decisions could make a stale claim look safe.\u2028')
+    for bad in [(),('--pain','P09'),('--pain','P00',*risk),('--pain','P17',*risk),
+                ('--pain','P09',*risk,*risk),('--pain','P09','--risk','P17','ok')]:
+        call('research',*research,*bad,ok=False)
+    call('research',*research,'--pain','P09',*risk)
     call('start',ok=False)
+    vote('design',defect='missing',ok=False)
     vote('design',who='builder',ok=False)
     vote('design',wrong=True,ok=False)
     vote('design','block')
     call('start',ok=False)
-    call('answer','--issue','3','--disposition','fixed','--change','Revised design preserves the cursor after reopening.')
+    answer=('answer','--issue','3','--disposition','fixed','--change','Revised design preserves the cursor after reopening.')
+    call(*answer,'--risk','P17','Replace the prior case with an easier one.',ok=False)
+    call(*answer,'--risk','P10','Restart after a crash could lose accepted work.')
     call('start',ok=False)
     with tempfile.TemporaryDirectory() as adapters:
         runner=Path(adapters)/'reviewer'
         runner.write_text('''#!/usr/bin/env python3
 import json,sys
 p=json.load(sys.stdin)
+for k,item in p['report']['checks'].items():
+    item.update(test='Rehearsed the proposed failure for '+k,observation='The baseline demonstrated the risk for '+k)
 print(json.dumps(dict(p['report'],verdict='pass',challenge='Simulated a cursor handoff in a separate checkout.',
                       observation='The revised design anticipates an intervening writer.',
                       evidence='Compared the new design to the first blocked example.')))
@@ -102,11 +140,15 @@ print(json.dumps(dict(p['report'],verdict='pass',challenge='Simulated a cursor h
     call('answer','--issue',issue,'--disposition','dispute','--change','The test covers a different reachable case in this version.')
     vote('tests','block')
     issue=str(json.loads(log.read_bytes().splitlines()[-1])['seq'])
-    call('answer','--issue',issue,'--disposition','fixed','--change','Added the missing check for the error path and verified the failure.')
+    call('answer','--issue',issue,'--disposition','fixed','--change','Added the missing check for the error path and verified the failure.',
+         '--risk','P12','Move the project to another disk and compare all records.')
     call('check',*change,ok=False)
     (d/'VERSION').write_text('repaired')
     final=commit('test the error path')
     call('check',*change)
+    for defect in ('missing','failed','unknown','generic','empty','absent','duplicate','reused','substitute','omitted'):
+        vote('user',defect=defect,ok=False)
+    vote('user',who='peer',ok=False)
     for role in roles[1:]:
         vote(role)
     call('finish','--revision',final,ok=False)
@@ -117,5 +159,25 @@ print(json.dumps(dict(p['report'],verdict='pass',challenge='Simulated a cursor h
     (d/'VERSION').write_text('repaired')
     call('finish','--revision',final)
     assert 'case done' in run(sys.executable,'tools/improve.py','gate')
-    assert set(p.name for p in d.iterdir())=={'.git','tools','tests','VERSION','project.jsonl'}
+    # The receipt must remain readable after the policy grows. An unfinished
+    # review needs the new rules. A later edition cannot validate a forged pass.
+    sys.path.insert(0,str(root/'tools'))
+    import improve, frustrations
+    events=list(map(json.loads,log.read_bytes().splitlines()))
+    old=frustrations.CURRENT
+    frustrations.CURRENT='f'*64
+    frustrations.EDITIONS[frustrations.CURRENT]=26
+    assert improve.phase(events[1:])[0]=='done'
+    assert improve.phase(events[1:-1])[0]=='unverified'
+    frustrations.CURRENT=old
+    user=next(e for e in reversed(events) if 'user review pass' in e['text'])
+    user['text']=user['text'].replace('"P17"', '"P99"')
+    assert improve.blockers(events)==['case']
+    checklist=d/'what-people-hate-about-software.md'
+    checklist.write_text(checklist.read_text().replace('P17','P99'))
+    run(sys.executable,'tools/improve.py','gate',ok=False)
+    checklist.unlink()
+    run(sys.executable,'tools/improve.py','gate',ok=False)
+    shutil.copy(root/checklist.name,d)
+    assert set(p.name for p in d.iterdir())=={checklist.name,'.git','tools','tests','VERSION','project.jsonl'}
 print('PASS independent design, five reviewers, stale votes, disputes, recheck, dirty tree and final gate')

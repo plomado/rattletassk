@@ -8,6 +8,7 @@ import re
 import subprocess as sp
 from urllib.parse import urlsplit
 import guard
+import frustrations
 import review
 
 ROOT = guard.ROOT
@@ -30,7 +31,7 @@ def code():
     return fingerprint(['src/*.rt','proofs/*','VERSION','build.sh','tools/release.py','tools/candidate.sh'])
 
 def controls():
-    return fingerprint(['tools/guard.py','tools/improve.py','tools/review.py','tests/*.py','tests/probes/*.py',
+    return fingerprint(['tools/frustrations.py',frustrations.FILE.name,'tools/guard.py','tools/improve.py','tools/review.py','tests/*.py','tests/probes/*.py',
                         'bench/meter.c','examples/parallel.py','examples/afterlight/project.jsonl'])
 
 def state(events):
@@ -59,6 +60,7 @@ def phase(events):
         return 'unverified',None
 
 def blockers(events):
+    frustrations.rules()
     return [key for key,items in state(events).items()
             if phase(items)[0]!='done' and any(e['event']!='update' for e in items[1:])]
 
@@ -74,8 +76,12 @@ def main():
                    'probe','change','revision','role','runner','issue','disposition']:
         p.add_argument('--'+option)
     p.add_argument('--baseline',type=Path)
+    p.add_argument('--pain')
+    p.add_argument('--risk',nargs=2,action='append',default=[],metavar=('ID','REASON'))
     a=p.parse_args()
-    events=list(map(json.loads,run('read').splitlines()))
+    frustrations.rules()
+    require(not a.risk or a.action in ('research','answer'),'Add risks during research or when answering a finding.')
+    events=list(map(json.loads,run('read').rstrip('\n').split('\n')))
     head=events[-1]['id']
     tasks=state(events)
     if a.action in ('status','gate'):
@@ -115,15 +121,16 @@ def main():
     if a.action=='research':
         for field in ('title','source','finding','alternative','rollback','goal'):
             value=getattr(a,field)
-            require(value and '\n' not in value and len(value.strip())>=12,f'Explain --{field} in one line')
+            require(value and '\n' not in value and '\r' not in value and len(value.strip())>=12,f'Explain --{field} in one line')
         url=urlsplit(a.source)
         require(url.scheme=='https' and url.hostname and not url.username and not url.password,'Cite the primary source you consulted over HTTPS')
+        scope=frustrations.proposal(a.pain,a.risk)
         stamp=binding()
         require(len({a.finding,a.alternative,a.rollback,a.goal})==4,'Give distinct findings, alternatives, rollback and acceptance criteria')
         passed,observed=guard.probe(a.probe,a.baseline.resolve())
         require(not passed,'Baseline already passes. Supply a failing reproduction before proposing work.')
         base=review.revision()
-        detail=(f'{a.title}\nReview base {base}\nSource: {a.source}\nFinding: {a.finding}\nAlternative: {a.alternative}'
+        detail=(f'{a.title}\nReview base {base}\n{scope}\nSource: {a.source}\nFinding: {a.finding}\nAlternative: {a.alternative}'
                 f'\nRollback: {a.rollback}\nReproduction: {observed}\n{stamp}\nBefore {code()}')
         append('research','create',detail,a.goal)
         return
@@ -133,6 +140,8 @@ def main():
     if a.action in ('packet','review','answer'):
         if a.action=='answer':
             body=dict(issue=a.issue,disposition=a.disposition,reason=a.change)
+            if a.risk:
+                body['risks']=frustrations.risks_by_id(a.risk)
             panel.answer(a.agent,body,head)
             label=f'Finding {a.issue} {a.disposition}'
         else:
@@ -144,7 +153,7 @@ def main():
             panel.vote(a.agent,body,events[-1]['seq']+1)
             require(review.revision()==(panel.base if panel.design else panel.tip),'Reviewer changed source.')
             label=f"{a.role} review {body['verdict']}"
-        append(a.action,'update',task,label+'\n'+json.dumps(body,ensure_ascii=False),
+        append(a.action,'update',task,label+'\n'+json.dumps(body),
                'Inspect pending findings and missing roles with improve.py status. A response always needs independent verification.')
         return
     if a.action=='start':

@@ -37,7 +37,7 @@ def main():
     if not re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)',version):
         parser.error('use a version such as 0.3.0')
     cli = os.environ.get('RATTLETASSK',str(ROOT/'bin/rattletassk'))
-    events = [json.loads(x) for x in run(cli,'read').splitlines()]
+    events = [json.loads(x) for x in run(cli,'read').rstrip('\n').split('\n')]
     head = events[-1]['id']
     by_request = {e['request']:e for e in events}
     tasks = {}
@@ -70,7 +70,11 @@ def main():
             pending.append(key)
     if args.action == 'ready':
         from improve import blockers
-        unresolved = blockers(events)
+        import guard
+        try:
+            unresolved = blockers(events)
+        except (ValueError,OSError) as exc:
+            raise SystemExit(str(exc))
         if unresolved:
             raise SystemExit('Unverified improvements: '+', '.join(unresolved))
         if 'publish' not in tasks:
@@ -79,6 +83,11 @@ def main():
             raise SystemExit('Pending before publication: '+', '.join(pending))
         if (ROOT/'VERSION').read_text().strip()!=version or run(cli,'--version').strip()!=f'rattletassk {version}':
             raise SystemExit('Candidate version mismatch')
+        try:
+            print(guard.first_use(Path(cli).resolve()))
+        except (ValueError,OSError,sp.SubprocessError) as exc:
+            raise SystemExit(str(exc))
+        run(cli,'--at',head,'list','--json')
         print('Prerequisites recorded. Review the evidence and tag target before publication.')
 
 if __name__=='__main__':
