@@ -1,0 +1,71 @@
+name: Publish the verified Rattletassk 0.4.0 archive once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-040-once.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'plomado/rattletassk' && github.event.before == '366ca1f5bb3b56458b9c8e69207b9587867e23e7' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify the staged archive and prepare its checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=rattletassk-0.4.0-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 -o "$pkg" "https://raw.githubusercontent.com/plomado/rattletassk/0f3d198efa998e267e06132bc80aba4bb62910f1/$pkg"
+          echo "967d7874920e3f07c79c3a4551bf9bd9a715df74ee067bf672c4dd9c72349d2a  $pkg" > "$pkg.sha256"
+          sha256sum -c "$pkg.sha256"
+          test "$(tar -xOzf "$pkg" rattletassk/SOURCE)" = b44d0f0b9bd16104f912b1a04ce4060c80899159
+          cat > notes.md <<'NOTES'
+          When an agent takes over a project, run `rattletassk story` to see what changed. `list --context` now shows later corrections and decisions before the original task titles. This release also adds read-only command help, guarded recovery and a checked export for older readers.
+
+          ### Install on x86-64-v3 Linux
+
+          Download `rattletassk-0.4.0-linux-x86_64.tar.gz`. From its download folder run
+
+          ```bash
+          (
+            set -eu
+            pkg=rattletassk-0.4.0-linux-x86_64.tar.gz
+            echo "967d7874920e3f07c79c3a4551bf9bd9a715df74ee067bf672c4dd9c72349d2a  $pkg" | sha256sum -c -
+            dest=$(mktemp -d)
+            tar -xzf "$pkg" -C "$dest"
+            cd "$dest/rattletassk"
+            sha256sum -c SHA256SUMS
+            bash ./platform.sh
+            ./rattletassk --version
+            bash first-run.sh
+          )
+          ```
+
+          Expect 0.4.0 and a practice project with two events. Keep real work in a durable folder.
+
+          ### Upgrade and rollback
+
+          Stop writers, preserve the original file and save its verified head separately. Compare the count, head and story on a copy before switching. Existing v1 projects require no conversion. For compact projects use the included `examples/checked-export.sh` with writers stopped before returning to 0.2.0. A truncated copy ending between events can pass ordinary verification.
+
+          [Verified source](https://github.com/plomado/rattletassk/tree/b44d0f0b9bd16104f912b1a04ce4060c80899159) · [Crash recovery, upgrade and screen reader tests](https://github.com/plomado/rattletassk/blob/366ca1f5bb3b56458b9c8e69207b9587867e23e7/results/0.4.0/frustrations/dirty-restart.md)
+          NOTES
+      - name: Create a new tag and attach both verified files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: plomado/rattletassk
+        run: |
+          set -euo pipefail
+          commit=b44d0f0b9bd16104f912b1a04ce4060c80899159
+          pkg=rattletassk-0.4.0-linux-x86_64.tar.gz
+          test "$(gh api repos/plomado/rattletassk/commits/$commit --jq .sha)" = "$commit"
+          gh api -X POST repos/plomado/rattletassk/git/refs -f ref=refs/tags/v0.4.0 -f sha="$commit"
+          test "$(gh api repos/plomado/rattletassk/git/ref/tags/v0.4.0 --jq .object.sha)" = "$commit"
+          gh release create v0.4.0 --verify-tag --target "$commit" --title 'Rattletassk 0.4.0' --notes-file notes.md "$pkg" "$pkg.sha256"
+          gh release download v0.4.0 --dir fresh
+          cmp "$pkg" "fresh/$pkg"
+          cmp "$pkg.sha256" "fresh/$pkg.sha256"
+          (cd fresh && sha256sum -c "$pkg.sha256")
