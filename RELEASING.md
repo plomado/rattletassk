@@ -1,6 +1,6 @@
 # Manual release process
 
-Releases run manually without CI/CD. See the [0.4.0 plan](project.jsonl#L46-L50) and [previous candidate evidence](results/0.3.0/README.md).
+Releases run manually without CI/CD. See the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
 
 ## Review improvements
 
