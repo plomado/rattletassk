@@ -2,6 +2,10 @@
 
 Releases run manually without CI/CD. See the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
 
+## First-use checks
+
+Read the [verb review](docs/verbs.md) before publishing. Run `python3 tests/probes/first_use.py bin/rattletassk`. The probe exercises help in empty and initialized directories, then copies a project to another worker. Inspect the actual instructions too. Repeat the handoff with a fresh reader. Keep verification open if help writes data or the suggested path hides a later decision. Check the general instructions on a personal project. They must make sense without a business relationship. A passing benchmark or a valid log does not satisfy these checks.
+
 ## Review improvements
 
 Run `python3 tools/improve.py status` before choosing a candidate. The [research and regression checks](docs/improvement.md) apply to agent improvements. The packaging script and readiness command stop for unfinished or unverified improvement work. An unclaimed research proposal alone does not hold up unrelated releases.

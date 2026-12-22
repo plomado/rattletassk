@@ -1,5 +1,7 @@
 # Rattletassk 0.4.0 candidate
 
+**On hold after the [first-use review](../../docs/verbs.md).** Verification reopened at [event 102](../../project.jsonl#L102). The earlier results below describe the original build and the checks available at that time.
+
 **Verified locally on Linux x86-64. CLI publication remains open.** The [public manual](https://plomado.github.io/rattletassk/) is independently deployed. No CLI release tag or hosted asset was created.
 
 [Exact source 69fea19](https://github.com/plomado/rattletassk/commit/69fea195cb3b5f2f644de994195255c96dac4c36) · [Plan and receipts](../../project.jsonl#L46-L76) · [Manual procedure](../../RELEASING.md) · [Archive checksum](rattletassk-0.4.0-linux-x86_64.tar.gz.sha256)

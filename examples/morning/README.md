@@ -1,6 +1,6 @@
 # What could the next worker take over?
 
-A fresh agent received the original 999-event Afterlight file, its offline website and access to Rattletassk 0.2.0. It had no prior conversation. Its assignment was to report what mattered before editing, make one useful reversible change, exercise it and leave evidence. The customer and the previous day are fictional. The agent session, file changes and browser checks happened. This was a next-shift exercise in the same work session.
+A fresh agent received the original 999-event Afterlight file, its offline website and access to Rattletassk 0.2.0. It had no prior conversation. Its assignment was to report what mattered before editing, make one useful reversible change, exercise it and leave evidence. The festival director and the previous day are fictional. The agent session, file changes and browser checks happened. This was a next-shift exercise in the same work session.
 
 ## The open list missed two launch obligations
 
@@ -34,4 +34,4 @@ bash examples/morning/replay.sh --browser
 
 The script creates a new temporary folder, applies the [website diff](website.patch), verifies its digest and reconstructs one project file. It verifies all 1,011 events against the expected head. The suffix begins at 1000 and only belongs after the frozen [original](../afterlight/project.jsonl). Never append it to an active project. The browser option runs the original route suite and a separate Saturday PDF assertion.
 
-For a blind repeat, give another worker only the original two files and a CLI. Withhold this page, the continuation and the tests. Record the assessment before disclosing the five obligations. Repeat with the same prompt, information and tool budget on any comparison system. Track missed obligations and changes in customer behavior alongside time and context cost.
+For a blind repeat, give another worker only the original two files and a CLI. Withhold this page, the continuation and the tests. Record the assessment before disclosing the five obligations. Repeat with the same prompt, information and tool budget on any comparison system. Track missed obligations and changes in what a visitor can do alongside time and context cost.

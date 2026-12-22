@@ -6,13 +6,15 @@ rattletassk is intentionally headless. The agent claims work, records what it le
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.4.0 candidate · 0.2.0 released · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
+**0.4.0 candidate on hold · 0.2.0 released · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
-## A customer website in one day
+The [first-use review](docs/verbs.md) found that commands such as `create --help` can write a task. Use `rattletassk --help` for help. Read `story` before relying on task history. A project decision can change what is safe to do next.
 
-[Afterlight](examples/afterlight/README.md) follows a fictional festival director from a customer call to a working offline website. The [project file](examples/afterlight/project.jsonl) contains 317 tasks and 999 events. It includes 100 film listings, 100 illustrated poster assignments and 117 tasks for the site and its delivery. The clock and customer feedback are simulated. The browser checks ran against the included HTML.
+## A festival website in one day
+
+[Afterlight](examples/afterlight/README.md) follows a fictional festival director from the first call to a working offline website. The [project file](examples/afterlight/project.jsonl) contains 317 tasks and 999 events. It includes 100 film listings, 100 illustrated poster assignments and 117 tasks for the site and its delivery. The clock and festival feedback are simulated. The browser checks ran against the included HTML.
 
 The most useful event is [the test that could pass while the site was broken](examples/afterlight/project.jsonl#L800). The Friday screening was full. A check that looked only for a Friday warning passed even when the site also hid the Saturday action. The log gives the next worker both the failure and the test that distinguishes the broken copy from the working one.
 
@@ -171,7 +173,7 @@ The same request key is still available. The worker can answer with two short qu
 
 These fields are stored together as readable text so older clients can still replay the file. The checks reject blank or repeated answers, common placeholders and some flag-shaped values. They don't judge the truth or relevance of a claim. The human CLI still accepts single-string evidence. For a real workflow, inspect the cited evidence.
 
-**Leave a useful handoff.** The unreleased coach asks how the customer is affected, what assumption changed, which check would reproduce the issue and what remains uncertain. It flags a few generic requests and blanket assurances. A paragraph saying everything works can still lack evidence. A precise one-line blocker can save the next worker hours.
+**Leave a useful handoff.** Explain what the work changes, which assumption failed, how to reproduce the issue and what remains uncertain. It flags a few generic requests and blanket assurances. A paragraph saying everything works can still lack evidence. A precise one-line blocker can save the next worker hours.
 
 The checks are phrase heuristics. Specific-looking filler can pass, and concrete reports can be misclassified. The CLI never validates a real-world claim. Record the scenario, outcome and limits in your own words. If the assignment is unfinished, keep it open or write an update before releasing it.
 

@@ -1,6 +1,14 @@
-# One file for the next agent
+# Where did I leave off?
 
-Rattletassk is a headless task manager. A single `project.jsonl` records what the customer asked for, what changed, what failed and what still needs a decision. Each accepted event points to its predecessor.
+You copied 240 photos to a new disk last week. Can you erase the old one?
+
+The file count matched. Two of the three photos you tried to restore opened. The third failed. You decided to keep the old disk until you had a second copy. The next job is to retry photo 183.
+
+If a note on the disk covers it, use a note. When several people or agents take turns, you may need to know who ran the check, which decision came later and whether someone already took the next job.
+
+Rattletassk keeps that history in one plain-text file, `project.jsonl`. Run `rattletassk story` to read it in order. The software records what people and agents report. It cannot check a backup for you.
+
+> The 0.4.0 candidate is on hold. Use `rattletassk --help` for help. In this build, `create --help` creates a task. Start a handoff with `story` because task history alone omits project decisions. [Read the first-use review](https://github.com/plomado/rattletassk/blob/main/docs/verbs.md).
 
 ## Try a first project
 

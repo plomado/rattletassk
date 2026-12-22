@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reopened 0.4.0 verification. Asking for command help can create events. The suggested handoff can omit a later decision. See the [first-use review](docs/verbs.md).
+
 ## 0.4.0 · 2026-12-22 · Candidate
 
 - Added local design review, five independent inspections of the checked Git range and explicit responses to findings. The release gates reject unreviewed improvements. Existing v1 and v2 files keep their formats.

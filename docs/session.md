@@ -44,7 +44,7 @@ Send `["receipts","rows"]` and wait for `{"receipts":"rows"}`. Each ordinary suc
 
 ### Reuse guidance across many writes
 
-Use `["receipts","guides"]` only when the client can keep the returned guidance in context. The acknowledgement contains `"receipts":"guides"` and a `guides` object keyed by operation. Keep that object for this process. For example, `["accepted","H3","T1","claim"]` means to follow the claim instruction for T1. It tells the worker to read history, explain the customer impact and test, and record discoveries and reproducible evidence.
+Use `["receipts","guides"]` only when the client can keep the returned guidance in context. The acknowledgement contains `"receipts":"guides"` and a `guides` object keyed by operation. Keep that object for this process. For example, `["accepted","H3","T1","claim"]` means to follow the claim instruction for T1. It tells the worker to read history, explain why the change matters and how to test it, and record discoveries and reproducible evidence.
 
 A client can restore the exact instruction locally with this decoder. Pass all object replies through unchanged, including any `reviewSince`. Use the acknowledged mode. An unknown key or malformed response means stop and reconcile against the project before retrying.
 
