@@ -69,6 +69,10 @@ def main():
         if status != 'done' and key != 'publish':
             pending.append(key)
     if args.action == 'ready':
+        from improve import blockers
+        unresolved = blockers(events)
+        if unresolved:
+            raise SystemExit('Unverified improvements: '+', '.join(unresolved))
         if pending:
             raise SystemExit('Pending before publication: '+', '.join(pending))
         if (ROOT/'VERSION').read_text().strip()!=version or run(cli,'--version').strip()!=f'rattletassk {version}':

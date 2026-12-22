@@ -2,6 +2,10 @@
 
 Releases run manually without CI/CD. See the [0.3.0 candidate evidence](results/0.3.0/README.md) and [release task history](project.jsonl#L18-L33).
 
+## Review improvements
+
+Run `python3 tools/improve.py status` before choosing a candidate. The [research and regression checks](docs/improvement.md) apply to agent improvements. The packaging script and readiness command stop for unfinished or unverified improvement work. An unclaimed research proposal alone does not hold up unrelated releases.
+
 ## Track the work in Rattletassk
 
 Run from the repository root with a trusted CLI. A previous v1-compatible binary can plan the next release. Use `RATTLETASSK` to select it. The tracker writes through that executable and keeps all state in [project.jsonl](project.jsonl). A new version gets five tasks. Each includes a concrete acceptance check.
@@ -56,6 +60,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
+  python3 tests/improve.py "$exe"
   python3 tests/release.py "$exe"
   python3 tests/session.py "$exe"
   python3 tests/compact.py "$exe"

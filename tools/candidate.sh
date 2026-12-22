@@ -34,12 +34,13 @@ sha256sum "$tool/bin/rattle" "$old"
 bash build.sh rattle
 bash build.sh rust
 sha256sum bin/rattletassk bin/rattletassk-rust
+RATTLETASSK="$PWD/bin/rattletassk" python3 tools/improve.py gate
 python3 tests/check.py
 python3 tests/regressions.py
 for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   [[ $("$cli" --version) == "rattletassk $version" ]]
   export RATTLETASSK="$cli"
-  for suite in release session compact coaching afterlight; do
+  for suite in improve release session compact coaching afterlight; do
     python3 "tests/$suite.py" "$cli"
   done
   for mode in handoff conflict evidence; do python3 examples/demo.py "$mode" >/dev/null; done

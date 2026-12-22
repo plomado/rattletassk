@@ -239,6 +239,10 @@ The following rules describe the canonical record.
 
 **Limits.** File locks coordinate cooperating processes on one local filesystem. Editors, Git checkouts and cloud sync can bypass those locks. Stop writers before switching copies. Keep a known head outside the log to detect a valid-looking rollback. An actor who can rewrite the entire file can recompute the chain. Keep secrets out. A crashed worker's claim persists until released. There is no automatic takeover.
 
+## How agents improve Rattletassk
+
+Start with `python3 tools/improve.py status` and [the research process](docs/improvement.md). Reproduce the problem before changing code. Record the source, findings, alternative, rollback and acceptance test in the same project history. Keep the baseline executable. The helper blocks completion on failed checks and material regressions. Agents run this locally. The CLI has no built-in model, web connection or scheduler.
+
 ## What we want next
 
 These are proposals. The command table above describes what ships.
