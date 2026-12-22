@@ -92,7 +92,8 @@ cp project.jsonl "$tmp/old/"
 echo 'PASS previous reader on v1 project and compact export'
 dir="$tmp/rattletassk"
 mkdir -p "$dir/examples" "$tmp/extracted"
-cp "$rt" VERSION CHANGELOG.md docs/session.md "$dir/"
+cp "$rt" VERSION tools/first-run.sh "$dir/"
+python3 tools/archive_docs.py "$source_id" "$dir"
 cp examples/demo.py examples/parallel.py "$dir/examples/"
 cp "$tool"/{LICENSE,NOTICE,BUILD-INFO} "$dir/"
 cp "$tool/notices/rattle/NOTICE" "$dir/RATTLE-NOTICE"
@@ -100,16 +101,28 @@ cp -r "$tool/notices/rattle/library" "$dir/library-notices"
 printf '%s\n' "$source_id" > "$dir/SOURCE"
 cat > "$dir/START.txt" <<START
 Rattletassk $version for x86-64 Linux
-Run these checks from the unpacked directory.
+When workers take turns, keep their decisions and task history in project.jsonl.
+This offline exercise records a project name and a restore task. No installation
+or Python is required. In Bash, from the unpacked directory run
 
-sha256sum -c SHA256SUMS
-./rattletassk --version
-RATTLETASSK="\$PWD/rattletassk" python3 examples/demo.py evidence
+  sha256sum -c SHA256SUMS && bash first-run.sh
 
-Use a new directory for your project. Run rattletassk init "My project".
-Read session.md for agent use. Older releases need v1 logs. Only use
---compact if every worker understands v2. Export with rattletassk read
-to a new file in a separate directory and compare both verify results.
+Stop on any checksum failure. Expect the restore task, OK 2 with a head ID,
+a command to reopen the same story and a new temporary folder. Keep its path.
+Use a separate durable folder for real projects. Before leaving the unpacked
+directory save the absolute executable path in this shell with
+
+  rt="\$PWD/rattletassk"
+
+From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
+of bare rattletassk in examples, even if another version is installed.
+Read session.md for agents. Older releases need v1 logs. Only use --compact
+when every reader supports v2. Preserve the source and compare both heads
+after exporting with "\$rt" read to a new file in a separate directory.
+
+Optional CSV exercise from the unpacked directory (requires Python 3.10+)
+
+  RATTLETASSK="\$PWD/rattletassk" python3 examples/demo.py evidence
 START
 (
   cd "$dir"
@@ -126,6 +139,8 @@ tar -xzf "$tmp/$asset" -C "$tmp/extracted"
   python3 examples/demo.py evidence >/dev/null
   python3 examples/parallel.py 2
 )
+python3 tools/check_start.py "$tmp/extracted/rattletassk"
+python3 tests/probes/unpack.py "$rt" "$tmp/extracted/rattletassk"
 for suite in session compact afterlight; do
   python3 "tests/$suite.py" "$tmp/extracted/rattletassk/rattletassk"
 done
