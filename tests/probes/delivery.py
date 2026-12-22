@@ -39,6 +39,16 @@ with tempfile.TemporaryDirectory() as folder:
     for i in range(8):
         run('note','x'*60000).check_returncode()
     baseline=path.read_bytes()
+    with open('/dev/full','wb') as dest:
+        export=run('read',out=dest)
+        need(export.returncode and b'partial' in export.stderr and b'request key' not in export.stderr
+             and baseline==path.read_bytes(),'read failure suggested a write retry')
+        path.write_bytes(baseline+b'broken')
+        head=json.loads(baseline.splitlines()[-1])['id']
+        repair=run('repair-tail','--at',head,out=dest)
+        need(repair.returncode and b'project.jsonl.tail-' in repair.stderr and b'request key' not in repair.stderr
+             and baseline==path.read_bytes() and [p.read_bytes() for p in Path(folder).glob('project.jsonl.tail-*')]==[b'broken'],
+             'lost repair confirmation must point to the preserved fragment')
     with sp.Popen([cli,'read'],cwd=folder,stdout=sp.PIPE,stderr=sp.PIPE) as p:
         prefix=p.stdout.read(1024)
         p.send_signal(signal.SIGINT)
