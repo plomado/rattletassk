@@ -2,7 +2,13 @@
 from pathlib import Path
 import json, os, subprocess as sp, sys, tempfile
 
+if len(sys.argv) not in (4,5):
+    raise SystemExit("usage: upgrade.py V02 NEW CHECKED_EXPORT [V03]")
 old,cli,export=(Path(p).resolve() for p in sys.argv[1:4])
+compact_writer=Path(sys.argv[4]).resolve() if len(sys.argv)==5 else cli
+if len(sys.argv)==5:
+    if sp.check_output([compact_writer,'--version']).strip()!=b'rattletassk 0.3.0':
+        raise SystemExit('Supply a 0.3.0 executable for the historical compact project')
 def run(exe,*args,ok=True):
     p=sp.run([exe,*args],cwd=work,capture_output=True,timeout=10)
     assert p.returncode==int(not ok),(args,p)
@@ -14,7 +20,7 @@ for fmt in ([],['--compact']):
         work=Path(tmp)/'studio'
         work.mkdir()
         log=work/'project.jsonl'
-        first=cli if fmt else old
+        first=compact_writer if fmt else old
         run(first,'init','Personal video archive',*fmt)
         task=json.loads(run(first,'create','Disk "2"\nkeep both 🐦\u2028originals'))['task']
         base=json.loads(run(first,'decision','Do not erase either card.'))['id']
@@ -22,6 +28,9 @@ for fmt in ([],['--compact']):
         claim=run(first,*key)
         original=log.read_bytes()
         if fmt:
+            assert original.startswith(b'{"v":2,')
+            assert run(first,'verify')==run(cli,'verify')
+            assert run(first,'read')==run(cli,'read')
             run(old,'verify',ok=False)
             run(old,'note','Unsafe downgrade',ok=False)
         assert run(cli,*key)==claim and log.read_bytes()==original
