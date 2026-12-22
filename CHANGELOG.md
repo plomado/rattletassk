@@ -6,7 +6,7 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
-## 0.4.4 · 2026-12-22
+## 0.4.4 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.4)
 
 On x86-64-v3 Linux, keep 0.4.3 until the copy checks above pass. Both versions read v1 and compact v2. No conversion is needed. For rollback, stop writers, preserve the latest file and compare a copy against the saved head with 0.4.3. When retrying on 0.4.3, use the saved task guard to review changes even if the old hint suggests the receipt.
 

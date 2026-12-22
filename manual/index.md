@@ -6,7 +6,7 @@ All 240 files copied, but photo 183 failed to open. The last decision was to kee
 
 If a note works for you, use one. The history helps when people or agents take turns and need to know who owns the next check.
 
-[Download 0.4.3](https://github.com/plomado/rattletassk/releases/tag/v0.4.3). The archive uses `first-run.sh` and prints `OK 2`. The source exercise below prints `OK 3`. Use the absolute path to your verified executable for each command. When in doubt, use `rattletassk --help`. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. The early candidate and the published release both say 0.4.0. Check the release checksum before using command-specific help.
+[Download 0.4.4](https://github.com/plomado/rattletassk/releases/tag/v0.4.4). The archive uses `first-run.sh` and prints `OK 2`. The source exercise below prints `OK 3`. Use the absolute path to your verified executable for each command. When in doubt, use `rattletassk --help`. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. The early candidate and the published release both say 0.4.0. Check the release checksum before using command-specific help.
 
 [Fix a refused command](commands.md#when-a-command-fails) · [Find the text limit](commands.md#text-limit) · [Recover a missing receipt](commands.md#missing-receipt-or-interrupted-copy)
 
@@ -55,4 +55,4 @@ A worker received a festival website and 999 events. The open list showed three 
 
 ## Maintain the project
 
-Read the [CLI reference](commands.md), [session protocol](sessions.md) and [review process](review.md). The released 0.2.0 executable predates sessions and compact storage. Use 0.4.0 or later for both. Choose 0.4.3 for clearer refusals and checks on session input, login names and command arguments.
+Read the [CLI reference](commands.md), [session protocol](sessions.md) and [review process](review.md). The released 0.2.0 executable predates sessions and compact storage. Use 0.4.0 or later for both. Choose 0.4.4 for corrected worker and session help, retry instructions that include intervening changes and a checked Python receipt example.

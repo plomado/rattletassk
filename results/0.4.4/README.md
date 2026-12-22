@@ -21,3 +21,9 @@ python3 tests/published_044.py /path/to/rattletassk-0.4.4-linux-x86_64.tar.gz
 | [865a27f](https://github.com/plomado/rattletassk/commit/865a27f) | Load the extracted Python example, compare it with the packaged guide and decode its seven requests in three modes. Refuse damaged success replies. |
 
 The fresh reader found the keep-disk decision in story and waited for the owner to release before claiming the task. Task history alone omits project decisions. Orca spoke the owner conflict and the separate already-open refusal in order. The built manual passed keyboard and accessibility checks at 320 and 1280 pixels. Human first impressions, daily use and listening judgments remain [open](../../project.jsonl#L424-L426). These checks cover correctness and do not establish physical power-loss behavior.
+
+## Publication
+
+The [public release](https://github.com/plomado/rattletassk/releases/tag/v0.4.4) is pinned to b5a5aad. The [publishing run](https://github.com/plomado/rattletassk/actions/runs/51072980791) uploaded the 273,198-byte kit and separate checksum. The [one-time workflow was removed](https://github.com/plomado/rattletassk/commit/4a27cc7940a5865e67198ad025e0e850b25bda91) after publication.
+
+Both independent Linux downloads matched the candidate and passed all three checks above in clean directories. An unprivileged Ubuntu Base install without Python reopened the practice log at `OK 2` twice, including with 0.2.0 first on PATH. See [the final receipt](../../project.jsonl#L645).

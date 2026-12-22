@@ -54,3 +54,11 @@ with tempfile.TemporaryDirectory() as tmp:
                 continue
             raise AssertionError('accepted a damaged success')
     print('PASS shipped decoder on actual guide, 3 modes and malformed success refusals')
+
+# Keep the live entry-point check with the current release.
+root = Path(__file__).resolve().parents[1]
+for path in ('README.md','docs/session.md','manual/index.md'):
+    text=(root/path).read_text()[:1800]
+    assert '/releases/tag/v0.4.4' in text and 'unpublished' not in text and 'on hold' not in text,path
+assert 'Use the candidate for those features' not in (root/'manual/index.md').read_text()
+print('PASS all three entry points lead to the patch')
