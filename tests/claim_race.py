@@ -20,7 +20,9 @@ for identity in ([],['--by','pat']):
             assert 'saved head' in reason and 'fork' not in reason
         refusal=invoke(*identity,'--at',e['id'],'--request','restore.check',
                        'complete',e['task'],'Opened the backup',status=1)
-        args=shlex.split(refusal.stderr.split('run rattletassk ')[-1])
+        marker='Claim arguments: '
+        assert refusal.stderr.count(marker)==1 and 'same executable' in refusal.stderr
+        args=shlex.split(refusal.stderr.partition(marker)[2])
         assert args==[*identity,'--at',e['id'],'claim',e['task']],args
         invoke('--by','sam','decision','Hold the restore until the second disk arrives')
         path=Path(folder)/'project.jsonl'
