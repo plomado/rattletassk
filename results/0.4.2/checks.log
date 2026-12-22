@@ -1,0 +1,209 @@
+Candidate 0.4.2 at 0bec5e13ae541f914a0a592d546d94b145205289, previous rattletassk 0.4.1
+rustc 1.100.1 (20ddd0171 2026-11-25)
+f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  /workspace/kanban-rt/tool/rattle-x86_64-linux/bin/rattle
+27d8a9fafb198fa36af644d3ece6486733bd305d5080936b776c6ea499080af0  /tmp/tmp.NDL3xhWvL9/rattletassk/rattletassk
+/home/user/.cache/rattleup/rattletassk-7848b5e939c706da/rattletassk.bin
+e79fa83d368773fd5693af16c6c1ebd8aeebab062b3977de37c72b72004d9d57  bin/rattletassk
+0dabd5449561bdb4726c522f3c06e76e2c0b760369d665fa7b252f22799a7701  bin/rattletassk-rust
+head c4b627ee197c73a1963ca6e385045734e3a9ea936efa7bd65efdcb958616ee33
+release-plan done maintainer e8589e24fdc66df0bd32d93d0feec860 Prevent a release from looking ready when the plan lost its last task
+receipt-rows done maintainer 5d4986ac738ee951c32fd693590f77d8 Preserve coaching and stop retransmitting success field names
+receipt-guides done maintainer e8358255851fb707ad496d9903e7c125 Keep the full coaching in context once per session and refer to it by operation
+help done maintainer 124f56a32eca7cf35c889b212aa2649d Keep command help from changing personal projects
+errors done maintainer 909beb8baba1d48e7746fec75a198d51 Recover from a missing project, confusing references and unsuccessful completion
+queue done maintainer d6fd0ce3046576909acf3091446abaa7 Keep the latest decision in a personal handoff and show which copy a worker is about to change
+manual_example done maintainer 5b3169d57f028eb313435201eeba2971 Show how to recognize an incomplete first project and identify who retests the guide
+delivery done maintainer 577c7064af81f984e84f1eb9111e6856 Recover a missing write receipt and recognize interrupted exports before repairing any history
+wayfinding done maintainer a70fa44fca80a0276d5eaa21035110c7 Find the correct first command, recovery path and build from a cold start
+reflow done maintainer 321f0711a79d78874e3a1fcc94f9bd7b Read the manual without nameless links, clipped text or a color key
+parsecost done maintainer 41715dd173c06b74fae3d7713e34564e Avoid constructing failure strings while reading valid histories
+unpack done maintainer eae2481a8fbc04e89014cd538c0892ad Start the verified archive without installing it or running another release
+backpressure done maintainer e6cd42652bec6f9923c1a008c3621798 Release the log before reporting a refusal or delivery error
+reading done maintainer a82377a31fa44a860adabec453ad88e1 Make long examples and the results table readable from the keyboard
+plan_identity done maintainer 08b626e9f4d92dabc578d61128a382a9 Refuse unrelated release tasks before planning or reporting readiness
+rattletassk PASS lifecycle, Unicode/escaping, CAS, retry, receipts, history and independent SHA-256
+rattletassk PASS divergence, corruption, killed writer, tail backup and lock blocking
+rattletassk PASS 50 contenders, one accepted claim and 49 rejected
+rattletassk PASS ambiguous IDs rejected
+rattletassk-rust PASS lifecycle, Unicode/escaping, CAS, retry, receipts, history and independent SHA-256
+rattletassk-rust PASS divergence, corruption, killed writer, tail backup and lock blocking
+rattletassk-rust PASS 50 contenders, one accepted claim and 49 rejected
+rattletassk-rust PASS ambiguous IDs rejected
+rattletassk
+PASS handoff, stale head, coaching, claim owner, retry after reopen, fork, duplicate guards
+PASS 1002 tasks without truncation, literal Markdown, append-only updates, read-only commands and directory isolation
+PASS link and FIFO rejection, replacement during lock wait, stalled reader, snapshot consistency
+PASS 40 identical init retries, 285 interrupted byte boundaries, restricted backup
+PASS receipt delivery failure and exactly one accepted create
+PASS independent model over 250 transitions (95 accepted, 155 refused)
+rattletassk-rust
+PASS handoff, stale head, coaching, claim owner, retry after reopen, fork, duplicate guards
+PASS 1002 tasks without truncation, literal Markdown, append-only updates, read-only commands and directory isolation
+PASS link and FIFO rejection, replacement during lock wait, stalled reader, snapshot consistency
+PASS 40 identical init retries, 285 interrupted byte boundaries, restricted backup
+PASS receipt delivery failure and exactly one accepted create
+PASS independent model over 250 transitions (95 accepted, 155 refused)
+PASS literal dashes preserve names, storage mode, request keys and notes
+PASS help preserved the project, literal --help saved once
+PASS two lost receipts recovered once each, interrupted read stopped, warnings precede repair
+PASS both formats release refused writers before diagnostics and recover lost coaching once
+PASS both formats withhold new and replayed receipts on directory failure and recover the same keys
+PASS checked export rejected interrupted, short and changing histories and preserved exact portable copies
+PASS 38 corrupt rows, guarded rollback and no partial reads or repair []
+PASS 39 corrupt rows, guarded rollback and no partial reads or repair ['--compact']
+PASS first project, recovery routes, current build warnings, ID and UTF-8 boundaries
+PASS generated comparison labels, narrow manual layout rules and keyboard bypass
+PASS wrapped samples, keyboard table route and current page landmarks in the static manual inputs
+PASS eager error clones removed, escaped text, canonical failures and rejection boundaries preserved
+PASS actionable errors with no refused write and original owner preserved
+PASS duplicate titles, all five actions, post-reopen state, guarded recovery and agent refusal
+PASS opaque arguments, private data, agent JSON, Unicode and one retry
+PASS missing, malformed and explicit workers, guarded retries, repair and sessions []
+PASS missing, malformed and explicit workers, guarded retries, repair and sessions ['--compact']
+PASS session separators, 178 invalid frames, CRLF, Unicode payload and retry []
+PASS session separators, 178 invalid frames, CRLF, Unicode payload and retry ['--compact']
+PASS single-line story, direction marks and unchanged CLI and session data []
+PASS single-line story, direction marks and unchanged CLI and session data ['--compact']
+PASS a later hold stops both suggested claims
+PASS all 100 rules in order and no mixed IDs
+PASS original title, linked correction and decisions visible without changing task or JSON state
+PASS distinct copies, empty, open, owned, unavailable, done, reopened and three session modes
+PASS both practice projects use a stable demo worker and preserve the starting directory
+PASS manual/index.md quickstart, fresh read and two-event negative control
+PASS guarded script, failed setup, exact counts, reopen instructions and owner
+PASS renamed command and stale counts identify manual/index.md and CLI maintainer
+PASS help left every directory intact and the handoff exposed the project decision or directed the reader to story
+PASS ready refused the missing publish task and accepted the repaired plan with publication still open.
+PASS the selected program handles release reads, version, isolated help and the final guarded snapshot
+PASS release roles and criteria checked before resume, status or readiness. Another worker can resume an exact plan.
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS 12 CLI comparisons, both storage formats, 18 session exchanges, restart and four negative controls
+PASS all 100 rules in order and no mixed IDs
+PASS research rejected missing user impact without appending an event
+PASS missing research, stale head, changed source, changed test, unverified completion and six cost limits
+PASS independent design, five reviewers, stale votes, disputes, recheck, dirty tree and final gate
+PASS ready refused the missing publish task and accepted the repaired plan with publication still open.
+PASS self-approved completion blocked by the release gate
+PASS stale plan, repeat, prerequisites, independent publication and reopen
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS 999 event round trip, mixed formats, gaps, corruption, noncanonical encoding
+start accepted Record who needs this work, what would go wrong and what the next worker should verify. Use the returned head and a fresh request key.
+page needs_detail Explain who is affected, what goes wrong and why it matters. Give an observable acceptance test as the second argument.
+page accepted Read story before claiming 71b3c6c05545348f94877b99e6042666. If the brief lacks a test, record the goal, constraints and a concrete pass condition in an update.
+take accepted Read story for decisions, then history 71b3c6c05545348f94877b99e6042666. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.
+find needs_detail Describe the symptom, what you tried and what changed your understanding. Name the remaining uncertainty and the next check another worker can run.
+find accepted Can the next worker resume from this history? Record the decision and tradeoff, the exact check, expected and observed behavior, and what remains untested. If blocked, name who can answer which question.
+finish needs_detail Give two quoted arguments. Describe the change, why it was needed and how to reproduce the check. Then give the observed result against acceptance, limits and any follow-up. If untested, use update.
+finish needs_detail Give two quoted arguments. Describe the change, why it was needed and how to reproduce the check. Then give the observed result against acceptance, limits and any follow-up. If untested, use update.
+finish accepted Keep the receipt. Another worker should be able to reproduce the check from your record. Reopen with the discrepancy if the result differs.
+PASS 317 tasks, 999 events, simulated ten-hour chronology, noon recovery, final outcomes and HTML digest
+2 distinct workers claimed 2 tasks from the same project snapshot.
+2 independent updates accepted. 2 retries returned original receipts.
+One contested task: 1 winner, 1 stale proposals.
+Project decision stopped all 2 stale workers.
+OK 10 defba2cf0af5e4369ffb1eef4ffc8e88e9ef4ec7a0b19bf565b7ec3d1f83c851
+10 distinct workers claimed 10 tasks from the same project snapshot.
+10 independent updates accepted. 10 retries returned original receipts.
+One contested task: 1 winner, 9 stale proposals.
+Project decision stopped all 10 stale workers.
+OK 34 3eff37e4793e95cea5f6d1d6ec0b0c4e59c165e8751deaf8c163ef69fd587868
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 6c60d5e67db277cf09a7a89802bf3cfce7bd8eb1b138a1847cd1a5ae6571be86
+PASS literal dashes preserve names, storage mode, request keys and notes
+PASS help preserved the project, literal --help saved once
+PASS two lost receipts recovered once each, interrupted read stopped, warnings precede repair
+PASS both formats release refused writers before diagnostics and recover lost coaching once
+PASS both formats withhold new and replayed receipts on directory failure and recover the same keys
+PASS checked export rejected interrupted, short and changing histories and preserved exact portable copies
+PASS 38 corrupt rows, guarded rollback and no partial reads or repair []
+PASS 39 corrupt rows, guarded rollback and no partial reads or repair ['--compact']
+PASS first project, recovery routes, current build warnings, ID and UTF-8 boundaries
+PASS generated comparison labels, narrow manual layout rules and keyboard bypass
+PASS wrapped samples, keyboard table route and current page landmarks in the static manual inputs
+PASS eager error clones removed, escaped text, canonical failures and rejection boundaries preserved
+PASS actionable errors with no refused write and original owner preserved
+PASS duplicate titles, all five actions, post-reopen state, guarded recovery and agent refusal
+PASS opaque arguments, private data, agent JSON, Unicode and one retry
+PASS missing, malformed and explicit workers, guarded retries, repair and sessions []
+PASS missing, malformed and explicit workers, guarded retries, repair and sessions ['--compact']
+PASS session separators, 178 invalid frames, CRLF, Unicode payload and retry []
+PASS session separators, 178 invalid frames, CRLF, Unicode payload and retry ['--compact']
+PASS single-line story, direction marks and unchanged CLI and session data []
+PASS single-line story, direction marks and unchanged CLI and session data ['--compact']
+PASS a later hold stops both suggested claims
+PASS all 100 rules in order and no mixed IDs
+PASS original title, linked correction and decisions visible without changing task or JSON state
+PASS distinct copies, empty, open, owned, unavailable, done, reopened and three session modes
+PASS both practice projects use a stable demo worker and preserve the starting directory
+PASS manual/index.md quickstart, fresh read and two-event negative control
+PASS guarded script, failed setup, exact counts, reopen instructions and owner
+PASS renamed command and stale counts identify manual/index.md and CLI maintainer
+PASS help left every directory intact and the handoff exposed the project decision or directed the reader to story
+PASS ready refused the missing publish task and accepted the repaired plan with publication still open.
+PASS the selected program handles release reads, version, isolated help and the final guarded snapshot
+PASS release roles and criteria checked before resume, status or readiness. Another worker can resume an exact plan.
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS 12 CLI comparisons, both storage formats, 18 session exchanges, restart and four negative controls
+PASS all 100 rules in order and no mixed IDs
+PASS research rejected missing user impact without appending an event
+PASS missing research, stale head, changed source, changed test, unverified completion and six cost limits
+PASS independent design, five reviewers, stale votes, disputes, recheck, dirty tree and final gate
+PASS ready refused the missing publish task and accepted the repaired plan with publication still open.
+PASS self-approved completion blocked by the release gate
+PASS stale plan, repeat, prerequisites, independent publication and reopen
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS 999 event round trip, mixed formats, gaps, corruption, noncanonical encoding
+start accepted Record who needs this work, what would go wrong and what the next worker should verify. Use the returned head and a fresh request key.
+page needs_detail Explain who is affected, what goes wrong and why it matters. Give an observable acceptance test as the second argument.
+page accepted Read story before claiming d5098f08a890640ef2f6ec7a19db9161. If the brief lacks a test, record the goal, constraints and a concrete pass condition in an update.
+take accepted Read story for decisions, then history d5098f08a890640ef2f6ec7a19db9161. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.
+find needs_detail Describe the symptom, what you tried and what changed your understanding. Name the remaining uncertainty and the next check another worker can run.
+find accepted Can the next worker resume from this history? Record the decision and tradeoff, the exact check, expected and observed behavior, and what remains untested. If blocked, name who can answer which question.
+finish needs_detail Give two quoted arguments. Describe the change, why it was needed and how to reproduce the check. Then give the observed result against acceptance, limits and any follow-up. If untested, use update.
+finish needs_detail Give two quoted arguments. Describe the change, why it was needed and how to reproduce the check. Then give the observed result against acceptance, limits and any follow-up. If untested, use update.
+finish accepted Keep the receipt. Another worker should be able to reproduce the check from your record. Reopen with the discrepancy if the result differs.
+PASS 317 tasks, 999 events, simulated ten-hour chronology, noon recovery, final outcomes and HTML digest
+2 distinct workers claimed 2 tasks from the same project snapshot.
+2 independent updates accepted. 2 retries returned original receipts.
+One contested task: 1 winner, 1 stale proposals.
+Project decision stopped all 2 stale workers.
+OK 10 f7210fdb2437e1a2406a39816e752cfbdefcc329bbb0d2aa884a59fa4755e56d
+10 distinct workers claimed 10 tasks from the same project snapshot.
+10 independent updates accepted. 10 retries returned original receipts.
+One contested task: 1 winner, 9 stale proposals.
+Project decision stopped all 10 stale workers.
+OK 34 9bae23126c6dd2403f7b48ce1873cda04017f5a39b087cafddc979e0cd00c921
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 3f6971854ba2810d77fd837aeaade1a34d92bcfdcb1bff78eb5f53c62ad78987
+Unverified export in /tmp/tmp.6ThJWU2mww/export/rattletassk.fU3NxrFp5K. Keep it separate until confirmed.
+Verified copy in /tmp/tmp.6ThJWU2mww/export/rattletassk.fU3NxrFp5K/copy — OK 2 c5ef4ed0b4ee1d035e7f4dcb4261462f132959919641e9a44b0ad4c31a7d45c1
+PASS previous reader on v1 project and compact export
+2 distinct workers claimed 2 tasks from the same project snapshot.
+2 independent updates accepted. 2 retries returned original receipts.
+One contested task: 1 winner, 1 stale proposals.
+Project decision stopped all 2 stale workers.
+OK 10 f8c7f74eee59e6a97c7a1ba2168145486cb2f1b99424ad3776db38f615f55aeb
+PASS checked export rejected interrupted, short and changing histories and preserved exact portable copies
+PASS first run selects the unpacked CLI with no install or a stale PATH and stops on setup failure
+PASS v1 session claims, retries, barriers, fork and tail recovery
+PASS compact session claims, retries, barriers, fork and tail recovery
+PASS 999 event round trip, mixed formats, gaps, corruption, noncanonical encoding
+PASS 317 tasks, 999 events, simulated ten-hour chronology, noon recovery, final outcomes and HTML digest
+c35363965625058f0d3f4750871bab5567d7d578c3988d09f8f2ffb47ab02d09  rattletassk-0.4.2-linux-x86_64.tar.gz
+rattletassk-0.4.2-linux-x86_64.tar.gz: OK
+270750 rattletassk-0.4.2-linux-x86_64.tar.gz
+PASS verified candidate. No tag or upload was created.
