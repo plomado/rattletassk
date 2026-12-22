@@ -454,6 +454,9 @@ fn main() {
     if !target.is_empty() {
         target = state.resolve(&target).unwrap_or_else(|s| fail(&s));
     }
+    if agent && writing {
+        coach::review(op, &text, &state.head);
+    }
     match op {
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
         "story" => {

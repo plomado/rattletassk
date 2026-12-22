@@ -1,5 +1,9 @@
 # Saved example projects
 
+**Start with [Afterlight](afterlight/README.md)**. Follow a fictional festival customer from a phone call to a working website through 317 tasks. The [full-day log](afterlight/project.jsonl) preserves the changed brief, the handoff, the mistake a one-sided test would miss and the decisions still needed before launch.
+
+## Short examples
+
 Open any file below to read the full history on GitHub. Each folder is a separate project. The compiled CLI wrote these files using synthetic data and scripted worker identities.
 
 | Project file | What happened |

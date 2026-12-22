@@ -4,9 +4,21 @@
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
-Keeping the engine small keeps it fast. The compiled Rattle executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
+Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
 **0.2.0 · Experimental · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)
+
+## A customer website in one day
+
+[Afterlight](examples/afterlight/README.md) follows a fictional festival director from a customer call to a working offline website. The [project file](examples/afterlight/project.jsonl) contains 317 tasks and 999 events. It includes 100 film listings, 100 illustrated poster assignments and 117 tasks for the site and its delivery. The clock and customer feedback are simulated. The browser checks ran against the included HTML.
+
+The most useful event is [the test that could pass while the site was broken](examples/afterlight/project.jsonl#L800). The Friday screening was full. A check that looked only for a Friday warning passed even when the site also hid the Saturday action. The log gives the next worker both the failure and the test that distinguishes the broken copy from the working one.
+
+On this Linux workload Rattletassk kept one project file. Backlog.md kept 318. **Both made 974 logical file changes.** Rattletassk spent less time and memory in the CLI and used about 6% more final storage. These are medians from three paired trials of the unreleased coaching build and Backlog.md 2.0.5.
+
+[Compare the two CLIs](bench/README.md) · [See trial data](bench/results/README.md)
+
+![Measured file counts, changes, wall time, CPU, memory and bytes for Afterlight](bench/results/comparison.svg)
 
 ## One file for the next agent
 
@@ -148,6 +160,10 @@ The same request key is still available. The worker can answer with two short qu
 | `reopen ID EXPECTED ACTUAL` | The expected behavior and the regression |
 
 These fields are stored together as readable text so older clients can still replay the file. The checks reject blank or repeated answers, common placeholders and some flag-shaped values. They don't judge the truth or relevance of a claim. The human CLI still accepts single-string evidence. For a real workflow, inspect the cited evidence.
+
+**Leave a useful handoff.** The unreleased coach asks how the customer is affected, what assumption changed, which check would reproduce the issue and what remains uncertain. It flags a few generic requests and blanket assurances. A paragraph saying everything works can still lack evidence. A precise one-line blocker can save the next worker hours.
+
+The checks are phrase heuristics. Specific-looking filler can pass, and concrete reports can be misclassified. The CLI never validates a real-world claim. Record the scenario, outcome and limits in your own words. If the assignment is unfinished, keep it open or write an update before releasing it.
 
 **Try a guarded write.** Continue the disposable example above in Bash with jq. In an actual handoff, review the history before using the head from that snapshot.
 

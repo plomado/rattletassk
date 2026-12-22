@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 842" width="1200" height="842" role="img" aria-labelledby="title desc">
+<title id="title">Afterlight task engine benchmark</title>
+<desc id="desc">Files at finish — Rattletassk 1, Backlog.md 318. File changes, including creations — Rattletassk 974, Backlog.md 974. Elapsed CLI time — Rattletassk 5.05 s, Backlog.md 51.39 s. CPU time, user + system — Rattletassk 2.47 s, Backlog.md 65.07 s. Peak resident memory — Rattletassk 3.21 MiB, Backlog.md 53.88 MiB. Final project size — Rattletassk 498.6 KiB, Backlog.md 470.9 KiB.</desc>
+<rect x="0" y="0" width="1200" height="842" rx="0" fill="#f3f1ea"/>
+<text x="48" y="47" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">AFTERLIGHT    /    LOCAL CLI BENCHMARK</text>
+<text x="46" y="106" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="43" fill="#172b32">317 tasks across 993 commands per tool</text>
+<text x="48" y="145" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="21" fill="#172b32">Medians of 3 paired runs on Linux x86-64   ·   Native executables   ·   Git integration off</text>
+<rect x="46" y="182" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="66" y="217" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">Files at finish</text>
+<text x="66" y="262" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="200" y="247" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="247" width="0.7672955974842768" height="14" rx="0" fill="#0e716a"/>
+<text x="570" y="262" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">1</text>
+<text x="66" y="311" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="200" y="296" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="296" width="244.0" height="14" rx="0" fill="#b84c29"/>
+<text x="570" y="311" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">318</text>
+<rect x="610" y="182" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="630" y="217" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">File changes, including creations</text>
+<text x="630" y="262" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="764" y="247" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="247" width="244.0" height="14" rx="0" fill="#0e716a"/>
+<text x="1134" y="262" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">974</text>
+<text x="630" y="311" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="764" y="296" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="296" width="244.0" height="14" rx="0" fill="#b84c29"/>
+<text x="1134" y="311" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">974</text>
+<rect x="46" y="376" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="66" y="411" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">Elapsed CLI time</text>
+<text x="66" y="456" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="200" y="441" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="441" width="23.989018327947225" height="14" rx="0" fill="#0e716a"/>
+<text x="570" y="456" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">5.05 s</text>
+<text x="66" y="505" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="200" y="490" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="490" width="244.0" height="14" rx="0" fill="#b84c29"/>
+<text x="570" y="505" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">51.39 s</text>
+<rect x="610" y="376" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="630" y="411" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">CPU time, user + system</text>
+<text x="630" y="456" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="764" y="441" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="441" width="9.256766916588392" height="14" rx="0" fill="#0e716a"/>
+<text x="1134" y="456" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">2.47 s</text>
+<text x="630" y="505" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="764" y="490" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="490" width="244.0" height="14" rx="0" fill="#b84c29"/>
+<text x="1134" y="505" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">65.07 s</text>
+<rect x="46" y="570" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="66" y="605" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">Peak resident memory</text>
+<text x="66" y="650" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="200" y="635" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="635" width="14.560034802784223" height="14" rx="0" fill="#0e716a"/>
+<text x="570" y="650" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">3.21 MiB</text>
+<text x="66" y="699" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="200" y="684" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="200" y="684" width="244.0" height="14" rx="0" fill="#b84c29"/>
+<text x="570" y="699" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">53.88 MiB</text>
+<rect x="610" y="570" width="544" height="178" rx="12" fill="#ffffff"/>
+<text x="630" y="605" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="21" fill="#172b32">Final project size</text>
+<text x="630" y="650" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#0e716a">Rattletassk</text>
+<rect x="764" y="635" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="635" width="244.0" height="14" rx="0" fill="#0e716a"/>
+<text x="1134" y="650" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">498.6 KiB</text>
+<text x="630" y="699" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="17" fill="#b84c29">Backlog.md</text>
+<rect x="764" y="684" width="244" height="14" rx="0" fill="#ebece9"/>
+<rect x="764" y="684" width="230.43640017156588" height="14" rx="0" fill="#b84c29"/>
+<text x="1134" y="699" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="18" fill="#172b32">470.9 KiB</text>
+<text x="48" y="790" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" fill="#172b32">A file change is a path created, modified or deleted between command snapshots.</text>
+<text x="48" y="818" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" fill="#172b32">Each chart starts at zero. Time excludes installation, file accounting and website development.</text>
+</svg>

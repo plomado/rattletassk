@@ -18,9 +18,13 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
+  python3 tests/coaching.py "$exe"
+  python3 tests/afterlight.py "$exe"
   export RATTLETASSK="$PWD/$exe"
   for mode in handoff conflict evidence; do python3 examples/demo.py "$mode"; done
   for n in 2 10 50; do python3 examples/parallel.py "$n"; done
 done
 python3 tests/bench.py
 ```
+
+For a release that changes storage, replay, or agent guidance, [rerun the manual comparison](bench/README.md) before updating performance claims. Keep the fixture digest and identify the measured build.
