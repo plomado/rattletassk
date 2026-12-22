@@ -200,6 +200,11 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         send(format!("rattletassk {}  |  {}\n",version::VERSION,HELP).as_bytes());
     } else {
         send(format!("Usage: rattletassk {}\n",usage).as_bytes());
+        if argv[i] == "list" {
+            send(b"Titles are original. Read story before acting. Use list --context to see corrections and decisions alongside the task list.\n");
+        } else if argv[i] == "update" {
+            send(b"Append an observation. The original title stays unchanged. Read story for later corrections and decisions.\n");
+        }
         if argv[i] == "repair-tail" {
             send(b"Use the last valid head from verify. Do not supply --agent or --by.\n");
         } else if agent {
@@ -508,6 +513,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             .unwrap_or_else(|s| locked_fail(&file, &format!("line {}: {}", state.count + 1, s)));
         if context && e.op == "init" {
             project = e.text.clone();
+        } else if context && !json_list && matches!(e.op.as_str(), "note" | "decision" | "update" | "reopen" | "complete") {
+            let reference = if e.task.is_empty() { String::new() } else { format!(" [{}]", e.task) };
+            story.push_str(&format!("{} {} {}{} {:?}\n", e.seq, e.by, e.op, reference, e.text));
         }
         if let Some(client) = session.as_deref_mut() {
             if op == "story" || (op == "since" && after != 0) || (op == "history" && e.task == target) {
@@ -684,9 +692,15 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 let dir = path.to_str().filter(|d| !d.chars().any(|c| c.is_control()))
                     .unwrap_or_else(|| fail("Cannot display this directory safely. Check the folder name or omit --context."));
                 if json_list {
+                    if !agent {
+                        let _ = std::io::stderr().write_all(b"Original titles only. Read rattletassk story for corrections and decisions before acting.\n");
+                    }
                     fields = format!("\"project\":\"{}\",\"directory\":\"{}\",", event::escape(&project), event::escape(dir));
                 } else {
                     send(format!("Project {:?} in {:?}\n", project, dir).as_bytes());
+                    send(b"Read rattletassk story before acting. Review these notes, decisions and task changes first.\n");
+                    send(story.as_bytes());
+                    send(b"Current status with original titles. Later instructions may supersede them.\n");
                 }
             }
             let mut open = false;

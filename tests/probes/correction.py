@@ -38,4 +38,11 @@ for fmt in ([],['--compact']):
         assert 'story' in call('list','--help').stdout
         assert 'title' in call('update','--help').stdout
         assert log.read_bytes()==before
+        write('claim',task)
+        write('complete',task,'Card handed to recovery. No erasure.')
+        write('note','Line separator\u2028forged status')
+        completed=call('list','--context').stdout
+        assert 'Card handed to recovery. No erasure.' in completed and '\tdone\t' in completed
+        assert '\u2028' not in completed and 'forged status' in completed
+        assert json.loads(call('--agent','pat','list','--json','--context').stderr)['next']
 print('PASS original title, linked correction and decisions visible without changing task or JSON state')

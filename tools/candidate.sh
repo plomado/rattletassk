@@ -59,6 +59,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
     exit 1
   fi
   python3 tests/probes/edition.py "$cli"
+  python3 tests/probes/correction.py "$cli"
   python3 tests/probes/queue.py "$cli"
   python3 tests/probes/starterenv.py "$cli"
   python3 tests/probes/manual_example.py "$cli"

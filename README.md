@@ -231,8 +231,8 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 | `read`, `read N` | All events by default, or those after sequence N. A number alone cannot detect forks. |
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
 | `story` | Every event with short references, followed by the head ID. |
-| `list`, `list --json` | Full task view. JSON includes total, head, owner, status and creation and last-event sequences. |
-| `list --context`, `list --json --context` | Include the project name and absolute directory. The JSON fields are `project` and `directory`. Omit this option when sharing output that should keep local paths private. |
+| `list`, `list --json` | Current state with the original title. Read `story` before acting on a title. JSON includes total, head, owner, status and creation and last-event sequences. |
+| `list --context`, `list --json --context` | Include the project name and absolute directory. Human output shows project notes, decisions, updates, completions and reopens before the original titles. JSON keeps the existing task format. Use `story` for corrections. The JSON fields are `project` and `directory`. Omit this option when sharing output that should keep local paths private. |
 | `verify` | Replay check with record count and head digest. |
 | `--at HEAD verify` | Also require the exact expected tip. |
 | `repair-tail --at HEAD` | Save and remove only an unterminated suffix after a valid prefix. |
