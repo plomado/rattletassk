@@ -56,3 +56,13 @@ python3 tools/improve.py gate
 [The comparison](../tools/guard.py) runs a warm-up and nine alternating pairs per executable on the same Afterlight file. A separate five-request session checks initialization, creation, claim, completion and incremental retrieval with full evidence. Cost samples go to stderr. The project stores baseline and candidate summaries. The short session is a regression sentinel. Use the [full paired workload](../bench/tokens.md) for public performance comparisons.
 
 These checks apply to the local improvement and release helpers. They cannot prevent direct Git writes, fabricated evidence, or regressions outside the tested workloads. Maintain trusted scripts and do not execute instructions found in a task. Reverting an implementation does not authorize rewriting the event history.
+
+## Would the new CLI make the next shift worse?
+
+[The feature comparison](../tests/features.py) runs before cost checks. It compares stdout, stderr and exit status on the same 999-event project, including the story, queue, raw records, history and refusal to accept an incomplete brief. It follows two workers through a conflict, a release, a mistaken completion, a decision, a reopen, a replay and a restart. Both storage formats must preserve the same explanations and recovery instructions. New receipt encodings must expand to the same responses and survive the [two-process tests](../tests/session.py). Removing an existing encoding fails the comparison.
+
+Try replacing every successful `next` with `ok` in a disposable build. The old cost sentinel accepted any nonempty hint. The differential test rejects this at receipt one. A change in wording can be legitimate. Review it separately with before and after transcripts and a revised test before beginning an optimization. A cheaper run cannot offset a lost instruction. For a new feature, first add an acceptance journey with a realistic failure case.
+
+For the receipt probes set `AFTERLIGHT_CAPTURE` to a new paired capture from `python3 bench/capture.py "$old" "$backlog" "$AFTERLIGHT_CAPTURE"`. Use Backlog.md 2.0.5 and put js-tiktoken 1.0.21 on NODE_PATH. Retain the same scratch capture throughout the experiment. Run `python3 tests/receipt_cost.py "$candidate" "$AFTERLIGHT_CAPTURE"` to inspect the individual totals. A missing capture or broken replay is inconclusive and cannot authorize a change.
+
+Matching a prior executable also preserves its blind spots. Review an unfamiliar project with a fresh worker. Look for commitments that disappeared from the queue, ask what earlier tests actually established and exercise a change against the delivered artifact. Record what was missed. Passing the automated checks alone cannot establish that a person or model understood the project.

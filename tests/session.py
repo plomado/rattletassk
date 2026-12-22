@@ -7,6 +7,8 @@ import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
 
+from features import expand
+
 exe = Path(sys.argv[1]).resolve()
 
 def native(folder,*args,ok=True):
@@ -17,12 +19,17 @@ def native(folder,*args,ok=True):
 class Client:
     def __init__(self,folder):
         self.proc = sp.Popen([exe,'session'],cwd=folder,stdin=sp.PIPE,stdout=sp.PIPE,text=True)
+        self.guides = None
+        if len(sys.argv)>2:
+            ack = self.send('receipts',sys.argv[2],code=None)
+            assert ack['receipts']==sys.argv[2]
+            self.guides = ack.get('guides')
     def send(self,*args,code='accepted'):
         self.proc.stdin.write(json.dumps(args,ensure_ascii=False)+'\n')
         self.proc.stdin.flush()
         line = self.proc.stdout.readline()
         assert line, (args,self.proc.poll())
-        result = json.loads(line)
+        result = expand(json.loads(line),self.guides)
         if code:
             assert result['code'] == code, (args,result)
         return result

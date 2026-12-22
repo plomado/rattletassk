@@ -77,6 +77,7 @@ def costs(cli,folder):
 def compare(old,new):
     if not __debug__ or os.getenv('PYTHONOPTIMIZE'):
         raise ValueError('Run with Python assertions enabled')
+    require([sys.executable,ROOT/"tests/features.py",old,new],cwd=ROOT)
     for suite in SUITES:
         require([sys.executable,ROOT/'tests'/f'{suite}.py',new],cwd=ROOT)
     require([sys.executable,ROOT/'examples/parallel.py','50'],cwd=ROOT,env=dict(os.environ,RATTLETASSK=str(new)))

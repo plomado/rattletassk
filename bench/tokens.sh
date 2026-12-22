@@ -19,9 +19,11 @@ NODE_PATH="$temp/node_modules" node bench/tokens.cjs "$temp/captured" > "$temp/t
 if "$rt" --help | grep -q 'rattletassk session'; then
   python3 bench/native.py "$rt" "$temp/captured"
   NODE_PATH="$temp/node_modules" node bench/native.cjs "$temp/captured" "$temp/tokens.json" > "$temp/native.json"
+  NODE_PATH="$temp/node_modules" python3 tests/receipt_cost.py "$rt" "$temp/captured" > "$temp/receipts.json"
 fi
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 cp "$temp/tokens.json" "$out/"
 if [[ -f "$temp/native.json" ]]; then cp "$temp/native.json" "$out/"; fi
+if [[ -f "$temp/receipts.json" ]]; then cp "$temp/receipts.json" "$out/"; fi
 python3 bench/token_chart.py "$out"
