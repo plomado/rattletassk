@@ -46,6 +46,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tests/probes/delivery.py "$cli"
   python3 tests/probes/backpressure.py "$cli"
   python3 tests/probes/dirsync.py "$cli"
+  python3 tests/probes/export.py "$cli"
   python3 tests/probes/badrows.py "$cli"
   python3 tests/probes/wayfinding.py "$cli"
   python3 tests/probes/reflow.py "$cli"
@@ -82,6 +83,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   for n in 2 10 50; do python3 examples/parallel.py "$n"; done
 done
 rt=$PWD/bin/rattletassk
+script=$PWD/examples/checked-export.sh
 mkdir "$tmp/old" "$tmp/new" "$tmp/export"
 cp project.jsonl "$tmp/old/"
 (
@@ -93,9 +95,9 @@ cp project.jsonl "$tmp/old/"
   cd "$tmp/new"
   "$rt" init 'Rollback rehearsal' --compact >/dev/null
   "$rt" create 'Check the reader against the exported history' >/dev/null
-  "$rt" read > "$tmp/export/project.jsonl"
+  TMPDIR="$tmp/export" bash "$script" "$rt"
   expected=$("$rt" verify)
-  cd "$tmp/export"
+  cd "$tmp/export/"*/copy
   [[ $("$old" verify) == "$expected" ]]
 )
 echo 'PASS previous reader on v1 project and compact export'
@@ -103,7 +105,7 @@ dir="$tmp/rattletassk"
 mkdir -p "$dir/examples" "$tmp/extracted"
 cp "$rt" VERSION tools/first-run.sh tools/platform.sh "$dir/"
 python3 tools/archive_docs.py "$source_id" "$dir"
-cp examples/demo.py examples/parallel.py "$dir/examples/"
+cp examples/checked-export.sh examples/demo.py examples/parallel.py "$dir/examples/"
 cp "$tool"/{LICENSE,NOTICE,BUILD-INFO} "$dir/"
 cp "$tool/notices/rattle/NOTICE" "$dir/RATTLE-NOTICE"
 cp -r "$tool/notices/rattle/library" "$dir/library-notices"
@@ -135,7 +137,15 @@ From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
 of bare rattletassk in examples, even if another version is installed.
 Read session.md for agents. Older releases need v1 logs. Only use --compact
 when every reader supports v2. Preserve the source and compare both heads
-after exporting with "\$rt" read to a new file in a separate directory.
+when exporting. Stop all writers first. Save the source verify result.
+Set script to the absolute path of examples/checked-export.sh in this
+archive and destination to a private durable folder. From the project run
+
+  TMPDIR="\$destination" bash "\$script" "\$rt"
+
+Requires GNU coreutils and cmp. Expect Verified copy in and the same head.
+If interrupted, preserve the unconfirmed copy separately. Compare verify
+and story with the old CLI before resuming writes in one folder only.
 
 Optional CSV exercise from the unpacked directory (requires Python 3.10+)
 
@@ -156,6 +166,7 @@ tar -xzf "$tmp/$asset" -C "$tmp/extracted"
   python3 examples/demo.py evidence >/dev/null
   python3 examples/parallel.py 2
 )
+python3 tests/probes/export.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/examples/checked-export.sh"
 python3 tools/check_start.py "$tmp/extracted/rattletassk"
 python3 tests/probes/unpack.py "$rt" "$tmp/extracted/rattletassk"
 for suite in session compact afterlight; do

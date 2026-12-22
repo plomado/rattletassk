@@ -268,24 +268,18 @@ These examples use the revised 0.4.0 source. Earlier builds may report `invalid 
 
 ### Export a checked copy
 
-Never redirect into the source file. Stop writers. From the project folder, set `rt` to the absolute path of the revised executable. This Bash example writes in a new private folder. Press Ctrl+C to stop the foreground export. Treat the output as partial unless you see the final confirmation. It may already contain sensitive records. Keep it separate from working copies.
+Never redirect into the source file. Stop all writers and save the trusted head separately. A copy can stop exactly between events and still verify. For example, losing a final decision can leave an earlier instruction to erase a disk. Keep the source until you have compared the copy with the saved head.
+
+Use [checked-export.sh](examples/checked-export.sh) from the checkout or the verified archive. It needs Bash, GNU coreutils and `cmp`. Choose an existing private destination on durable local storage. Use absolute paths. From the source project folder run the following after setting `rt`, `script` and `destination`.
 
 ```bash
-(
-  set -eu
-  : "${rt:?set rt to the absolute CLI path}"
-  source_check=$("$rt" verify)
-  dest=$(mktemp -d) || exit 1
-  printf 'Unverified copy in %s\n' "$dest" >&2
-  trap 'echo "Stopped. Keep the partial copy separate." >&2; exit 130' INT TERM
-  "$rt" read > "$dest/project.jsonl"
-  copy_check=$(cd -- "${dest:?}" && "$rt" verify)
-  [[ "$source_check" == "$copy_check" ]] || { echo "Different histories. Preserve both." >&2; exit 1; }
-  printf 'Verified copy in %s — %s\n' "$dest" "$copy_check"
-)
+"$rt" verify
+TMPDIR="$destination" bash "$script" "$rt"
 ```
 
-A copy can stop exactly between events and still verify. Compare both successful counts and heads. If they differ, check which folder you read and whether another writer advanced the source. Start a fresh export after reconciling. Do not splice the files together.
+Expect `Verified copy in` followed by a new folder, event count and head. The script compares two guarded reads before publishing the filename and checks the saved copy. The result is ordinary v1 even for compact input. Keep writers stopped, open the new folder with the previous CLI and compare `verify` and `story` before switching. Resume in one copy only.
+
+Press Ctrl+C to interrupt. If anything fails or the confirmation is missing, treat the output as partial even if a file looks complete. Preserve both folders, including any `events.partial`. Check for storage errors and intervening writes, then retry in a fresh destination. Never splice the files together.
 
 ## How the file works
 

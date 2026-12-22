@@ -61,7 +61,7 @@ On a separate Linux build host use an empty staging directory. Transfer just the
 git status --porcelain   # expect no changes
 {
   echo "# $(git rev-parse HEAD)"
-  git ls-files -z what-people-hate-about-software.md VERSION CHANGELOG.md build.sh project.jsonl src proofs tools tests README.md manual/index.md manual/manual.css manual/theme/main.html bench/suite.py bench/results/0.4.0/{suite.json,operations.svg} docs/session.md examples/first-project.sh examples/demo.py examples/parallel.py examples/afterlight/{index.html,project.jsonl} | xargs -0 sha256sum
+  git ls-files -z what-people-hate-about-software.md VERSION CHANGELOG.md build.sh project.jsonl src proofs tools tests README.md manual/index.md manual/manual.css manual/theme/main.html bench/suite.py bench/results/0.4.0/{suite.json,operations.svg} docs/session.md examples/first-project.sh examples/checked-export.sh examples/demo.py examples/parallel.py examples/afterlight/{index.html,project.jsonl} | xargs -0 sha256sum
 } > /tmp/SOURCE.sha256
 ```
 
@@ -87,7 +87,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
-  for probe in edition help errors delivery backpressure dirsync badrows wayfinding reflow reading parsecost queue correction starterenv manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
+  for probe in edition help errors delivery backpressure dirsync badrows export wayfinding reflow reading parsecost queue correction starterenv manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
   python3 tools/quickstart.py "$exe"
   for check in literal claim_race manual_rename; do python3 "tests/$check.py" "$exe"; done
   python3 tests/probes/release_plan.py "$exe"
