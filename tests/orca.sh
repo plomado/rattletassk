@@ -92,8 +92,9 @@ speech=[line.split("SPEECH OUTPUT: ",1)[1] for line in Path(sys.argv[1]).read_te
 items=iter(speech)
 for term in ('def decode','Unexpected receipt','Benchmarks link.', 'Rattletassk ms','Backlog.md ms',
              "'total'","'3236.56'","'54884.88'",'Start here link.','photo 183 failed','second copy restores'):
-    if not any(term in line for line in items):
+    match=next((line for line in items if term in line),None)
+    if match is None:
         sys.exit('Missing or out of order in Orca speech output: '+term)
-    print('Orca',term)
+    print('Orca',match.split(' {',1)[0][:240])
 print('PASS Orca keyboard trip and utterance order. Human speech quality remains open.')
 PY

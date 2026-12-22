@@ -8,6 +8,10 @@ Packaging runs the first-use probe on each compiler output. Publication readines
 
 Read the [verb review](docs/verbs.md) before publishing. Run `python3 tests/probes/first_use.py bin/rattletassk`. The probe exercises help in empty and initialized directories, then copies a project to another worker. Inspect the actual instructions too. Repeat the handoff with a fresh reader. Keep verification open if help writes data or the suggested path hides a later decision. Check the general instructions on a personal project. They must make sense without a business relationship. A passing benchmark or a valid log does not satisfy these checks.
 
+For 0.4.0, keep the three [participant observations](project.jsonl#L424-L426) separate from the technical checks. Record what a new worker understood, what a returning worker did after a refusal and which instructions Orca spoke. A missing correction, a wrong owner or an inaccessible step reopens verification. Keep the field observations open until participants actually try the workflow. Publication still requires authorization.
+
+From a fresh extraction, run `python3 tests/upgrade.py OLD_CLI NEW_CLI EXTRACTED/examples/checked-export.sh` in the source checkout. Check both storage formats and resume writes with the released CLI on the exported copy. A valid prefix can pass plain verification. Compare against a separately retained head before accepting an interrupted transfer.
+
 ## Who retests the instructions?
 
 The person claiming verification records the source commit, both compiler results, affected procedures and any exceptions on that release task. The table names the last checked version for each procedure. Recheck it at each release and whenever a command, output, screenshot or example changes.

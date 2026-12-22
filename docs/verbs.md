@@ -1,12 +1,12 @@
 # Would you know what to type?
 
-**Hold 0.4.0 for first-use fixes.** An independent agent tried the compiled candidate with a personal software project before reading the manual. A second run used a photo backup. Neither was a human usability study.
+**Original 0.4.0 findings.** An independent agent tried the compiled candidate with a personal software project before reading the manual. A second run used a photo backup. Neither was a human usability study.
 
 ## Retest on December 22, 2026
 
 The findings below describe the original build. [Command help](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f), [recovery](https://github.com/plomado/rattletassk/commit/67255d4d3d8a3763fc3780f244c6fce29174db35) and [handoff advice](https://github.com/plomado/rattletassk/commit/db6ce377eed8a40ab0fb64bd1e189721e7f8d9f6) now pass the disposable checks. The copied story exposed the second-copy decision. Use `list --context` to confirm the folder. The command `update` still appends an observation and leaves the original title intact.
 
-The original and revised candidates both print 0.4.0. Check the source commit. Keep the [human walkthrough](#first-fix-and-retest) open.
+The original and revised candidates both print 0.4.0. Check the source commit. The latest human-readable `list --context` shows corrections and decisions before original titles. Read `story` for the full sequence. The [human walkthrough](#first-fix-and-retest) is a separate follow-up.
 
 ## The important failure
 

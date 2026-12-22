@@ -6,6 +6,9 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- Human-readable `list --context` shows later decisions and corrections before the original task titles. The JSON output and the stored history are unchanged.
+- Use `examples/checked-export.sh` with writers stopped when moving compact history to a 0.2.0 reader. A plain redirect can leave an incomplete copy that still passes verification.
+
 - New writes and retries sync both the file and its directory before returning a receipt. If a sync fails, stop and inspect the log before reusing the original request key.
 - The release checker uses the selected executable for the help test. Both practice projects now write as `demo`. The build and archive starter check for a compatible processor before launching Rattle.
 
@@ -15,7 +18,7 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 - Fixed command help, mistaken task references and recovery after a refused completion. On revised builds, use `note -- --help` to save the literal help flag.
 - Added `list --context` for checking which copy is active. Personal projects get instructions based on ownership and available work. A handoff starts with the project story.
-- Packaging checks the first project against both compilers and rejects stale instructions. The human walkthrough still holds 0.4.0. See the [first-use review](docs/verbs.md).
+- Packaging checks the first project against both compilers and rejects stale instructions. The human walkthrough remains open separately. See the [first-use review](docs/verbs.md).
 
 ## 0.4.0 · 2026-12-22 · Candidate
 

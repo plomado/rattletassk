@@ -1,0 +1,55 @@
+"""Real release writes → new claims and recovery → old reader/writer on a checked export."""
+from pathlib import Path
+import json, os, subprocess as sp, sys, tempfile
+
+old,cli,export=(Path(p).resolve() for p in sys.argv[1:4])
+def run(exe,*args,ok=True):
+    p=sp.run([exe,*args],cwd=work,capture_output=True,timeout=10)
+    assert p.returncode==int(not ok),(args,p)
+    return p.stdout
+assert sp.check_output([old,'--version']).strip()==b'rattletassk 0.2.0'
+assert sp.check_output([cli,'--version']).strip()==b'rattletassk 0.4.0'
+for fmt in ([],['--compact']):
+    with tempfile.TemporaryDirectory() as tmp:
+        work=Path(tmp)/'studio'
+        work.mkdir()
+        log=work/'project.jsonl'
+        first=cli if fmt else old
+        run(first,'init','Personal video archive',*fmt)
+        task=json.loads(run(first,'create','Disk "2"\nkeep both 🐦\u2028originals'))['task']
+        base=json.loads(run(first,'decision','Do not erase either card.'))['id']
+        key=['--by','owner','--request','mine','--at',base,'claim',task]
+        claim=run(first,*key)
+        original=log.read_bytes()
+        if fmt:
+            run(old,'verify',ok=False)
+            run(old,'note','Unsafe downgrade',ok=False)
+        assert run(cli,*key)==claim and log.read_bytes()==original
+        stale=json.loads(claim)['id']
+        run(cli,'--by','owner','release',task)
+        run(cli,'--by','next','claim',task)
+        head=run(cli,'verify').split()[2].decode()
+        before=log.read_bytes()
+        run(cli,'--by','owner','--at',stale,'complete',task,'Restore complete.',ok=False)
+        assert run(cli,*key)==claim and log.read_bytes()==before
+        # A stale but internally valid copy loses two events.
+        log.write_bytes(original)
+        run(cli,'verify')
+        run(cli,'--at',head,'verify',ok=False)
+        run(cli,'since',head,ok=False)
+        run(cli,'--at',head,'note','Do not accept on an older copy.',ok=False)
+        assert log.read_bytes()==original
+        log.write_bytes(before)
+        result=sp.run(['bash',export,cli],env=dict(os.environ,TMPDIR=tmp),cwd=work,
+                      capture_output=True,check=True,timeout=20)
+        copy,=Path(tmp).glob('rattletassk.*/copy')
+        assert (copy/'project.jsonl').read_bytes()==run(cli,'read')
+        expected=run(cli,'list','--json')
+        work=copy
+        assert run(old,'verify')==run(cli,'verify')
+        assert run(old,'list','--json')==expected and run(old,*key)==claim
+        assert json.loads(expected)['tasks'][0]['owner']=='next'
+        run(old,'--by','next','--at',head,'update',task,'Old reader resumed after rollback.')
+        assert run(old,'read')==run(cli,'read')
+        assert run(old,'verify')==run(cli,'verify') and log.read_bytes()==before
+        print('PASS',fmt or 'v1','old/new ownership, stale prefix, receipts, checked v1 rollback and resumed writes')
