@@ -9,7 +9,6 @@ old=$(realpath "$2")
 out=$(realpath -m "$3")
 cd "$(dirname "$0")/.."
 [[ $source_id =~ ^[0-9a-f]{40}$ && -x $old && ! -e $out ]]
-[[ $(uname -s)-$(uname -m) == Linux-x86_64 ]]
 if [[ -e .git ]]; then
   [[ $(git rev-parse HEAD) == "$source_id" && -z $(git status --porcelain) ]] ||
     { echo 'Use the specified clean commit.' >&2; exit 1; }
@@ -18,6 +17,8 @@ else
   [[ $(head -n 1 SOURCE.sha256) == "# $source_id" ]]
   sha256sum --strict --quiet -c SOURCE.sha256
 fi
+bash tools/platform.sh
+python3 tests/probes/processor.py
 version=$(cat VERSION)
 grep -Fq "## $version ·" CHANGELOG.md
 [[ $old != "$PWD/bin/rattletassk" && $old != "$PWD/bin/rattletassk-rust" ]]
@@ -98,7 +99,7 @@ cp project.jsonl "$tmp/old/"
 echo 'PASS previous reader on v1 project and compact export'
 dir="$tmp/rattletassk"
 mkdir -p "$dir/examples" "$tmp/extracted"
-cp "$rt" VERSION tools/first-run.sh "$dir/"
+cp "$rt" VERSION tools/first-run.sh tools/platform.sh "$dir/"
 python3 tools/archive_docs.py "$source_id" "$dir"
 cp examples/demo.py examples/parallel.py "$dir/examples/"
 cp "$tool"/{LICENSE,NOTICE,BUILD-INFO} "$dir/"
@@ -106,7 +107,11 @@ cp "$tool/notices/rattle/NOTICE" "$dir/RATTLE-NOTICE"
 cp -r "$tool/notices/rattle/library" "$dir/library-notices"
 printf '%s\n' "$source_id" > "$dir/SOURCE"
 cat > "$dir/START.txt" <<START
-Rattletassk $version for x86-64 Linux
+Rattletassk $version for x86-64-v3 Linux
+Check CPU support before invoking the binary directly. The starter does
+this automatically. Run bash ./platform.sh from the verified archive.
+If support is unknown, stop and ask the administrator for a v3-capable
+machine or VM. The executable itself cannot perform this check.
 When workers take turns, keep their decisions and task history in project.jsonl.
 This offline exercise records a project name and a restore task. No installation
 or Python is required. In Bash, from the unpacked directory run

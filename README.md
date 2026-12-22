@@ -2,13 +2,13 @@
 
 Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
 
-The [x86-64 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
+The [x86-64-v3 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.4.0 candidate on hold · 0.2.0 released · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
+**0.4.0 candidate on hold · 0.2.0 released · x86-64-v3 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
@@ -137,7 +137,7 @@ Before writing, use a readable project directory on a local filesystem that supp
 
 Use a disposable directory. For real work, choose a distinct worker name. If your login contains spaces, a domain separator or other unsupported characters, put `--by sam` before each write command, replacing `sam` with your own ID. Use 1–96 ASCII letters, digits or `-_.@`.
 
-This preview targets local, cooperating writers on x86-64 Linux. [Build instructions](#build-and-test) are below.
+This preview targets local, cooperating writers on x86-64-v3 Linux. [Build instructions](#build-and-test) are below.
 
 ```bash
 # From the repository root after building
@@ -345,7 +345,9 @@ At a million events the log was 284 MB. Peak reported verification RSS reached 3
 
 ## Build and test
 
-Use x86-64 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
+Before downloading the toolchain, run `bash tools/platform.sh` in the checkout. The [Rattle target](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md) requires x86-64-v3 Linux. An older CPU or a VM with features hidden can report x86_64 and still crash with an illegal instruction. The check reads the kernel flags for each processor and exits silently on success. If it cannot confirm support, stop and ask the administrator for a compatible machine or VM. Check each new host before running a copied executable. In a verified archive use `bash ./platform.sh`. The standalone binary cannot check this before startup.
+
+Use x86-64-v3 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
 
 Extract the linked rattleup distribution and add its `bin` directory to PATH. Keep the bundled toolchain and libraries together. This distribution supplies both the compiler and the wrapper. Before building, open the checkout root and run these read-only checks in Bash. Expect `Linux x86_64` and a path per tool. A standard user needs a writable checkout, temporary folder and home for the wrapper cache.
 

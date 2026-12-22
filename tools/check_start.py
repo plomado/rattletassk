@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     (decoy/'rattletassk').chmod(0o700)
     actual=root/'bundle\n'
     actual.mkdir()
-    for name in ['first-run.sh','rattletassk']:
+    for name in ['first-run.sh','platform.sh','rattletassk']:
         shutil.copy2(package/name,actual/name)
     p=sp.run(['bash','first-run.sh'],cwd=actual,env=dict(PATH='/usr/bin:/bin',TMPDIR=tmp,HOME=tmp),
              capture_output=True,text=True,timeout=10)

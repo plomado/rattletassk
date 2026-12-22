@@ -18,9 +18,12 @@ with tempfile.TemporaryDirectory() as tmp:
     package.mkdir()
     shutil.copy2(cli,package/'rattletassk')
     shutil.copy2(starter,package/'first-run.sh')
+    platform=root/'tools/platform.sh'
+    shutil.copy2(platform,package/'platform.sh')
     if len(sys.argv)>2:
         package=Path(sys.argv[2]).resolve()
         need((package/'first-run.sh').read_bytes()==starter.read_bytes(),'published script differs')
+        need((package/'platform.sh').read_bytes()==platform.read_bytes(),'published CPU check differs')
         text=(package/'START.txt').read_text()
         need('bash first-run.sh' in text and 'optional' in text.lower(),'missing first command or Python boundary')
         for file in ['session.md','CHANGELOG.md']:

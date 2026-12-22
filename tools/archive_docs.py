@@ -21,7 +21,7 @@ for name in ['CHANGELOG.md', 'docs/session.md']:
     if name == 'docs/session.md':
         text = text.replace('Build from source and run', 'Run').replace(
             'before using this guide.', 'if compiling your own executable.')
-        text = ('**Unpacked archive.** After checking SHA256SUMS, save '
+        text = ('**Unpacked archive.** After checking SHA256SUMS, run `bash ./platform.sh` in the unpacked folder. Stop on a failed CPU check. Then save '
                 '`rt="$PWD/rattletassk"` in the unpacked folder. Use `"$rt" session` '
                 'from the project folder. No rebuild is needed. Substitute `"$rt"` '
                 'for the command name in the examples below.\n\n' + text)

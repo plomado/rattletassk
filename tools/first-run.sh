@@ -7,6 +7,7 @@ case "$script" in
   */*) cd -P -- "${script%/*}/" || exit 1 ;;
   *) cd -P -- . || exit 1 ;;
 esac
+bash ./platform.sh
 rt="$PWD/rattletassk"
 "$rt" --version
 work=$(mktemp -d) || exit 1

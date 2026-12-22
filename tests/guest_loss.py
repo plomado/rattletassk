@@ -7,6 +7,7 @@ its cache. This test never mounts a host device or cuts host power.
 import os, re, shutil, subprocess as sp, sys, tempfile, time, selectors
 from pathlib import Path
 
+platform=Path(__file__).resolve().parents[1]/"tools/platform.sh"
 cli, kernel, busybox, bios = [Path(x).resolve(strict=True) for x in sys.argv[1:5]]
 # The guest exits only through termination by the parent. No shutdown hook.
 init=r"""#!/bin/busybox sh
@@ -18,6 +19,13 @@ mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev
 exec </dev/ttyS0 >/dev/ttyS0 2>&1
 echo GUEST
+if grep -q phase=baseline /proc/cmdline; then
+    if /bin/sh /platform.sh; then exit 1; fi
+    echo REJECTED
+    echo OBSERVED
+    while :; do sleep 1; done
+fi
+/bin/sh /platform.sh
 mount -t ext4 -o commit=600 /dev/vda /mnt
 cd /mnt
 if grep -q phase=write /proc/cmdline; then mkdir v1 v2; sync; fi
@@ -51,9 +59,10 @@ echo OBSERVED
 while :; do sleep 1; done
 """
 def boot(phase):
+    cpu='qemu64' if phase=='baseline' else 'Haswell-noTSX'
     args=['qemu-system-x86_64','-L',str(bios.parent/'qemu'),'-bios',str(bios/'bios-256k.bin'),
           '-nodefaults','-display','none','-serial','stdio','-nic','none','-no-reboot',
-          '-m','384M','-cpu','Haswell-noTSX','-accel','tcg','-kernel',str(kernel),'-initrd','ramdisk',
+          '-m','384M','-cpu',cpu,'-accel','tcg','-kernel',str(kernel),'-initrd','ramdisk',
           '-append','console=ttyS0 loglevel=6 panic=1 mitigations=auto phase='+phase,
           '-drive','file=store.img,format=raw,if=virtio,cache=writeback']
     with sp.Popen(args,stdout=sp.PIPE,stderr=sp.STDOUT,bufsize=0) as p:
@@ -73,6 +82,8 @@ def boot(phase):
             p.kill()
             p.wait(timeout=10)
     print(phase, out.decode(errors='replace')[-450:],flush=True)
+    if phase=='baseline' and (b'REJECTED' not in out or b'x86-64-v3' not in out):
+        raise RuntimeError('Expected actionable rejection before running the binary')
     if phase=='recover' and b'CONTROL_ABSENT' not in out:
         raise RuntimeError('Unsynced marker survived. Guest cache-loss control inconclusive.')
     return re.findall(rb'DIGEST ([12]) ([a-f0-9]{64})',out)
@@ -82,14 +93,16 @@ with tempfile.TemporaryDirectory() as d:
     Path('bin').mkdir()
     for path in ('proc','sys','dev','mnt'):
         Path(path).mkdir()
+    shutil.copy2(platform,'platform.sh')
     shutil.copy2(cli,'rt')
     shutil.copy2(busybox,'bin/busybox')
     Path('init').write_text(init)
     Path('init').chmod(0o755)
     with open('ramdisk','wb') as out:
         sp.run(['cpio','--quiet','-o','-H','newc','--owner=0:0'],stdout=out,check=True,
-               input=b'bin\nbin/busybox\nrt\nproc\nsys\ndev\nmnt\ninit\n')
+               input=b'bin\nbin/busybox\nplatform.sh\nrt\nproc\nsys\ndev\nmnt\ninit\n')
     sp.run(['mkfs.ext4','-q','-F','store.img','48M'],check=True)
+    boot('baseline')
     a=boot('write')
     b=boot('recover')
     if a!=b or [x[0] for x in a]!=[b'1',b'2']:

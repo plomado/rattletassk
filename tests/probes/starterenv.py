@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in (home/'rattletassk',home/'bin/rattletassk'):
         shutil.copy2(cli,f)
     shutil.copy2(root/'tools/first-run.sh',home/'first-run.sh')
+    shutil.copy2(root/'tools/platform.sh',home/'platform.sh')
     log=home/'project.jsonl'
     log.write_bytes(b'unchanged\n')
     for script,count in [(home/'first-run.sh',2),(root/'examples/first-project.sh',3)]:

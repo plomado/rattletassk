@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${1:-rattle} == rattle ]]; then bash tools/platform.sh; fi
 version=$(cat VERSION)
 [[ $version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "invalid VERSION" >&2; exit 1; }
 mkdir -p bin

@@ -6,6 +6,7 @@ tool=$(realpath "$2")
 echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  $tool/bin/rattle" | sha256sum -c -
 bwrap --unshare-all --uid 1000 --gid 1000 --ro-bind "$root" / --dev /dev --proc /proc --tmpfs /tmp --ro-bind "$tool" /tmp/tools \
     --ro-bind "$PWD/examples/first-project.sh" /tmp/source/first-project.sh \
+    --ro-bind "$PWD/tools/platform.sh" /tmp/source/tools/platform.sh \
     --ro-bind "$PWD/src" /tmp/source/src --ro-bind "$PWD/proofs" /tmp/source/proofs \
     --ro-bind "$PWD/VERSION" /tmp/source/VERSION --ro-bind "$PWD/build.sh" /tmp/source/build.sh \
     --clearenv --setenv USER 'sam$' --setenv PATH /tmp/tools/bin:/usr/bin:/bin --setenv HOME /tmp --chdir /tmp -- /bin/bash -ec '
