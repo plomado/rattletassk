@@ -2,12 +2,14 @@
 
 ## Unreleased
 
+## 0.3.0 · 2026-12-21 · Candidate
+
+The release process now uses ordinary Rattletassk tasks for planning, building, verification, packaging and publication. This source version is awaiting publication.
+
 - Added `rattletassk session` for short process-local task and revision labels, coached receipts and incremental reads using the same guarded command path.
-
 - Added optional `init NAME --compact` for new logs. The v2 storage codec preserves full IDs and explicit predecessors. Existing v1 logs keep their format. Older binaries need a v1 export.
-
 - Added the Afterlight website example and a repeatable local comparison with Backlog.md. The engine has no new runtime dependency.
-- Agent prompts ask for customer impact, reproduction steps, changed assumptions, evidence and remaining uncertainty. New agent writes can return `needs_detail` on broad requests and blanket assurances. Previously accepted retries still replay before these extra checks. No change to commands or the v1 log.
+- Agent prompts ask for customer impact, reproduction steps, changed assumptions, evidence and remaining uncertainty. New agent writes can return `needs_detail` on broad requests and blanket assurances. Previously accepted retries still replay before these extra checks. The existing v1 format is unchanged.
 
 ## 0.2.0 · 2026-12-21
 

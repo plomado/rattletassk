@@ -18,6 +18,26 @@ Rerunning the plan against a reviewed current head fills missing tasks without d
 
 Run `python3 tools/release.py ready 0.3.0` with the candidate CLI. It checks the first four task states and the two version strings. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
 
+## Build and unpack a candidate
+
+Use a clean checkout of the intended tag target. Point the second argument at a trusted prior release outside the checkout. The last argument must be a new directory. The script never updates the log, pushes code or publishes a release.
+
+```bash
+bash tools/candidate.sh "$(git rev-parse HEAD)" /opt/rattletassk-previous/rattletassk /tmp/rattletassk-candidate
+```
+
+On a separate Linux build host use an empty staging directory. Transfer just the files below with their relative paths and a manifest created on the clean source checkout. Verify the manifest against the original before relying on results. Do not include local binaries or untracked source files.
+
+```bash
+git status --porcelain   # expect no changes
+{
+  echo "# $(git rev-parse HEAD)"
+  git ls-files -z VERSION CHANGELOG.md build.sh project.jsonl src proofs tools tests docs/session.md examples/demo.py examples/parallel.py examples/afterlight/{index.html,project.jsonl} | xargs -0 sha256sum
+} > /tmp/SOURCE.sha256
+```
+
+Place the manifest at the staging root as `SOURCE.sha256`. Supply the reviewed commit ID as the first argument. The archive is copied to the new output directory only after extraction and testing succeed. Preserve `checks.log`, archive and checksum together. If any step fails, record the failure, fix it, commit and push, then repeat from the new revision. Use the exact tested source commit for the tag. Later progress receipts can advance main.
+
 ## Candidate checklist
 
 1. Choose a version. Use a patch for compatible fixes and a minor for new capabilities. During 0.x, flag breaking changes in a new minor with explicit migration and rollback instructions. A file schema revision is a separate decision.
