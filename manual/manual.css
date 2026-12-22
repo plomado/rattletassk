@@ -28,10 +28,11 @@ h2{font-size:28px;margin:42px 0 18px;border-top:1px solid var(--line);padding-to
 h3{font-size:22px;margin-top:36px}
 .headerlink{display:none}
 code{font: .89em/1.6 var(--mono);overflow-wrap:anywhere;background:var(--wash);padding:2px 4px}
-pre{background:var(--dark);color:#e3f6ed;padding:20px;overflow:auto;border-radius:8px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--dark);color:#e3f6ed;padding:20px;overflow:auto;border-radius:8px}
 pre code{background:none;padding:0}
 pre a{color:inherit}
 table{display:block;overflow:auto;border-collapse:collapse;font-size:14px;line-height:1.5}
+table:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 th,td{padding:10px;border:1px solid var(--line);vertical-align:top}
 th{background:var(--wash);color:var(--dark)}
 img{display:block;max-width:100%;height:auto;margin:20px 0}

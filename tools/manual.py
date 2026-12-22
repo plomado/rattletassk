@@ -79,6 +79,8 @@ def build(out):
                         r'<span id="\1"></span>', html)
             if re.search(r'<a [^>]*href="#__codelineno-[^"]+"[^>]*></a>',html):
                 raise ValueError('Unnamed code line link in '+key)
+            # Keep table semantics and make the scroll area reachable on small screens.
+            html=html.replace('<table>', '<table tabindex="0">')
             path.write_text(html)
             links.feed(html)
             nav=html.split('<nav ',1)[1].split('</nav>',1)[0]

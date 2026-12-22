@@ -39,6 +39,10 @@ const assert = require('node:assert/strict');
   assert.equal(await page.locator('pre').evaluateAll(elements=>elements.filter(e=>e.scrollWidth>e.clientWidth+1).length),0);
   if(slug==='sessions'){
    const example=await page.locator('pre').first().textContent();
+   const source=require('fs').readFileSync(resolve(__dirname,'../docs/session.md'),'utf8');
+   assert.equal(example,source.split('```jsonl\n')[1].split('```')[0]);
+   assert.equal(await page.locator('pre').nth(1).textContent(),source.split('```python\n')[1].split('```')[0]);
+   assert.equal(await page.locator('#__codelineno-0-2').count(),1);
    const frames=example.trim().split('\n').map(line=>JSON.parse(line));
    assert.deepEqual(frames[1].slice(0,5),['write','lead','H1','festival.repeat','create']);
    assert.equal(frames.length,7);
@@ -57,6 +61,18 @@ const assert = require('node:assert/strict');
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(()=>document.querySelector('table').scrollLeft>0,null,{timeout:2000});
    }
+   // A keyboard user must reach the last column and be able to leave and return.
+   for(let i=0;i<60;i++){
+    if(await table.evaluate(t=>t.scrollLeft+t.clientWidth>=t.scrollWidth-1))break;
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(60);
+   }
+   assert.ok(await table.evaluate(t=>t.scrollLeft+t.clientWidth>=t.scrollWidth-1));
+   await page.keyboard.press('Tab');
+   assert.ok(await page.evaluate(()=>document.activeElement.tagName==='A'));
+   await page.keyboard.press('Shift+Tab');
+   assert.ok(await table.evaluate(t=>document.activeElement===t && t.matches(':focus-visible') &&
+      getComputedStyle(t).outlineStyle!=='none' && parseFloat(getComputedStyle(t).outlineWidth)>=2));
    assert.ok(names('image').includes('Elapsed time by operation'));
   }
  }
