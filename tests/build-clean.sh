@@ -8,7 +8,7 @@ bwrap --unshare-all --uid 1000 --gid 1000 --ro-bind "$root" / --dev /dev --proc 
     --ro-bind "$PWD/examples/first-project.sh" /tmp/source/first-project.sh \
     --ro-bind "$PWD/src" /tmp/source/src --ro-bind "$PWD/proofs" /tmp/source/proofs \
     --ro-bind "$PWD/VERSION" /tmp/source/VERSION --ro-bind "$PWD/build.sh" /tmp/source/build.sh \
-    --clearenv --setenv PATH /tmp/tools/bin:/usr/bin:/bin --setenv HOME /tmp --chdir /tmp -- /bin/bash -ec '
+    --clearenv --setenv USER 'sam$' --setenv PATH /tmp/tools/bin:/usr/bin:/bin --setenv HOME /tmp --chdir /tmp -- /bin/bash -ec '
 mkdir work
 cd work
 cp -r /tmp/source/. .

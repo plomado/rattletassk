@@ -2,7 +2,7 @@
 
 Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
 
-The [x86-64 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. This [practice project](examples/first-project.sh) supplies its own festival name, decision and task. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
+The [x86-64 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
@@ -135,7 +135,9 @@ These are design choices for a local engine. [Backlog.md](https://github.com/MrL
 
 Before writing, use a readable project directory on a local filesystem that supports syncing files and directories. You also need write access to the log and permission to create files for initialization or recovery. A sync error can happen after an event becomes visible. Stop writers and preserve the file, proposal, original head and request key. Check storage health and verify a separate copy before retrying.
 
-Use a disposable directory. This preview targets local, cooperating writers on x86-64 Linux. [Build instructions](#build-and-test) are below.
+Use a disposable directory. For real work, choose a distinct worker name. If your login contains spaces, a domain separator or other unsupported characters, put `--by sam` before each write command, replacing `sam` with your own ID. Use 1–96 ASCII letters, digits or `-_.@`.
+
+This preview targets local, cooperating writers on x86-64 Linux. [Build instructions](#build-and-test) are below.
 
 ```bash
 # From the repository root after building

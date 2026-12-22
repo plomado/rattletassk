@@ -7,7 +7,7 @@ prior=$(realpath "$3")
 for path in /usr/bin:/bin /tmp/prior:/usr/bin:/bin; do
   bwrap --unshare-all --uid 1000 --gid 1000 --ro-bind "$base" / --dev /dev --proc /proc --tmpfs /tmp \
     --ro-bind "$pkg" /tmp/archive.tar.gz --ro-bind "$prior" /tmp/prior/rattletassk \
-    --clearenv --setenv PATH "$path" --setenv HOME /tmp --chdir /tmp -- /bin/bash -ec '
+    --clearenv --setenv USER 'sam$' --setenv PATH "$path" --setenv HOME /tmp --chdir /tmp -- /bin/bash -ec '
     test "$(id -u)" = 1000
     if command -v python3; then exit 1; fi
     if command -v rattletassk; then

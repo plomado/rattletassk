@@ -12,7 +12,7 @@ If a note works for you, use one. The history helps when people or agents take t
 
 ## Try a first project
 
-[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on x86-64 Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It supplies all three entries and prints the temporary folder on its last line. If the executable is missing, check the build and working directory. If mktemp fails, check temporary space and permissions. Restart from the checkout after fixing the reported problem.
+[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on x86-64 Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It records all three entries under the practice name `demo` and prints the temporary folder on its last line. If the executable is missing, check the build and working directory. If mktemp fails, check temporary space and permissions. Restart from the checkout after fixing the reported problem.
 
 The same script is shown here in full. Keep the setup checks if you copy it.
 
@@ -24,9 +24,9 @@ unset CDPATH
 rt="$PWD/bin/rattletassk"
 work=$(mktemp -d) || exit 1
 cd -- "${work:?}" || exit 1
-"$rt" init "Afterlight preview"
-"$rt" decision "The plan is a reminder. Only the box office can reserve seats."
-"$rt" create "Keep the Saturday screening available when Friday sells out"
+"$rt" --by demo init "Afterlight preview"
+"$rt" --by demo decision "The plan is a reminder. Only the box office can reserve seats."
+"$rt" --by demo create "Keep the Saturday screening available when Friday sells out"
 "$rt" story
 "$rt" verify
 pwd

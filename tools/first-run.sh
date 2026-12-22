@@ -11,8 +11,8 @@ rt="$PWD/rattletassk"
 "$rt" --version
 work=$(mktemp -d) || exit 1
 cd -- "${work:?}" || exit 1
-"$rt" init "Photo restore"
-"$rt" create "Restore photo 183 from both copies before erasing the original disk."
+"$rt" --by demo init "Photo restore"
+"$rt" --by demo create "Restore photo 183 from both copies before erasing the original disk."
 "$rt" story
 "$rt" verify
 printf 'To reopen from Bash, run\n  cd -- %q && %q story\nProject folder\n' "$PWD" "$rt"

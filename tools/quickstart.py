@@ -75,7 +75,7 @@ def run(cli):
         shim.chmod(0o700)
         for initialized in (False, True):
             if initialized:
-                sp.run([cli,'init','Preserve the starting folder'],cwd=home,check=True,
+                sp.run([cli,'--by','demo','init','Preserve the starting folder'],cwd=home,check=True,
                        stdout=sp.DEVNULL,timeout=10)
             before = original.read_bytes() if initialized else None
             for fake in (False,True):

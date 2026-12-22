@@ -25,9 +25,9 @@ unset CDPATH
 rt="$PWD/bin/rattletassk"
 work=$(mktemp -d) || exit 1
 cd -- "${work:?}" || exit 1
-"$rt" init "Afterlight preview"
-"$rt" decision "The plan is a reminder. Only the box office can reserve seats."
-"$rt" create "Keep the Saturday screening available when Friday sells out"
+"$rt" --by demo init "Afterlight preview"
+"$rt" --by demo decision "The plan is a reminder. Only the box office can reserve seats."
+"$rt" --by demo create "Keep the Saturday screening available when Friday sells out"
 "$rt" story
 "$rt" verify
 pwd
@@ -35,7 +35,8 @@ pwd
     if steps != expected.splitlines():
         return 'Check the guarded first-project script and its destination.'
     commands = [shlex.split(line) for line in steps[7:-2]]
-    if [c[:2] for c in commands] != [['$rt',op] for op in ('init','decision','create','story','verify')]:
+    writes = [['$rt','--by','demo',op] for op in ('init','decision','create')]
+    if [c[:-1] for c in commands[:3]] != writes or commands[3:] != [['$rt','story'],['$rt','verify']]:
         return 'Check the first-project commands for a rename.'
     with tempfile.TemporaryDirectory() as tmp:
         def call(*args):
@@ -43,6 +44,7 @@ pwd
         outputs = [call(*step[1:]) for step in commands]
         events = list(map(json.loads,call('read').splitlines()))
         if ([e['event'] for e in events] != ['init','decision','create']
+                or {e['by'] for e in events} != {'demo'}
                 or events[-1]['text'] != title or title not in outputs[3]
                 or outputs[4].split() != ['OK','3',events[-1]['id']]
                 or call('verify') != outputs[4] or call('story') != outputs[3]):

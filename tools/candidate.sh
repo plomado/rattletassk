@@ -58,6 +58,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   fi
   python3 tests/probes/edition.py "$cli"
   python3 tests/probes/queue.py "$cli"
+  python3 tests/probes/starterenv.py "$cli"
   python3 tests/probes/manual_example.py "$cli"
   python3 tools/quickstart.py "$cli"
   python3 tests/manual_rename.py "$cli"
@@ -118,6 +119,10 @@ Use a separate durable folder for real projects. Before leaving the unpacked
 directory save the absolute executable path in this shell with
 
   rt="\$PWD/rattletassk"
+
+The exercise writes as demo. For real work use a distinct worker name.
+If your login falls outside 1-96 ASCII letters, digits or -_.@, put --by sam
+before each write command, replacing sam with your worker name.
 
 From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
 of bare rattletassk in examples, even if another version is installed.

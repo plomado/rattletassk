@@ -38,6 +38,7 @@ exec "$TEST_CLI" "$@"
             ('OK 3','OK 30'), ('OK 2','OK 20'), ('`"$rt" verify`','`"$rt" obsolete`'),
             ('`"$rt" story`','`"$rt" timeline`'), ('pwd\n)','pwd'),
             ('work=$(mktemp -d) || exit 1', 'cd "$(mktemp -d)"'),
+            ('--by demo decision','decision'),
             ('CLI maintainer','Former CLI maintainer'), ('verified with '+version+'.', 'verified with '+version+'1.')]:
         assert old in text, old
         guide.write_text(text.replace(old,new))
