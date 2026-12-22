@@ -1,6 +1,8 @@
 # Four ways to try rattletassk
 
-Run from the repository root after `bash build.sh rattle`. Python 3.10+ is only needed for the examples. Each uses a temporary project and deletes its own fixture on exit. To choose another executable, set the RATTLETASSK environment variable to its absolute path.
+Run these commands from the repository root after `bash build.sh rattle` or from the unpacked Linux package. The scripts use Python 3.10+ and clean up their temporary projects on exit.
+
+The examples look for `bin/rattletassk` in the source tree and `rattletassk` in the package. Set `RATTLETASSK` to an executable path to override both. An invalid override stops the example. For the original 0.2.0 archive, first run `export RATTLETASSK="$PWD/rattletassk"` from its unpacked folder.
 
 | Run | What to look for |
 | --- | --- |

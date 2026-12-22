@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-No pending changes.
+- Both example scripts find the executable in an unpacked Linux package without an environment variable. An explicit `RATTLETASSK` still takes precedence.
 
 ## 0.2.0 · 2026-12-21
 

@@ -2,13 +2,14 @@
 import concurrent.futures as cf
 import json
 import os
-from pathlib import Path
 import subprocess as sp
 import sys
 import tempfile
 import threading
 
-exe = Path(os.environ.get("RATTLETASSK", Path(__file__).resolve().parents[1] / "bin/rattletassk")).resolve()
+from _cli import executable
+
+exe = executable()
 n = int(sys.argv[1]) if len(sys.argv)>1 else 2
 if not 2 <= n <= 64:
     raise SystemExit("use 2 to 64 workers")

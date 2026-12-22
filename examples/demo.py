@@ -2,12 +2,13 @@
 import csv
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-binary = Path(os.environ.get("RATTLETASSK", Path(__file__).resolve().parents[1] / "bin/rattletassk")).resolve()
+from _cli import executable
+
+binary = executable()
 
 
 def run(who, *args, want="accepted"):

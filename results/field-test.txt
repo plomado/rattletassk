@@ -1,0 +1,68 @@
+Rattletassk on its own project | 2026-12-21 | Linux x86-64
+Source base dd7373c9c853d574ddb417df53388d9a9cc2d85a
+0.2.0 archive SHA-256 be1cc407fdcf69eb24a96d8368983cf28422230410ca823bfb1e4e67cee36c0e
+Executable SHA-256 a8a3edf8da8fe7fffa66b93f8d0165a04efda92873b865d2a2cbf1e6bd032f49
+
+One AI operator drove three worker identities on the same project.jsonl.
+No independent AI review. The parallel examples used temporary logs.
+
+Events 18–21. A strict claim based on event 18 was stale after QA created
+task 19. After reading the change, two processes claimed distinct tasks
+from event 19 with --task-at. Both succeeded.
+Events 22–24. QA finished while the example fix was in progress. A task
+update based on 20 succeeded across unrelated changes. A release from
+that same base after the update was stale.
+Events 25–27. A fresh CLI identity read story and claimed the released task.
+The former owner's completion failed at the current head. The new owner's
+"done" returned needs_detail. Neither rejection changed the log. The
+verified completion and its retry returned identical receipts for event 27.
+Event 28. During handoff, history '#18' returned unknown task. History
+with the full ID worked. The follow-up stays open.
+
+Shipped package | sha256sum -c SHA256SUMS, then tests/check.py and
+tests/regressions.py with the extracted executable as their argument.
+All 72 entries matched. The first 17 events matched the source byte for byte.
+rattletassk 0.2.0
+72 ../manifest
+OK 21 49cf145cdfcb708ad7082c8a8d7357b24a3578239e3f31d9a14c5416bdf8426e
+rattletassk PASS lifecycle, Unicode/escaping, CAS, retry, receipts, history and independent SHA-256
+rattletassk PASS divergence, corruption, killed writer, tail backup and lock blocking
+rattletassk PASS 50 contenders, one accepted claim and 49 rejected
+rattletassk PASS ambiguous IDs rejected
+rattletassk
+PASS handoff, stale head, coaching, claim owner, retry after reopen, fork, duplicate guards
+PASS 1002 tasks without truncation, literal Markdown, append-only updates, read-only commands and directory isolation
+PASS link and FIFO rejection, replacement during lock wait, stalled reader, snapshot consistency
+PASS 40 identical init retries, 286 interrupted byte boundaries, restricted backup
+PASS receipt delivery failure and exactly one accepted create
+PASS independent model over 250 transitions (95 accepted, 155 refused)
+
+Before the fix, both packaged scripts failed with FileNotFoundError for
+bin/rattletassk without the override in START.txt. The new test failed on
+archive handoff. After the fix, python3 tests/examples.py passed using the
+shipped binary with the updated examples.
+PASS source (4 examples)
+PASS archive (4 examples)
+PASS override (4 examples)
+PASS invalid override (4 examples)
+PASS missing (4 examples)
+
+Staged package with updated scripts | RATTLETASSK unset
+PASS handoff
+PASS evidence
+PASS conflict
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 98a58a4ebe5450bca38de9791212a6d2ef9fa3447474d58a093cdffc2faf4387
+
+Source tree | RATTLETASSK unset
+PASS handoff
+PASS evidence
+PASS conflict
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 6e37a6163a03c10114d973849b1477df7c7876b8a3a29cd30fada146c01a621b
