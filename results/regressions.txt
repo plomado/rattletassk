@@ -1,0 +1,14 @@
+rattletassk
+PASS handoff, stale head, coaching, claim owner, retry after reopen, fork, duplicate guards
+PASS 1002 tasks without truncation, literal Markdown, append-only updates, read-only commands and directory isolation
+PASS link and FIFO rejection, replacement during lock wait, stalled reader, snapshot consistency
+PASS 40 identical init retries, 285 interrupted byte boundaries, restricted backup
+PASS receipt delivery failure and exactly one accepted create
+PASS independent model over 250 transitions (95 accepted, 155 refused)
+rattletassk-rust
+PASS handoff, stale head, coaching, claim owner, retry after reopen, fork, duplicate guards
+PASS 1002 tasks without truncation, literal Markdown, append-only updates, read-only commands and directory isolation
+PASS link and FIFO rejection, replacement during lock wait, stalled reader, snapshot consistency
+PASS 40 identical init retries, 285 interrupted byte boundaries, restricted backup
+PASS receipt delivery failure and exactly one accepted create
+PASS independent model over 250 transitions (95 accepted, 155 refused)

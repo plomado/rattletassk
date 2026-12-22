@@ -1,65 +1,163 @@
 #![dialect(Rust)]
+mod coach;
 mod digest;
 mod event;
 mod rules;
+mod version;
 
 use event::{Event, State};
 use std::env;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const LOG: &str = "project.jsonl";
-const HELP: &str = "rattletassk 0.1.0  |  one local project.jsonl
-  rattletassk [read [AFTER_SEQ] | since HEAD | verify | list | history PREFIX]
+const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LABEL
+  rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] | story | history PREFIX]
   rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
   init NAME | create TITLE | note TEXT | decision TEXT
   claim PREFIX | release PREFIX | update PREFIX TEXT
   complete PREFIX EVIDENCE | reopen PREFIX REASON
+  rattletassk --agent NAME [--at HEAD --request KEY] COMMAND
+  For independent tasks, replace --at with --task-at HEAD and supply a full task ID.
+  Agent writes require a head and request key. Use root for init. Feedback is JSON on stderr.
+  Agent only: decision CHOICE WHY | complete ID CHECK RESULT | reopen ID EXPECTED ACTUAL
+  Agent optional: create TITLE [ACCEPTANCE] | update ID OBSERVATION [NEXT]
   repair-tail --at LAST_VALID_HEAD
 Options go before the command (except repair-tail). Quote multiword text.
 Use --at and a stable --request for agent writes. Prefixes need 3+ characters.";
 
 fn fail(reason: &str) -> ! {
-    eprintln!("rattletassk: {}", reason);
-    std::process::exit(1)
+    coach::reject(
+        "invalid",
+        "",
+        reason,
+        "Check the command or verify the project before retrying.",
+    )
+}
+
+fn io_failure(stage: &str) -> ! {
+    coach::reject(
+        "io_error",
+        "",
+        &format!("I/O failed during {}", stage),
+        "Verify the log. A write may already have succeeded. Retry the identical request key only after checking.",
+    );
+}
+
+fn send(bytes: &[u8]) {
+    std::io::stdout()
+        .write_all(bytes)
+        .unwrap_or_else(|_| io_failure("stdout"));
+}
+
+fn flush() {
+    std::io::stdout()
+        .flush()
+        .unwrap_or_else(|_| io_failure("stdout flush"));
 }
 
 fn random_id() -> String {
     let mut bytes = [0u8; 16];
-    let mut f = File::open("/dev/urandom").expect("random device");
-    f.read_exact(&mut bytes).expect("random bytes");
+    let mut f = File::open("/dev/urandom").unwrap_or_else(|_| io_failure("random device"));
+    f.read_exact(&mut bytes)
+        .unwrap_or_else(|_| io_failure("random bytes"));
     digest::hex(&bytes)
 }
 
 fn sync_dir() {
     File::open(".")
-        .expect("open project directory")
+        .unwrap_or_else(|_| io_failure("open project directory"))
         .sync_all()
-        .expect("sync project directory");
+        .unwrap_or_else(|_| io_failure("sync project directory"));
+}
+
+// A process can wait on a lock while an editor replaces the path.
+fn check_path(file: &File) {
+    let held = file
+        .metadata()
+        .unwrap_or_else(|_| fail("cannot stat open log"));
+    let live = std::fs::symlink_metadata(LOG).unwrap_or_else(|_| fail("log disappeared"));
+    if !held.is_file()
+        || !live.is_file()
+        || held.dev() != live.dev()
+        || held.ino() != live.ino()
+        || held.nlink() != 1
+    {
+        fail("project.jsonl must remain the same regular file with a single link");
+    }
 }
 
 fn main() {
     let argv: Vec<String> = env::args().skip(1).collect();
+    if argv.len() == 1 && argv[0] == "--version" {
+        send(format!("rattletassk {}\n", version::VERSION).as_bytes());
+        flush();
+        return;
+    }
+    if argv.len() == 2 && argv[0] == "worker" {
+        let label = &argv[1];
+        if label.is_empty()
+            || label.len() > 63
+            || !label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            fail("use 1-63 letters, digits, dots, dashes or underscores for a worker label");
+        }
+        send(format!("{}.{}\n", label, random_id()).as_bytes());
+        flush();
+        return;
+    }
+    let agent = coach::active();
+    let mut task_scope = false;
+    let mut named = false;
     let mut i = 0;
     let mut actor = env::var("USER").unwrap_or("local".to_string());
     let mut expected = String::new();
     let mut key = String::new();
     while i < argv.len() && argv[i].starts_with("--") {
         if argv[i] == "--help" {
-            println!("{}", HELP);
+            send(format!("rattletassk {}  |  ", version::VERSION).as_bytes());
+            send(HELP.as_bytes());
+            send(b"\n");
+            flush();
             return;
         }
         if i + 1 >= argv.len() || argv[i + 1].is_empty() {
             fail(HELP);
         }
         match argv[i].as_str() {
-            "--by" => actor = argv[i + 1].clone(),
-            "--at" => expected = argv[i + 1].clone(),
-            "--request" => key = argv[i + 1].clone(),
+            "--agent" if i == 0 => {
+                actor = argv[i + 1].clone();
+                named = true;
+            }
+            "--by" if !named => {
+                actor = argv[i + 1].clone();
+                named = true;
+            }
+            "--task-at" if agent && expected.is_empty() => {
+                expected = argv[i + 1].clone();
+                task_scope = true;
+            }
+            "--at" if expected.is_empty() => expected = argv[i + 1].clone(),
+            "--request" if key.is_empty() => key = argv[i + 1].clone(),
+            "--by" | "--at" | "--task-at" | "--request" | "--agent" => {
+                fail("duplicate option or misplaced --agent")
+            }
             _ => fail(HELP),
         }
         i += 2;
+    }
+    if !expected.is_empty()
+        && expected != "root"
+        && (expected.len() != 64
+            || !expected
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()))
+    {
+        fail("expected a 64-character head ID or root");
     }
     let args = &argv[i..];
     let op = if args.is_empty() {
@@ -71,6 +169,8 @@ fn main() {
     let mut cursor = String::new();
     let mut target = String::new();
     let mut text = String::new();
+    let mut json_list = false;
+    let mut detail = None;
     match op {
         "read" if args.len() <= 2 => {
             if args.len() == 2 {
@@ -78,14 +178,37 @@ fn main() {
             }
         }
         "since" if args.len() == 2 && !args[1].is_empty() => cursor = args[1].clone(),
-        "list" | "verify" if args.len() == 1 => (),
+        "list" | "verify" | "story" if args.len() == 1 => (),
+        "list" if args.len() == 2 && args[1] == "--json" => json_list = true,
+        "create" | "decision" if agent && args.len() == 3 => {
+            text = args[1].clone();
+            detail = Some(args[2].as_str());
+        }
+        "update" | "complete" | "reopen" if agent && args.len() == 4 => {
+            target = args[1].clone();
+            text = args[2].clone();
+            detail = Some(args[3].as_str());
+        }
         "history" | "claim" | "release" if args.len() == 2 => target = args[1].clone(),
         "init" | "decision" | "note" | "create" if args.len() == 2 => text = args[1].clone(),
         "complete" | "update" | "reopen" if args.len() == 3 => {
             target = args[1].clone();
             text = args[2].clone();
         }
-        "repair-tail" if args.len() == 3 && args[1] == "--at" => expected = args[2].clone(),
+        "repair-tail"
+            if !agent
+                && expected.is_empty()
+                && key.is_empty()
+                && !named
+                && args.len() == 3
+                && args[1] == "--at" =>
+        {
+            expected = args[2].clone()
+        }
+        "complete" | "update" | "decision" | "reopen" | "create" | "note" if agent => {
+            let (q, hint) = coach::prompt(op);
+            coach::reject("usage", "", q, hint);
+        }
         _ => fail(HELP),
     }
     if matches!(
@@ -95,7 +218,36 @@ fn main() {
     {
         fail("need a task prefix");
     }
-    let writing = !matches!(op, "verify" | "read" | "history" | "list" | "since");
+    let writing = !matches!(
+        op,
+        "verify" | "read" | "history" | "list" | "since" | "story"
+    );
+    if task_scope
+        && (!matches!(op, "claim" | "update" | "complete" | "release" | "reopen")
+            || target.len() != 32
+            || !target
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            || expected == "root")
+    {
+        coach::reject(
+            "invalid_scope",
+            "",
+            "Task scope requires an existing task's full ID and an observed event ID.",
+            "Use --at for project-wide changes. Use --task-at only for independent tasks.",
+        );
+    }
+    if agent && writing && (expected.is_empty() || key.is_empty()) {
+        coach::reject(
+            "missing_guard",
+            "",
+            "Which project version did you read?",
+            "Use --at with that exact head (root for init) and --request with a stable key before the command.",
+        );
+    }
+    if agent && writing && !matches!(op, "claim" | "release") {
+        text = coach::compose(op, &text, detail, "");
+    }
     if !writing && !key.is_empty() {
         fail("--request needs a write");
     }
@@ -122,7 +274,8 @@ fn main() {
 
     // One descriptor holds the advisory lock from before replay through sync.
     let mut opts = OpenOptions::new();
-    opts.read(true);
+    // Linux O_NOFOLLOW and O_NONBLOCK. A FIFO must not hang a reader.
+    opts.read(true).mode(0o600).custom_flags(0o400000 | 0o4000);
     if writing {
         opts.append(true);
     }
@@ -133,13 +286,21 @@ fn main() {
         .open(LOG)
         .unwrap_or_else(|e| fail(&format!("open {} ({:?})", LOG, e)));
     if writing {
-        file.lock().expect("exclusive lock");
+        file.lock().unwrap_or_else(|_| io_failure("exclusive lock"));
     } else {
-        file.lock_shared().expect("shared lock");
+        file.lock_shared()
+            .unwrap_or_else(|_| io_failure("shared lock"));
     }
 
+    check_path(&file);
     let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes).expect("read project");
+    file.read_to_end(&mut bytes)
+        .unwrap_or_else(|_| io_failure("read project"));
+    if !writing {
+        // The captured bytes now form a private snapshot. Never wait on a pipe under lock.
+        file.unlock()
+            .unwrap_or_else(|_| io_failure("unlock reader"));
+    }
     let end = bytes
         .iter()
         .rposition(|b| *b == b'\n')
@@ -149,17 +310,54 @@ fn main() {
         .unwrap_or_else(|_| fail("invalid UTF-8 in committed data"));
     let mut state = State::new();
     let mut retry = None;
+    // True only after finding the exact base in this chain and while every
+    // intervening event is on another task. Project-wide events are barriers.
+    let mut unchanged = false;
+    let mut story = String::new();
+    let mut history = String::new();
     for line in data.split_terminator('\n') {
         let (e, id) = Event::parse(line)
             .unwrap_or_else(|s| fail(&format!("line {}: {}", state.count + 1, s)));
         state
             .apply(&e, id)
             .unwrap_or_else(|s| fail(&format!("line {}: {}", state.count + 1, s)));
+        if op == "story" {
+            let reference = if e.task.is_empty() {
+                String::new()
+            } else {
+                let n = state.tasks.get(&e.task).unwrap().created;
+                if e.op == "create" {
+                    format!(" #{} [{}]", n, e.task)
+                } else {
+                    format!(" #{}", n)
+                }
+            };
+            story.push_str(&format!(
+                "{} {} {}{} \"{}\"\n",
+                e.seq,
+                e.by,
+                e.op,
+                reference,
+                event::escape(&e.text)
+            ));
+        }
+        if op == "history" && e.task.starts_with(&target) {
+            history.push_str(line);
+            history.push('\n');
+        }
         if !cursor.is_empty() && cursor == state.head {
             after = e.seq;
         }
         if writing && e.request == key {
-            retry = Some((e, line));
+            // Check retries at the original acceptance point, before this event
+            // invalidates its own base. Never append a second copy.
+            retry = Some((e, line, unchanged));
+        } else if task_scope {
+            unchanged = rules::still_current(
+                unchanged,
+                state.head == expected,
+                e.task.is_empty() || e.task == target,
+            );
         }
     }
     if end != bytes.len() {
@@ -171,21 +369,37 @@ fn main() {
                 state.head
             ));
         }
+        check_path(&file);
         let name = format!("project.jsonl.tail-{}", random_id());
         let mut backup = OpenOptions::new()
+            .mode(0o600)
             .write(true)
             .create_new(true)
             .open(name.as_str())
-            .expect("new tail backup");
-        backup.write_all(&bytes[end..]).expect("backup tail");
-        backup.sync_all().expect("sync backup");
+            .unwrap_or_else(|_| io_failure("new tail backup"));
+        backup
+            .write_all(&bytes[end..])
+            .unwrap_or_else(|_| io_failure("backup tail"));
+        backup
+            .sync_all()
+            .unwrap_or_else(|_| io_failure("sync backup"));
         sync_dir();
-        file.set_len(end as u64).expect("truncate tail");
-        file.sync_all().expect("sync repaired file");
-        println!(
-            "Saved unfinished bytes in {}. Valid records left: {}",
-            name, state.count
+        check_path(&file);
+        file.set_len(end as u64)
+            .unwrap_or_else(|_| io_failure("truncate tail"));
+        file.sync_all()
+            .unwrap_or_else(|_| io_failure("sync repaired file"));
+        check_path(&file);
+        file.unlock()
+            .unwrap_or_else(|_| io_failure("unlock repair"));
+        send(
+            format!(
+                "Saved unfinished bytes in {}. Valid records left: {}\n",
+                name, state.count
+            )
+            .as_bytes(),
         );
+        flush();
         return;
     }
     if op == "repair-tail" {
@@ -195,34 +409,69 @@ fn main() {
         fail("empty project, run init");
     }
 
-    if let Some((old, line)) = retry {
+    if let Some((old, line, prior)) = retry {
+        if !target.is_empty() {
+            target = state.resolve(&target).unwrap_or_else(|s| fail(&s));
+        }
         if actor != old.by
             || op != old.op
             || text != old.text
-            || (!target.is_empty() && (target.len() < 3 || !old.task.starts_with(&target)))
-            || (!expected.is_empty() && expected != old.prev)
+            || (!target.is_empty() && old.task != target)
+            || (!expected.is_empty() && expected != old.prev && !prior)
         {
             fail("request key already used for a different proposal");
         }
-        file.sync_all().expect("sync retry");
+        file.sync_all().unwrap_or_else(|_| io_failure("sync retry"));
         if op == "init" {
             sync_dir();
         }
-        println!("{}", line);
+        check_path(&file);
+        file.unlock().unwrap_or_else(|_| io_failure("unlock retry"));
+        send(line.as_bytes());
+        send(b"\n");
+        flush();
+        if agent {
+            coach::emit(
+                "replayed",
+                &state.head,
+                "Already accepted. Returned the original receipt.",
+                "Use since with the receipt ID to review later events before acting.",
+            );
+        }
         return;
     }
-    if !expected.is_empty() && expected != state.head {
-        fail(&format!(
-            "stale head; read changes through {} {}",
-            state.count, state.head
-        ));
+    if !expected.is_empty() && expected != state.head && !unchanged {
+        coach::reject(
+            "stale",
+            &state.head,
+            &format!(
+                "stale head; read changes through {} {}",
+                state.count, state.head
+            ),
+            "Run since OLD_HEAD with the ID you read. Review intervening decisions. Never substitute the new head blindly.",
+        );
     }
     if !target.is_empty() {
         target = state.resolve(&target).unwrap_or_else(|s| fail(&s));
     }
     match op {
-        "verify" => println!("OK {} {}", state.count, state.head),
+        "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
+        "story" => {
+            send(story.as_bytes());
+            send(format!("head {}\n", state.head).as_bytes());
+        }
         "list" => {
+            if json_list {
+                send(
+                    format!(
+                        "{{\"v\":1,\"head\":\"{}\",\"total\":{},\"tasks\":[",
+                        state.head,
+                        state.tasks.len()
+                    )
+                    .as_bytes(),
+                );
+            }
+            let mut separator = "";
             for (id, t) in &state.tasks {
                 let status = if t.done {
                     "done"
@@ -231,7 +480,15 @@ fn main() {
                 } else {
                     "claimed"
                 };
-                println!("{}\t{}\t{}\t{:?}", id, status, t.owner, t.title);
+                if json_list {
+                    send(format!("{}{{\"task\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"title\":\"{}\",\"created\":{},\"last\":{}}}",separator,id,status,t.owner,event::escape(&t.title),t.created,t.last).as_bytes());
+                    separator = ",";
+                } else {
+                    send(format!("{}\t{}\t{}\t{:?}\n", id, status, t.owner, t.title).as_bytes());
+                }
+            }
+            if json_list {
+                send(b"]}\n");
             }
         }
         "read" | "since" => {
@@ -242,20 +499,18 @@ fn main() {
                 fail("cursor beyond head");
             }
             if after == 0 {
-                print!("{}", data);
+                send(data.as_bytes());
             } else {
                 for line in data.split_terminator('\n').skip(after as usize) {
-                    println!("{}", line);
+                    send(line.as_bytes());
+                    send(b"\n");
+                    flush();
                 }
             }
         }
         "history" => {
-            for line in data.split_terminator('\n') {
-                let (e, _) = Event::parse(line).unwrap();
-                if e.task == target {
-                    println!("{}", line);
-                }
-            }
+            // Resolve first to reject ambiguous prefixes, even if lines were found.
+            send(history.as_bytes());
         }
         _ => {
             if op == "create" {
@@ -263,7 +518,7 @@ fn main() {
             }
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
-                .expect("clock before epoch");
+                .unwrap_or_else(|_| io_failure("clock before epoch"));
             let e = Event {
                 seq: rules::next(state.count),
                 prev: state.head.clone(),
@@ -275,15 +530,48 @@ fn main() {
                 text,
             };
             let (line, id) = e.encode();
-            state.apply(&e, id).unwrap_or_else(|s| fail(&s));
+            state.apply(&e, id).unwrap_or_else(|s| coach::reject("rejected",&state.head,&s,"Review list --json and the task history. Only the current owner can release or complete a claim."));
+            check_path(&file);
             let record = format!("{}\n", line);
             file.write_all(record.as_bytes())
-                .expect("append failed; verify and retry by request");
-            file.sync_all().expect("sync failed; retry by request");
+                .unwrap_or_else(|_| io_failure("append failed; verify and retry by request"));
+            file.sync_all()
+                .unwrap_or_else(|_| io_failure("sync failed; retry by request"));
             if op == "init" {
                 sync_dir();
             }
-            println!("{}", line);
+            check_path(&file);
+            file.unlock()
+                .unwrap_or_else(|_| io_failure("unlock writer"));
+            send(line.as_bytes());
+            send(b"\n");
+            flush();
+            if agent {
+                coach::accepted(op, &state.head, &e.task);
+            }
         }
+    }
+    flush();
+    if agent && !writing {
+        let hint = match op {
+            "history" => {
+                "Check for a reopen or a changed requirement before relying on earlier evidence."
+            }
+            "list" => "Check the task history and claim an open task before working.",
+            "verify" => "Integrity checked. This does not verify completion evidence.",
+            _ => {
+                "Review decisions and outstanding work. Use this head for a guarded proposal only after reviewing the relevant history."
+            }
+        };
+        coach::emit(
+            "snapshot",
+            &state.head,
+            &format!(
+                "{} events, {} tasks in the project.",
+                state.count,
+                state.tasks.len()
+            ),
+            hint,
+        );
     }
 }

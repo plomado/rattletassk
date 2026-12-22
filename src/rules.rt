@@ -28,3 +28,12 @@ pub fn may_complete(done: bool, owned: bool, same_actor: bool) -> bool
 {
     if done { false } else if owned { same_actor } else { false }
 }
+
+
+// An unrelated event may preserve currency, but cannot establish it.
+#[total]
+pub fn still_current(was_current: bool, at_base: bool, barrier: bool) -> bool
+    ensures { result ≡ true ↔ (at_base ≡ true ⊎ (was_current ≡ true × barrier ≡ false)) }
+{
+    if at_base { true } else if barrier { false } else { was_current }
+}

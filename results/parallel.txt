@@ -1,0 +1,39 @@
+bin/rattletassk
+PASS handoff
+PASS evidence
+PASS conflict
+2 distinct workers claimed 2 tasks from the same project snapshot.
+2 independent updates accepted. 2 retries returned original receipts.
+One contested task: 1 winner, 1 stale proposals.
+Project decision stopped all 2 stale workers.
+OK 10 19a9587e30f37ef3394e55c7e5b142da9f9293f6d11437b081a6d6598ed5aba8
+10 distinct workers claimed 10 tasks from the same project snapshot.
+10 independent updates accepted. 10 retries returned original receipts.
+One contested task: 1 winner, 9 stale proposals.
+Project decision stopped all 10 stale workers.
+OK 34 b1cec696a4c9ccc8d9afd124b87476ee0ea232fcf36b346ae0cdfa367f017485
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 22b8ef8340b272e29044c39440c3a4937600260be0be2e85adc2237af0d5ae00
+bin/rattletassk-rust
+PASS handoff
+PASS evidence
+PASS conflict
+2 distinct workers claimed 2 tasks from the same project snapshot.
+2 independent updates accepted. 2 retries returned original receipts.
+One contested task: 1 winner, 1 stale proposals.
+Project decision stopped all 2 stale workers.
+OK 10 a51b663542c216d57e4434b44f4b26831c0d35a0e862feb71a8c552773e9766f
+10 distinct workers claimed 10 tasks from the same project snapshot.
+10 independent updates accepted. 10 retries returned original receipts.
+One contested task: 1 winner, 9 stale proposals.
+Project decision stopped all 10 stale workers.
+OK 34 500736736d7133ca7fcc85d3c824d8871a8decb710f2552ffefcccd2ff9ab43a
+50 distinct workers claimed 50 tasks from the same project snapshot.
+50 independent updates accepted. 50 retries returned original receipts.
+One contested task: 1 winner, 49 stale proposals.
+Project decision stopped all 50 stale workers.
+OK 154 070720a4b3101546faee48db473b0add53029b05cd8da6a9010449b74c657d52
+PASS

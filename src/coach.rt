@@ -1,0 +1,155 @@
+#![dialect(Rust)]
+// Deterministic guidance. No model calls, transcript storage or shell evaluation.
+use crate::event::escape;
+
+pub fn active() -> bool {
+    std::env::args().nth(1).as_deref() == Some("--agent")
+}
+
+pub fn emit(code: &str, head: &str, message: &str, next: &str) {
+    eprintln!(
+        "{{\"code\":\"{}\",\"head\":\"{}\",\"message\":\"{}\",\"next\":\"{}\"}}",
+        code,
+        escape(head),
+        escape(message),
+        escape(next)
+    );
+}
+
+pub fn reject(code: &str, head: &str, message: &str, next: &str) -> ! {
+    if active() {
+        emit(code, head, message, next);
+    } else {
+        eprintln!("rattletassk: {}", message);
+    }
+    std::process::exit(1)
+}
+
+pub fn prompt(op: &str) -> (&'static str, &'static str) {
+    match op {
+        "init" => (
+            "What is this project for?",
+            "Record a decision that a fresh worker would need to understand.",
+        ),
+        "create" => (
+            "What needs to change? How could another worker tell it worked?",
+            "Give the task a specific title. Add a second quoted argument for the acceptance check.",
+        ),
+        "claim" => (
+            "What can you verify before making a change?",
+            "Read history for this task. Reproduce the issue, then record a finding or a blocker.",
+        ),
+        "update" => (
+            "What did you observe? What should the next worker do?",
+            "Report a new fact, failing example or blocker. Add the next step as a second argument if useful.",
+        ),
+        "release" => (
+            "Can another worker resume without repeating your investigation?",
+            "Leave the last result and next step in an update before you release unfinished work.",
+        ),
+        "complete" => (
+            "What exactly did you test? What result did you observe?",
+            "Supply two quoted arguments after the task ID, e.g. \"Launched packaged build 7\" \"Picker appeared and reopened the saved folder\". If untested, use update.",
+        ),
+        "reopen" => (
+            "What was expected and what actually happened?",
+            "Give the expected behavior and the observed regression as two quoted arguments.",
+        ),
+        "decision" => (
+            "What did you choose? Why did that choice matter?",
+            "Give the choice and its rationale as two quoted arguments. Include the constraint or rejected alternative.",
+        ),
+        "note" => (
+            "What did you learn that changes the next person's work?",
+            "Cite a concrete observation. Skip status chatter.",
+        ),
+        _ => (
+            "What did the last decision change?",
+            "Review the history and list open tasks before claiming work.",
+        ),
+    }
+}
+
+fn vague(s: &str) -> bool {
+    let normalized = s
+        .trim()
+        .trim_end_matches(|c: char| matches!(c, '.' | '!' | '?' | ' '))
+        .to_ascii_lowercase();
+    if normalized.starts_with("--")
+        || normalized.ends_with("?[]")
+        || normalized.ends_with("?:")
+        || normalized.contains("?[]: string[]")
+        || matches!(
+            normalized.as_str(),
+            "planset" | "string[]" | "<evidence>" | "<result>"
+        )
+    {
+        return true;
+    }
+    matches!(
+        normalized.as_str(),
+        "" | "done"
+            | "ok"
+            | "yes"
+            | "no"
+            | "n/a"
+            | "tbd"
+            | "todo"
+            | "fixed"
+            | "it works"
+            | "works"
+            | "working"
+            | "tested"
+            | "tests passed"
+            | "passed"
+            | "all good"
+            | "looks good"
+            | "success"
+            | "complete"
+            | "completed"
+            | "stuff"
+            | "made progress"
+            | "in progress"
+            | "working on it"
+            | "same"
+            | "because"
+            | "as above"
+    )
+}
+
+// A second field is required only where the distinction is important.
+// Store one human-readable string so older clients can still replay v1 files.
+pub fn compose(op: &str, first: &str, detail: Option<&str>, head: &str) -> String {
+    let (question, hint) = prompt(op);
+    let required = matches!(op, "complete" | "decision" | "reopen");
+    if vague(first) || (required && detail.is_none()) {
+        reject("needs_detail", head, question, hint);
+    }
+    if let Some(extra) = detail {
+        if vague(extra) || first.trim().eq_ignore_ascii_case(extra.trim()) {
+            reject("needs_detail", head, question, hint);
+        }
+        let label = match op {
+            "complete" => "Observed",
+            "decision" => "Why",
+            "reopen" => "Actual",
+            "create" => "Acceptance",
+            _ => "Next",
+        };
+        return format!("{}\n{}: {}", first, label, extra);
+    }
+    first.to_string()
+}
+
+pub fn accepted(op: &str, head: &str, task: &str) {
+    let next = match op {
+        "claim" => format!("Run history {}. Record the first observation that changes the plan. Complete only after checking the result.",task),
+        "create"|"reopen" => format!("Review the acceptance check. Claim {} before working on it.",task),
+        "update" => "If blocked, state what would unblock you. Otherwise verify the result before completing.".to_string(),
+        "complete" => "Keep this receipt. A second worker can check the evidence and reopen the task if the result differs.".to_string(),
+        "release" => "The task is open. Stop acting on your old claim.".to_string(),
+        "decision" => "Check which open tasks this decision changes. Record only consequential changes.".to_string(),
+        _ => "Review the task list. Use the returned head and a fresh request key for your next change.".to_string(),
+    };
+    emit("accepted", head, "Saved one event.", &next);
+}

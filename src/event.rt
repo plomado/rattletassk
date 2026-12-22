@@ -21,7 +21,7 @@ fn token(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"-_.@".contains(&b))
 }
 
-fn escape(text: &str) -> String {
+pub fn escape(text: &str) -> String {
     text.replace("\\", "\\\\")
         .replace("\"", "\\\"")
         .replace("\n", "\\n")
@@ -115,6 +115,8 @@ pub struct Task {
     pub title: String,
     pub owner: String,
     pub done: bool,
+    pub created: u64,
+    pub last: u64,
 }
 
 pub struct State {
@@ -189,6 +191,8 @@ impl State {
                         title: e.text.clone(),
                         owner: String::new(),
                         done: false,
+                        created: e.seq,
+                        last: e.seq,
                     },
                 );
             }
@@ -212,6 +216,7 @@ impl State {
                     "update" if !t.done => (),
                     _ => return Err("invalid transition or different owner".to_string()),
                 }
+                t.last = e.seq;
             }
             _ => return Err("unknown or malformed event".to_string()),
         }

@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+No pending changes.
+
+## 0.2.0 · 2026-12-21
+
+Experimental x86-64 Linux release. The v1 log remains readable by 0.1.0. No data migration is required.
+
+- Added `--version`, compact `story`, counted `list --json` and deterministic guidance for guarded agent writes.
+- Added distinct worker IDs and opt-in `--task-at` for task-local proposals from the same snapshot. The strict project guard remains available.
+- Refuse duplicate guard flags, ambiguous retry targets, symlinks, hard-linked logs and special files. Detect replacement while a writer waits. Slow output consumers no longer hold the log lock.
+- Recover a failed receipt delivery with the original request key. Newly created project files and repair fragments request owner-only permissions.
+- Added [examples](examples/), a [Backlog.md review](docs/backlog-review.md), [failure tests](results/regressions.txt) and [same-machine concurrency tests](results/parallel.txt).
+
+A claim may remain held when an agent dies. There is no automatic takeover or cross-machine coordination. Feedback can ask for better evidence but cannot verify the truth of a statement.
+
+## 0.1.0 · 2026-12-21
+
+[Original source](https://github.com/plomado/rattletassk/tree/132463e9adb65b8c580b4ef728eb006c1dfd49c9). First Rattle CLI with canonical JSONL, per-file advisory locking, predecessor checking, request receipts, a Rust comparison and recovery of incomplete tails. Prefer 0.2.0 for new work.

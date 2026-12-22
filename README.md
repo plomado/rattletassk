@@ -1,6 +1,45 @@
 # rattletassk
 
-**Give the next agent one file to read.**
+**Agents should do the work and keep the project up to date. You shouldn't have to watch a task board to make that happen.**
+
+rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
+
+Keeping the engine small keeps it fast. The compiled Rattle executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
+
+**0.2.0 · Experimental · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Runnable examples](examples/)  ·  [Manual releases](RELEASING.md)
+
+## One file for the next agent
+
+Run `rattletassk` with no arguments to read [project.jsonl](project.jsonl) from the beginning. Every accepted change occupies one line. Use `story` to read the same chronology without the repeated hashes.
+
+![Terminal showing rattletassk version and a chronological read of an invoice export project](docs/images/cli-1.png)
+
+When the worker says “done,” the CLI asks what it checked and what it observed. The rejected attempt never enters the file. The worker supplies the evidence and receives the saved event.
+
+![Terminal showing a vague completion refused and a corrected 1,002-row result accepted](docs/images/cli-2.png)
+
+These are real terminal sessions using disposable data. [Run the evidence example](examples/demo.py) to see the CSV comparison.
+
+## Several agents on one computer
+
+Processes can share a login and a single local file. Create one worker ID per agent and retain it for that worker's entire assignment. A session restart must recover the same ID to release or complete its claim. Labels alone are not authentication.
+
+```bash
+sky=$(rattletassk worker sky)
+# After reading the project, use the exact head and full task ID from that snapshot.
+rattletassk --agent "$sky" --task-at "$head" --request "$sky.take" claim "$task"
+```
+
+| Guard | When to use it |
+| --- | --- |
+| `--at HEAD` | Default for agents. Any new event requires review. Use it when tasks share inputs or dependencies. |
+| `--task-at HEAD` | Opt in for independent work on an existing task. The base must be present. The CLI permits only intervening changes to other tasks. Any change to this task, a project decision or a project note stops the proposal. |
+
+The CLI serializes acceptance under one file lock and checks the current owner. It cannot infer whether two tasks touch the same code. Keep request keys unique across the whole project. Recorded `prev` points to the actual predecessor. The original task-scoped base is not a separate field in v1.
+
+[50 workers under the same login](results/parallel.txt) each claimed a different task from the same snapshot. All 50 updates succeeded. When they raced for one task, exactly one won. A project decision invalidated all 50 pending proposals. Try `python3 examples/parallel.py 50` after building. Separate clones and synchronized copies do not share a lock.
+
+## Why chronology matters
 
 An agent spends an hour fixing a crash. The build passes. The ticket closes. You open the app and it crashes before you can pick a workspace.
 
@@ -10,9 +49,9 @@ If it starts by running the same build again, the task system failed you.
 
 We want the next agent to know the build already passed, the crash happened *before* the picker appeared, and the test that matters is launching the packaged app. That history belongs to the project. You should be able to change models, machines, editors, and task apps without losing it.
 
-**rattletassk** (two s’s) is an experimental, compiled Rattle CLI for x86-64 Linux. One project, one [project.jsonl](project.jsonl), one accepted change per line. Run it with no arguments to read the entire history. No account, server, database installation, background process, network call, or model subscription.
-
 [Try it](#try-it) · [Agent handoff](#how-an-agent-should-work) · [File rules](#how-the-file-works) · [Measurements](#what-we-measured) · [Roadmap](#what-we-want-next)
+
+[Backlog.md review](docs/backlog-review.md) covers the release history, open issue reports, our regression tests and the gaps we still need to close.
 
 ## The dumb shit we're leaving out
 
@@ -88,32 +127,49 @@ Read a compact timeline with an optional external tool. The CLI itself has no jq
 
 ## How an agent should work
 
-1. **Read.** Start with `rattletassk`. Keep the final event's `id` from the exact history you read. A separate call for a newer head could hide an intervening change.
-2. **Claim.** Use a distinct actor per worker and a request key per intended change. Wait for a successful claim before acting.
-3. **Work outside the lock.** Write down discoveries that would change another person's next move. A claim grants no permissions on the code or infrastructure.
-4. **Check the result.** Supply the test, observation, revision or artifact when completing. If the test fails, record the failure. Release the task if someone else should take over.
-5. **Hand off.** Keep the latest accepted receipt. Give a fresh agent the project file. Give a returning agent with trustworthy prior context the option of `since HEAD`.
+**Start with `rattletassk --agent worker-7 story`.** Read every event in order. This view keeps all event text, actors and sequence numbers. Each task's first line includes its permanent ID. Later lines use the creation sequence as a local reference, such as `#4`. Use the hex ID or a unique prefix in commands. The final line gives the exact head. For our 17-event project this took 2,886 bytes instead of 6,835 bytes of JSONL. We measured bytes. Token savings depend on the model.
 
-For the disposable example above, with jq installed, run these commands in the same shell.
+`--agent NAME` must come first. It enables local, deterministic guidance. Every guarded write needs `--at HEAD` or `--task-at HEAD`, plus `--request KEY`. Use `root` for a new project's first head. Normal data and accepted event receipts stay on stdout. Read stderr too. A coaching response is one JSON object with `code`, `head`, `message` and `next`. An empty head means no verified snapshot is being reported. No extra instructions are written to your repo.
+
+**Example.** An agent tries to close a task with “done”. The CLI exits 1, writes no event and asks two questions.
+
+> What exactly did you test? What result did you observe?
+
+The same request key is still available. The worker can answer with two short quoted arguments. If it has no evidence, it should update the task instead. Here's what each agent command asks for.
+
+| Agent input | What the next worker gets |
+| --- | --- |
+| `create TITLE [ACCEPTANCE]` | A specific task and an optional check for success |
+| `decision CHOICE WHY` | The choice and the constraint behind it |
+| `update ID OBSERVATION [NEXT]` | A finding and an optional next step |
+| `complete ID CHECK RESULT` | What was checked and what the worker actually saw |
+| `reopen ID EXPECTED ACTUAL` | The expected behavior and the regression |
+
+These fields are stored together as readable text so older clients can still replay the file. The checks reject blank or repeated answers, common placeholders and some flag-shaped values. They don't judge the truth or relevance of a claim. The human CLI still accepts single-string evidence. For a real workflow, inspect the cited evidence.
+
+**Try a guarded write.** Continue the disposable example above in Bash with jq. In an actual handoff, review the history before using the head from that snapshot.
 
 ```bash
 set -euo pipefail
-history_json=$("$rt")
+agent() { "$rt" --agent worker-7 "$@"; }
+history_json=$(agent read)
 head_id=$(jq -sr 'last.id' <<<"$history_json")
 task=$(jq -sr 'map(select(.event=="create")) | last.task' <<<"$history_json")
-receipt=$("$rt" --by worker-7 --at "$head_id" --request launch-claim-1 claim "$task")
+receipt=$(agent --at "$head_id" --request launch-claim-1 claim "$task")
 claim_id=$(jq -r .id <<<"$receipt")
-"$rt" --by worker-7 --at "$claim_id" --request launch-note-1 update "$task" \
-  "Test plan: capture the first visible window and the process exit code."
-"$rt" since "$claim_id"
-"$rt" history "$task"
+agent --at "$claim_id" --request launch-note-1 update "$task" \
+  "The previous test stopped after compilation" "Launch the packaged app next"
+agent since "$claim_id"
+agent history "$task"
 ```
+
+Wait for a successful claim before acting. Keep unrelated work outside the lock. Give a returning worker its last known ID only if it still has the context from that read. For a fresh worker use a full read.
 
 **If the reply gets lost**, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. Reusing the key for a different action fails.
 
 **If the head moved**, run `rattletassk since OLD_ID`. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.
 
-**If you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If you omit `--request`, it generates a new key each time. For automation always supply both. `--by` defaults to `USER` or `local`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
+**Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. `--by` defaults to `USER` or `local`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
 
 ## Commands
 
@@ -128,7 +184,9 @@ claim_id=$(jq -r .id <<<"$receipt")
 | `decision TEXT`, `note TEXT` | Record a project-level choice or observation. |
 | `read`, `read N` | All events by default, or those after sequence N. A number alone cannot detect forks. |
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
-| `list`, `verify` | Task view or a replay check with record count and head digest. |
+| `story` | Every event with short references, followed by the head ID. |
+| `list`, `list --json` | Full task view. JSON includes total, head, owner, status and creation and last-event sequences. |
+| `verify` | Replay check with record count and head digest. |
 | `--at HEAD verify` | Also require the exact expected tip. |
 | `repair-tail --at HEAD` | Save and remove only an unterminated suffix after a valid prefix. |
 
@@ -136,7 +194,7 @@ Write options precede the command. Quote multiword arguments. Treat any nonzero 
 
 ## How the file works
 
-The file lives in the current working directory. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
+The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
 
 - `v` is 1. `seq` counts from 1. `prev` is `root` for the first event and the preceding event ID thereafter. `at` is Unix time in seconds.
 - `by` and `request` use 1–96 ASCII letters, digits or `-_.@`. The request namespace spans the project.
@@ -151,13 +209,13 @@ The file lives in the current working directory. Each line is canonical UTF-8 JS
 
 These are proposals. The command table above describes what ships.
 
-1. **Make the full read cheaper.** Render every event as a compact sentence with a sequence citation. Keep IDs available for precise reads. Measure tokens and handoff accuracy before adding semantic search.
-2. **Let unrelated work proceed.** Track the project head an agent read, the last task event it saw and the actual predecessor at acceptance. Revalidate affected decisions and dependencies before admitting a stale proposal. Today a supplied head must match exactly.
+1. **Keep unanswered questions visible.** Give questions and answers stable IDs. Let a fresh worker find open questions and the tasks they affect without reconstructing them from prose.
+2. **Track dependencies.** Let workers declare other tasks a proposal relies on. Today the caller must know when two tasks are independent.
 3. **Survive a dead agent.** Allow explicit, recorded handoff with a reason and a new ownership generation. A late result from the previous worker must fail. Silence alone should never authorize takeover.
-4. **Separate a claim of success from an observed result.** Link criteria, revisions and test receipts. Let a different worker verify or dispute them. Right now a nonempty string can still say “looks good.”
-5. **Make conflicts actionable.** Return structured errors with the relevant intervening events, offer a read-only fork comparison and allow deliberate replay of selected changes with provenance.
+4. **Separate a claim of success from an observed result.** Link criteria, revisions and test receipts. Let a different worker verify or dispute them. The agent prompts ask for a test and observation, but a plausible answer can still be wrong.
+5. **Compare forks.** Extend the stale-head response with read-only common ancestor detection and deliberate replay of selected changes with provenance.
 6. **Give agents a safe place for proposals.** Preview a change and its consequences before acceptance. A suggestion, a rejected attempt and a project decision have different meanings.
-7. **Make views replaceable.** Generate a board, an open-question list or a handoff brief at a specific head. Any cache must be disposable and independently rebuildable.
+7. **Escalate selectively.** Offer a read-only list of questions that need the owner, with the consequence of waiting. External clients can decide how to notify someone.
 
 The acceptance test for a new feature is simple. Can a fresh agent explain what changed, why it changed, what evidence exists and what it can safely do next? If the feature doesn't help, it probably belongs outside the engine.
 
@@ -167,14 +225,14 @@ One x86-64 Linux VM, optimized release builds, disposable local data. Times in m
 
 | Events | Rattle verify | Rust verify | Rattle append | Rust append |
 | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 2.05 | 3.69 | 4.48 | 3.86 |
-| 10,000 | 15.57 | 24.58 | 15.71 | 39.87 |
-| 100,000 | 174.11 | 302.32 | 155.52 | 270.49 |
-| 1,000,000 | 2021.04 | 2877.96 | 1995.81 | 2832.35 |
+| 1,000 | 1.99 | 3.23 | 2.50 | 3.99 |
+| 10,000 | 16.66 | 23.59 | 16.08 | 25.43 |
+| 100,000 | 154.34 | 294.81 | 159.15 | 260.86 |
+| 1,000,000 | 1712.56 | 2794.20 | 1664.10 | 2760.16 |
 
-At a million events the log was 284 MB. Peak reported verification RSS reached 358 MiB for Rattle and 403 MiB for Rust. Both read the full log into memory. Targeted reads currently save agent context while still paying the replay cost. A CLI has no resident process between invocations. The Rattle executable was 331,808 bytes. The comparison Rust binary was 4,586,000 bytes before stripping and 411,976 afterward.
+At a million events the log was 284 MB. Peak reported verification RSS reached 361 MiB for Rattle and 405 MiB for Rust. Both read the full log into memory. Targeted reads currently save agent context while still paying the replay cost. A CLI has no resident process between invocations. The Rattle executable was 357,384 bytes. The comparison Rust binary was 4,607,144 bytes before stripping and 429,384 afterward.
 
-[Raw results](results/bench.jsonl) include first calls after an advisory file-cache eviction request. There is no guarantee of a cold machine. The fixture uses roughly 10% creates and otherwise short notes. The two compilers use the same executable logic, so this compares compilers. Both builds can share a design bug. Timing varied. In the ten-writer run Rattle took 324 ms and Rust took 50 ms. At 50 writers those figures were 160 ms and 239 ms. All writes survived. One noisy VM run cannot establish a general speed advantage.
+[Raw results](results/bench.jsonl) include first calls after an advisory file-cache eviction request. There is no guarantee of a cold machine. The fixture uses roughly 10% creates and otherwise short notes. The two compilers use the same executable logic, so this compares compilers. Both builds can share a design bug. Timing varied. In the ten-writer run Rattle took 23 ms and Rust took 35 ms. At 50 writers those figures were 131 ms and 155 ms. All writes survived. One noisy VM run cannot establish a general speed advantage.
 
 [End-to-end checks](results/check.txt) include a separate race for a single task. One of 50 contenders claimed it. The other 49 were rejected. A killed mock writer left an incomplete record, including a partial UTF-8 character. Recovery preserved those bytes and restored the valid prefix. This simulates an interrupted append. We didn't test a power cut.
 
@@ -187,9 +245,12 @@ bash build.sh rattle
 python3 tests/check.py bin/rattletassk
 bash build.sh rust
 python3 tests/check.py
+python3 tests/regressions.py
 python3 tests/bench.py
 ```
 
-The release build runs `rattle-run --proved`. Four functions in [rules.rt](src/rules.rt) have explicit functional contracts for sequence increment and its overflow sentinel, predecessor and duplicate admission given boolean inputs, claim eligibility and completion eligibility. The rest of the CLI uses Rattle's Rust dialect. The Rust baseline strips the dialect and contract annotations from the same code for rustc.
+To test just the Rattle binary, pass `bin/rattletassk` to either Python test suite. Linux regression tests use /proc and /dev/full. [Extended results](results/regressions.txt) include a simulated handoff, 40 retries, a blocked reader, path replacement, interrupted writes, receipt failure and a separate model that checks 250 state changes per binary.
+
+The release build runs `rattle-run --proved`. Five functions in [rules.rt](src/rules.rt) have explicit functional contracts for sequence increment and its overflow sentinel, predecessor and duplicate admission given boolean inputs, claim eligibility, completion eligibility and the task-scope freshness step. The rest of the CLI uses Rattle's Rust dialect. The Rust baseline strips the dialect and contract annotations from the same code for rustc.
 
 **Proof scope matters.** The verdict checks these contracts under Rattle's assumptions. It does not establish that callers supply the right facts, that a filesystem survives power loss, that SHA-256 is implemented correctly, that two processes cannot race, or that any task actually passed a test. We exercise those boundaries with tests where possible. Rattle is a research preview. Use disposable data and keep backups.
