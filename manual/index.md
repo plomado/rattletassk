@@ -39,7 +39,7 @@ To reopen it from the checkout, run `rt="$PWD/bin/rattletassk"` before changing 
 
 If you see `OK 2`, the first two records can be intact while the task is missing. Check the folder and read the story. Keep both files if a copy differs. Compare against the source and restore a verified complete copy in a separate folder. If you are just practicing, repeat the example in a fresh directory. Never append a replacement task before checking whether you opened the wrong copy.
 
-Procedure owner — CLI maintainer. Last verified with 0.4.0.
+Procedure owner — CLI maintainer. Last verified with 0.4.1.
 
 ## Can another worker take over?
 

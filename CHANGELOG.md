@@ -2,9 +2,15 @@
 
 ### Before switching builds
 
-On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
+On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. In 0.4.0 and later, `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
 ## Unreleased
+
+## 0.4.1 · 2026-12-22
+
+No file conversion is needed from 0.4.0. Stop writers, save your head outside the project and verify a copy before switching. To roll back, check that copy with the previous executable. Both versions read v1 and v2. A 0.2.0 reader needs a checked v1 export of compact data.
+
+- If session input was malformed on 0.4.0, inspect the saved request key before retrying. A previous write may already have succeeded.
 
 - A line separator inside a note could make the next words look like a separate decision. The story now escapes those separators and invisible direction controls. The file and JSON commands keep the original text.
 

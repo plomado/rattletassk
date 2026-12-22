@@ -138,7 +138,7 @@ before each write command, replacing sam with your worker name.
 
 From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
 of bare rattletassk in examples, even if another version is installed.
-Read session.md for agents. Older releases need v1 logs. Only use --compact
+Read session.md for agents. Version 0.2.0 needs v1 logs. Only use --compact
 when every reader supports v2. Preserve the source and compare both heads
 when exporting. Stop all writers first. Save the source verify result.
 Set script to the absolute path of examples/checked-export.sh in this

@@ -232,7 +232,7 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 | `decision TEXT`, `note TEXT` | Record a project-level choice or observation. |
 | `read`, `read N` | All events by default, or those after sequence N. A number alone cannot detect forks. |
 | `since HEAD`, `history ID` | Events after an exact digest or all events for one task. |
-| `story` | Every event with short references, followed by the head ID. Source after 0.4.0 displays Unicode line separators and direction controls as JSON escapes. Use the LF-delimited `read` output for exact event data. |
+| `story` | Every event with short references, followed by the head ID. Version 0.4.1 displays Unicode line separators and direction controls as JSON escapes. Use the LF-delimited `read` output for exact event data. |
 | `list`, `list --json` | Current state with the original title. Read `story` before acting on a title. JSON includes total, head, owner, status and creation and last-event sequences. |
 | `list --context`, `list --json --context` | Include the project name and absolute directory. Human output shows project notes, decisions, updates, completions and reopens before the original titles. JSON keeps the existing task format. Use `story` for corrections. The JSON fields are `project` and `directory`. Omit this option when sharing output that should keep local paths private. |
 | `verify` | Replay check with record count and head digest. |
@@ -251,7 +251,7 @@ One event holds up to 65,536 bytes (64 KiB) of decoded UTF-8 text, including any
 
 ### When a command fails
 
-The source after 0.4.0 names the refused action and the task’s creation number. Find that number in `story` and check the latest project decisions. Use the full ID without brackets for commands. The published 0.4.0 build can still say `invalid transition or different owner` on a refused claim, release, update or reopen. Check `list --context` to see the current state and owner. A completed task needs a reason to reopen. An open or claimed task can take an update.
+Version 0.4.1 names the refused action and the task’s creation number. Find that number in `story` and check the latest project decisions. Use the full ID without brackets for commands. The published 0.4.0 build can still say `invalid transition or different owner` on a refused claim, release, update or reopen. Check `list --context` to see the current state and owner. A completed task needs a reason to reopen. An open or claimed task can take an update.
 
 Use the same executable you started with. If you saved its absolute path in `rt`, use `"$rt" story`. After reading it, put the arguments following **Claim arguments** after `"$rt"` only if you should take the task. Earlier builds may report `invalid transition or different owner` for all three completion failures.
 
