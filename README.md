@@ -2,7 +2,7 @@
 
 Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
 
-[Build on x86-64 Linux](#build-and-test), then run `bash examples/first-project.sh` from the checkout. This [practice project](examples/first-project.sh) takes a festival name, a decision and a task. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched.
+The [x86-64 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. This [practice project](examples/first-project.sh) supplies its own festival name, decision and task. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
@@ -343,21 +343,26 @@ At a million events the log was 284 MB. Peak reported verification RSS reached 3
 
 Use x86-64 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
 
-Before building, open the checkout root and run these read-only checks in Bash. Expect `Linux x86_64` and a path per tool. A standard user needs a writable checkout, temporary folder and home for the wrapper cache.
+Extract the linked rattleup distribution and add its `bin` directory to PATH. Keep the bundled toolchain and libraries together. This distribution supplies both the compiler and the wrapper. Before building, open the checkout root and run these read-only checks in Bash. Expect `Linux x86_64` and a path per tool. A standard user needs a writable checkout, temporary folder and home for the wrapper cache.
 
 ```bash
 uname -sm
-for tool in bash cp mv mkdir mktemp rm cat dirname env chmod readlink find sort sha256sum cut rattle-run python3; do
+for tool in bash cp mv mkdir mktemp rm cat dirname env chmod readlink find sort sha256sum cut rattle-run; do
   command -v "$tool" || echo "Missing $tool"
 done
 test -r VERSION && test -d src && test -d proofs && test -w . && test -w "${TMPDIR:-/tmp}" && test -w "${XDG_CACHE_HOME:-$HOME}" || echo "Check checkout and folder permissions"
-python3 --version
 ```
 
-Stop on a missing requirement or an unexpected system. Check that any existing bin directory is writable. Add the extracted wrapper distribution’s `bin` directory to your PATH and keep the bundled libraries and toolchain together. If you lack the base utilities or permission to run the toolchain, ask the machine administrator for a Linux build environment. For the comparison and benchmark, also check `command -v rustc sed cc`.
+Stop on a missing requirement or an unexpected system. Check that any existing bin directory is writable. If you lack the base utilities or permission to run the toolchain, ask the machine administrator for a Linux build environment. The build and first project work without Python. Before running the Python tests, check `command -v python3` and `python3 --version` for 3.10 or newer. For the comparison and benchmark, also check `command -v rustc sed cc`.
 
 ```bash
 bash build.sh rattle
+bash examples/first-project.sh
+```
+
+For the optional tests and compiler comparison, run these from the same checkout after checking the additional tools above.
+
+```bash
 python3 tests/check.py bin/rattletassk
 bash build.sh rust
 python3 tests/check.py

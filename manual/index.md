@@ -1,20 +1,18 @@
 # Where did I leave off?
 
-You copied 240 photos to a new disk last week. Can you erase the old one?
+Two people are checking a backup. Can the next person erase the old disk? Open the folder containing `project.jsonl` and run `rattletassk story` to read the checks and decisions in order. If you built from source, use the absolute path to `bin/rattletassk` in place of the bare command.
 
-The file count matched. Two of the three photos you tried to restore opened. The third failed. You decided to keep the old disk until you had a second copy. The next job is to retry photo 183.
+All 240 files copied, but photo 183 failed to open. The last decision was to keep the old disk until a second copy restores. Retry that photo. The log records what someone reported. It cannot check the backup.
 
-If a note on the disk covers it, use a note. When several people or agents take turns, you may need to know who ran the check, which decision came later and whether someone already took the next job.
+If a note works for you, use one. The history helps when people or agents take turns and need to know who owns the next check.
 
-Rattletassk keeps that history in one plain-text file, `project.jsonl`. Run `rattletassk story` to read it in order. The software records what people and agents report. It cannot check a backup for you.
-
-**The 0.4.0 release is on hold.** Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version.
+**The 0.4.0 release is on hold.** Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version. If you cannot trace a binary to the reviewed commit, build from that checkout before using command-specific help.
 
 [Fix a refused command](commands.md#when-a-command-fails) · [Find the text limit](commands.md#text-limit) · [Recover a missing receipt](commands.md#missing-receipt-or-interrupted-copy)
 
 ## Try a first project
 
-[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It creates a disposable project, stops on the first error and prints the folder on its last line. If setup fails, fix the temporary directory and rerun the script from the checkout.
+[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on x86-64 Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It supplies all three entries and prints the temporary folder on its last line. If the executable is missing, check the build and working directory. If mktemp fails, check temporary space and permissions. Restart from the checkout after fixing the reported problem.
 
 The same script is shown here in full. Keep the setup checks if you copy it.
 
@@ -37,7 +35,7 @@ pwd
 
 Expect `OK 3` followed by a 64-character head ID. The three events are the project name, the box office decision and one open task. The file is `project.jsonl` in the temporary folder. Save the path printed on the last line. Keep the head ID for comparison.
 
-To reopen it, first set `rt` to the absolute path of the same executable, for example `rt=/home/pat/rattletassk/bin/rattletassk`. Return to the printed folder and run `"$rt" story` and `"$rt" verify` again. Look for **Keep the Saturday screening available when Friday sells out** and the same head.
+To reopen it from the checkout, run `rt="$PWD/bin/rattletassk"` before changing directories. Return to the printed folder and run `"$rt" story` and `"$rt" verify` again. Look for **Keep the Saturday screening available when Friday sells out** and the same head.
 
 If you see `OK 2`, the first two records can be intact while the task is missing. Check the folder and read the story. Keep both files if a copy differs. Compare against the source and restore a verified complete copy in a separate folder. If you are just practicing, repeat the example in a fresh directory. Never append a replacement task before checking whether you opened the wrong copy.
 

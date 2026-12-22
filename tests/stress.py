@@ -1,7 +1,7 @@
 """Adversarial Linux field checks. Only disposable logs are mutated."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import fcntl, hashlib, json, os, resource, signal, subprocess as sp, sys, tempfile, time
+import base64, fcntl, json, os, signal, subprocess as sp, sys, tempfile, time
 from statistics import median
 sys.path.insert(0,str(Path(__file__).parent))
 from bench import generate
@@ -69,7 +69,7 @@ def concurrent(compact):
         init=['--agent','sky','--at','root','--request','boot','init','Photos']+(['--compact'] if compact else [])
         results=wave([init]*64)
         assert all(r.returncode==0 for r in results) and len({r.stdout for r in results})==1
-        start=json.loads(results[0].stdout)['id']
+        assert json.loads(results[0].stdout)['seq']==1
         tasks=[put('create','Restore photo '+str(n)) for n in range(96)]
         base=tasks[-1]['id']
         claims=[['--agent','w'+str(i),'--task-at',base,'--request','take.'+str(i),'claim',t['task']] for i,t in enumerate(tasks)]
@@ -115,8 +115,24 @@ def concurrent(compact):
         assert run('verify').stdout.startswith(b'OK 197 ')
         print('v',1+compact,'64 init retries, 192 claims, 96 delayed retries, 96 blocked updates, 96 strict writes, both kills passed')
 
-def scale(n):
+def scale(n,compact=False):
     head=generate(log,n)
+    if compact:
+        # Encode this known canonical fixture independently of the product.
+        fixture=log.with_suffix('.v1')
+        log.rename(fixture)
+        with fixture.open('rb') as src, log.open('wb') as dest:
+            for row in src:
+                e=json.loads(row)
+                e['v']=2
+                for key in ('id','prev','task'):
+                    if e[key] and e[key]!='root':
+                        e[key]=base64.urlsafe_b64encode(bytes.fromhex(e[key])).rstrip(b'=').decode()
+                dest.write((json.dumps(e,separators=(',',':'))+'\n').encode())
+            dest.flush()
+            os.fsync(dest.fileno())
+        assert run('read').stdout==fixture.read_bytes()
+    print('format',1+compact,flush=True)
     length=log.stat().st_size
     def once(op):
         args={'verify':['verify'],'list':['list','--json'],'append':['--at',head,'note','Late check'],'story':['story'],'session':['session']}[op]
@@ -143,14 +159,21 @@ def scale(n):
         once(op)
         samples=sorted(once(op) for _ in range(5))
         print(n,length,op,'median %.1f max %.1f ms'%(median(samples),samples[-1]),flush=True)
+    # Independently measure a fresh verifier, excluding the Python driver's RSS.
+    meter = """import resource, subprocess, sys
+subprocess.run([sys.argv[1],'verify'],stdout=subprocess.DEVNULL,check=True,timeout=45)
+print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
+"""
+    peak=int(sp.check_output([sys.executable,'-c',meter,cli],cwd=d,timeout=50))
+    print(n,'verify peak KiB',peak,flush=True)
     run('--at',head,'decision','Pause destructive operations')
     before=log.read_bytes()
     run('--at',head,'claim',f'{2:032x}',ok=False)
     assert log.read_bytes()==before
 
 for job in (sys.argv[3:] or ['torn','concurrent','scale']):
-    for value in ((100000,250000) if job=='scale' else (False,True)):
+    for value in ((100000,250000) if job in ('scale','compact') else (False,True)):
         with tempfile.TemporaryDirectory() as tmp:
             d=Path(tmp)
             log=d/'project.jsonl'
-            {'torn':torn,'concurrent':concurrent,'scale':scale}[job](value)
+            {'torn':torn,'concurrent':concurrent,'scale':scale,'compact':lambda n:scale(n,True)}[job](value)
