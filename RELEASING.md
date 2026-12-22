@@ -71,6 +71,15 @@ git status --porcelain   # expect no changes
 
 Place the manifest at the staging root as `SOURCE.sha256`. Supply the reviewed commit ID as the first argument. The archive is copied to the new output directory only after extraction and testing succeed. Preserve `checks.log`, archive and checksum together. If any step fails, record the failure, fix it, commit and push, then repeat from the new revision. Use the exact tested source commit for the tag. Later progress receipts can advance main.
 
+### Clean setup checks
+
+For a release, check `tests/clean.sh` with the extracted toolchain on a merged-usr Linux host. The separate evidence demo needs Python 3.10 or later. For a fresh source install use the pinned compressed compiler distribution from the [build instructions](README.md#build-and-test), an extracted Ubuntu Base 24.04.3 amd64 root and Bubblewrap with unprivileged user namespaces. The host needs Git, tar, Bash and coreutils. The disposable root starts without a compiler, Python or network access. Neither command installs system packages.
+
+```bash
+bash tests/clean.sh "$extracted_toolchain"
+bash tests/install-toolchain.sh "$base" "$compiler_archive"
+```
+
 ## Candidate checklist
 
 1. Choose a version. Use a patch for compatible fixes and a minor for new capabilities. During 0.x, flag breaking changes in a new minor with explicit migration and rollback instructions. A file schema revision is a separate decision.
