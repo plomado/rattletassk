@@ -90,6 +90,9 @@ unset PYTHONOPTIMIZE
 for cli in bin/rattletassk bin/rattletassk-rust; do
   python3 tests/history462.py "$cli" "$old" project.jsonl
   python3 tests/history462.py "$cli" "$old" project.jsonl 502
+  python3 tests/history462.py "$cli" "$old" project.jsonl 544
+  python3 tests/history462.py "$cli" "$old" project.jsonl 561
+  python3 tests/history462.py "$cli" "$old" project.jsonl 588
   python3 tests/waiting.py "$cli"
   for probe in badrows frames story_lines refusals login_bytes argument_bytes; do
     python3 "tests/probes/$probe.py" "$cli"
@@ -97,7 +100,7 @@ for cli in bin/rattletassk bin/rattletassk-rust; do
 done
 ```
 
-Expect 70 task histories for each encoding of the first 462 events and 76 for the first 502. The [transition matrix](results/0.4.1/replay-502.md) also uses a historical compact writer. The stored digest pins the original prefix. Later entries are allowed. A clean rollback to a shorter log can pass plain `verify`. Use `--at` with the head you saved separately to detect that loss. After a killed writer, five other processes must see either the complete claim or an unfinished tail. Only the latter needs repair. A retry with the original arguments and key must leave exactly one claim.
+Expect 70 task histories for each encoding of the first 462 events and 76 for the first 502. Expect 85 for the pre-release 544, 93 for the tagged 561 and 96 for the audited 588. See the [0.4.2 replay notes](results/0.4.2/audit.md). The [transition matrix](results/0.4.1/replay-502.md) also uses a historical compact writer. The stored digest pins the original prefix. Later entries are allowed. A clean rollback to a shorter log can pass plain `verify`. Use `--at` with the head you saved separately to detect that loss. After a killed writer, five other processes must see either the complete claim or an unfinished tail. Only the latter needs repair. A retry with the original arguments and key must leave exactly one claim.
 
 ## Candidate checklist
 

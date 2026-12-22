@@ -1,5 +1,7 @@
 # Rattletassk 0.4.2
 
+[Post-release audit and workarounds](audit.md)
+
 [Published release](https://github.com/plomado/rattletassk/releases/tag/v0.4.2) · [Publication run](https://github.com/plomado/rattletassk/actions/runs/51062178787) · [Download receipt](../../project.jsonl#L566)
 
 The tag points to the checked source. Fresh downloads of the archive and checksum matched the original files byte for byte. Both clean installs and historical upgrades passed again on those downloaded bytes. Commit cb92669 removed the one-time publisher.

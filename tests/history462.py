@@ -1,13 +1,16 @@
-"""Replay a pinned prefix (462 or 502 events) with an independent model. Mutate only temp files."""
+"""Replay a pinned prefix (see pins below) with an independent model. Mutate only temp files."""
 import base64, collections, hashlib, json, random, subprocess as sp, sys, tempfile
 from pathlib import Path
 
 pins={
     462: "5629231ef2b2fa934a532a846a26acfc7d312f74e30e55f9e54170a6f575af4d",
     502: "e2f3176b5eef9bedeca7c36252e7075aba832e8515051ca28202af7ac5c2951f",
+    544: "8fd967c836c3458644d513e57b570d88bfd706ad43da333738aecaa934d19155",
+    561: "6e4a364da929014f69e3faaefd57564896e2638e3c3c52e138e2a364301da27e",
+    588: "f74be03bccbc3b2b58018bd36160ce0c6ab4685f03c1394672dc6dd3c6865eb8",
 }
-if len(sys.argv) not in (4,5) or (len(sys.argv)==5 and sys.argv[4] not in ('462','502')):
-    raise SystemExit("usage: history462.py CLI OLD LOG [462|502]")
+if len(sys.argv) not in (4,5) or (len(sys.argv)==5 and sys.argv[4] not in set(map(str,pins))):
+    raise SystemExit("usage: history462.py CLI OLD LOG [462|502|544|561|588]")
 count=int(sys.argv[4]) if len(sys.argv)==5 else 462
 cli, old, log = [Path(x).resolve() for x in sys.argv[1:4]]
 with log.open('rb') as source:
@@ -130,6 +133,11 @@ with tempfile.TemporaryDirectory() as tmp:
             damaged=b''.join(changed)
             path.write_bytes(damaged)
             cmd=[('story',),('verify',),('read',),('list','--json'),('note','Never append.'),('session',)][i%6]
+            # Removing the final record leaves a valid history. The external
+            # head detects rollback even when the remaining file is canonical.
+            if case==3 and i==count-1:
+                assert call('verify').split()==[b'OK',str(i).encode(),rows[i-1]['id'].encode()]
+                cmd=('--at',head,'note','Never append to the older copy.')
             call(*cmd,ok=False,data=b'["story"]\n' if cmd==('session',) else None)
             assert path.read_bytes()==damaged
         for i in (0,1,8,14,45,47,99,287,423,441,count-1):
