@@ -107,6 +107,7 @@ def plan():
     assert queue('milestones')['goal']=='Make the family archive safe to retire.'
     write('pat','claim',m,fail=True)
     write('pat','claim',second,fail=True)
+    run('--by','pat','unneed',m,second,fail=True)
     write('pat','unneed',m,second)
     write('pat','unneed',m,second,fail=True)
     write('pat','needs',m,second)
@@ -160,9 +161,98 @@ def plan():
     assert run('story').count('Verified backup')==1
     assert 'Make the family archive' in run('story')
 
+def route():
+    x=write('pat','create','Review the invite')['task']
+    y=write('pat','create','Save the only copy')['task']
+    write('pat','priority',y,'high')
+    write('pat','priority',x,'urgent!',fail=True)
+    assert queue('next','--agent','jo')['tasks'][0]['task']==y
+    write('pat','block',y,'Need the second disk from Pat.')
+    assert 'already' in write('pat','block',y,'Wrong disk',fail=True)
+    write('jo','claim',y,fail=True)
+    assert queue('next')['tasks'][0]['task']==x
+    assert 'second disk' in run('blocked')
+    old_hold=head()
+    write('jo','unblock',y,'Disk arrived.')
+    write('jo','block',y,'New drive failed.')
+    run('--by','pat','unblock',y,'Disk arrived.',fail=True)
+    run('--by','pat','--at',old_hold,'unblock',y,'Disk arrived.',fail=True)
+    assert 'New drive failed' in run('blocked')
+    write('jo','claim',x)
+    assert not queue('next','--by','sam')['tasks']
+    assert queue('next','--by','jo')['tasks'][0]['action']=='resume'
+    write('sam','handoff',x,'Check the address',fail=True)
+    write('jo','handoff',x,'Check the address')
+    assert 'Check the address' in run('next')
+    write('sam','claim',x)
+    write('pat','unblock',y,'Second disk arrived.')
+    write('pat','needs',x,y)
+    write('sam','complete',x,'Address confirmed',fail=True)
+    write('pat','claim',y)
+    write('pat','complete',y,'Opened second copy.')
+    h=head()
+    write('pat','reopen',y,'New disk failed')
+    run('--agent','sam','--task-at',h,'--request','bad','complete',x,'Read the invite','Address confirmed',fail=True)
+    write('sam','complete',x,'Address confirmed',fail=True)
+    write('pat','unneed',x,y)
+    write('sam','complete',x,'Address confirmed')
+
+
+    write('pat','claim',y)
+    write('pat','complete',y,'Replaced the second disk.')
+    z=write('pat','create','Check new envelope')['task']
+    write('pat','require',z,'jo')
+    assert not queue('next','--by','jo')['tasks']
+    write('sam','claim',z)
+    write('sam','submit',z,'Check suite 425.')
+    assert not queue('next','--by','sam')['tasks']
+    assert queue('next','--by','jo')['tasks'][0]['action']=='review'
+    write('jo','block',z,'New address',fail=True)
+    write('jo','return',z,'Suite is 426.')
+    assert 'Suite is 426' in run('--by','sam','next')
+    h=head()
+    proposals=[['--by',a,'--at',h,'--request',a,op,z,*tail]
+        for a,op,tail in [('lead','block',['Hold mail']),('sam','handoff',['Verify room 426'])]]
+    procs=[sp.Popen([cli,*args],cwd=folder,stdout=sp.PIPE,stderr=sp.PIPE) for args in proposals]
+    responses=[p.communicate(timeout=10) for p in procs]
+    codes=[p.returncode for p in procs]
+    assert sorted(codes)==[0,1] and not responses[codes.index(1)][0]
+    winner=codes.index(0)
+    assert b"stale" in responses[1-winner][1]
+    write('pat','note','A different shift is starting.')
+    saved=log.read_bytes()
+    assert run(*proposals[winner])==responses[winner][0].decode() and log.read_bytes()==saved
+    write(proposals[1-winner][1],*proposals[1-winner][6:])
+    assert 'Hold mail' in run('blocked') and 'Verify room 426' in run('blocked')
+    write('pat','unblock',z,'Room confirmed')
+    assert 'no explicit' in write('pat','unblock',z,'Duplicate',fail=True)
+    assert 'Verify room 426' in run('--by','sam','next')
+    assert not queue('next','--by','jo')['tasks']
+
+    for first in ['manual','dependency']:
+        a=write('pat','create','Prepare shipment')['task']
+        b=write('pat','create','Find receipt')['task']
+        write('pat','require',a,'lee')
+        write('jo','claim',a)
+        write('pat','needs',a,b)
+        write('pat','block',a,'Wait for customs')
+        write('jo','block',a,'Another hold',fail=True)
+        def clear_manual():
+            write('pat','unblock',a,'Customs called')
+        def clear_dep():
+            write('pat','claim',b)
+            write('pat','complete',b,'Found receipt')
+        (clear_manual if first=='manual' else clear_dep)()
+        assert ('Find receipt' if first=='manual' else 'Wait for customs') in run('blocked')
+        assert a not in [t['task'] for t in queue('next','--by','jo')['tasks']]
+        write('jo','submit',a,'Receipt ready',fail=True)
+        (clear_dep if first=='manual' else clear_manual)()
+        write('jo','submit',a,'Ready for Lee')
+        write('lee','approve',a,'Cleared')
+
 if __name__ == '__main__':
     for fmt in ([],['--compact']):
-        for test in [review,plan]:
+        for test in [review,plan,route]:
             with tempfile.TemporaryDirectory() as folder:
                 log=Path(folder)/'project.jsonl'
                 run('--by','pat','init','Family archive',*fmt)

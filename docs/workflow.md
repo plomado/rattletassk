@@ -1,6 +1,6 @@
 # Working across shifts
 
-Use a source build with the new commands. Check that `review --help` shows `review [--json]`. Start with a separate copy, stop other writers and save the verified head. Both encodings remain readable. Once you write a new event type, every reader of that history needs the new build. Older builds refuse the unknown event. To go back, preserve both copies and reconcile later work before resuming on the old copy.
+Use a source build with the new commands. Check that `next --help` shows `next [--json]`. Start with a separate copy, stop other writers and save the verified head. Both encodings remain readable. Once you write a new event type, every reader of that history needs the new build. Older builds refuse the unknown event. To go back, preserve both copies and reconcile later work before resuming on the old copy.
 
 ## When a result needs a second person
 
@@ -54,6 +54,16 @@ gate=$("$rt" milestone 'Backup verified' 'Open all 183 files from the restored d
 
 Expect the milestone to finish blocked after the last command. A milestone is a task with explicit criteria. Clearing every prerequisite lets you claim it. It still requires its own check. Use `require` for an independent decision.
 
-`needs A B` means A waits for B. Supply the full prerequisite ID for B. `unneed A B` removes a mistaken link. Both append events. You cannot change the links on submitted or completed work. A reopened prerequisite reopens completed dependents all the way up the chain and withdraws pending submissions. Existing claims stay with their owners. Review the triggering event and check the work again. `invalidatedBy` gives its event number, or zero when there is no outstanding invalidation. Task history lists direct events. Use `story` for the cause on another task. Use the full project guard for dependent work.
+`needs A B` means A waits for B. Supply the full prerequisite ID for B. `--at HEAD unneed A B` removes a mistaken link. Both append events. You cannot change the links on submitted or completed work. A reopened prerequisite reopens completed dependents all the way up the chain and withdraws pending submissions. Existing claims stay with their owners. Review the triggering event and check the work again. `invalidatedBy` gives its event number, or zero when there is no outstanding invalidation. Task history lists direct events. Use `story` for the cause on another task. Use the full project guard for dependent work.
 
 A milestone describes what the project recorded. A link or a launch decision has no effect on a real disk or website.
+
+## Change shifts without losing the next step
+
+Run `--by jo next` or `--agent jo next --json`. Without a name, next uses the usual local worker. A pending review for you comes first. Within each group, high priority comes before normal and low. Your existing claims break ties, followed by creation order. Your own submissions, another worker’s claims, held tasks and tasks you must independently review are excluded from claims. Nothing here grants authorization. Read the project instructions before acting.
+
+- Use `priority ID high` to move work up. Restore `normal` or set `low` explicitly.
+- Use `block ID "Waiting for Lee to supply the second disk"` to pause work. Run `blocked` for holds, dependencies and submitted work. Use `--at HEAD unblock ID "Lee delivered the disk"` to clear the explicit hold. Each prerequisite still has to pass.
+- Use `--by jo handoff ID "Open photo 183 on the replacement disk"` to leave instructions and release Jo’s claim in one event. The next worker must claim it again. A handoff preserves any hold. Use `update` instead to keep the claim.
+
+Any collaborator can set priority or change a hold on unfinished work outside review. One hold can be active per task. Use separate prerequisites for independent checks. Only the current owner can hand off. A pending submission stays frozen. Use the head you reviewed and a stable request key. If a competing write wins, inspect it before proposing a new change.

@@ -21,8 +21,11 @@ const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LA
   rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] [--context] | story | history PREFIX]
   rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
   rattletassk session    (JSON arrays on stdin, one reply per line)
+  [--by NAME] next [--json] | blocked [--json]
+  priority ID high|normal|low | handoff ID NEXT
+  block ID REASON | --at HEAD unblock ID RESOLUTION
   goal OUTCOME | milestone TITLE CRITERIA | milestones [--json]
-  needs ID PREREQUISITE_ID | unneed ID PREREQUISITE_ID
+  needs ID PREREQUISITE_ID | --at HEAD unneed ID PREREQUISITE_ID
   require ID REVIEWER | submit ID EVIDENCE | review [--json]
   --at HEAD approve ID EVIDENCE | --at HEAD return ID REASON
   init NAME [--compact] | create TITLE | note TEXT | decision TEXT
@@ -189,11 +192,17 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         "note" => "note TEXT",
         "decision" if agent => "decision CHOICE WHY",
         "decision" => "decision TEXT",
+        "block" => "block ID REASON",
+        "unblock" => "--at HEAD unblock ID RESOLUTION",
+        "handoff" => "handoff ID NEXT",
+        "priority" => "priority ID high|normal|low",
+        "next" => "next [--json]",
+        "blocked" => "blocked [--json]",
         "goal" => "goal OUTCOME",
         "milestone" => "milestone TITLE CRITERIA",
         "milestones" => "milestones [--json]",
         "needs" => "needs ID PREREQUISITE_ID",
-        "unneed" => "unneed ID PREREQUISITE_ID",
+        "unneed" => "--at HEAD unneed ID PREREQUISITE_ID",
         "require" => "require ID REVIEWER",
         "submit" => "submit ID EVIDENCE",
         "review" => "review [--json]",
@@ -374,8 +383,8 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             }
         }
         "since" if args.len() == 2 && !args[1].is_empty() => cursor = args[1].clone(),
-        "milestones" | "review" | "list" | "verify" | "story" if args.len() == 1 => (),
-        "milestones" | "review" | "list" if args.len() == 2 && args[1] == "--json" => json_list = true,
+        "next" | "blocked" | "milestones" | "review" | "list" | "verify" | "story" if args.len() == 1 => (),
+        "next" | "blocked" | "milestones" | "review" | "list" if args.len() == 2 && args[1] == "--json" => json_list = true,
         "list" if args.len() == 2 && args[1] == "--context" => context = true,
         "list" if args.len() == 3 && ((args[1] == "--json" && args[2] == "--context")
             || (args[1] == "--context" && args[2] == "--json")) => {
@@ -393,7 +402,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         }
         "history" | "claim" | "release" if args.len() == 2 => target = args[1].clone(),
         "init" | "decision" | "note" | "create" if args.len() == 2 => text = args[1].clone(),
-        "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "complete" | "update" | "reopen" if args.len() == 3 => {
+        "priority" | "block" | "unblock" | "handoff" | "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "complete" | "update" | "reopen" if args.len() == 3 => {
             target = args[1].clone();
             text = args[2].clone();
         }
@@ -424,24 +433,27 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     }
     if matches!(
         op,
-        "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "claim" | "release" | "complete" | "reopen" | "update" | "history"
+        "priority" | "block" | "unblock" | "handoff" | "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "claim" | "release" | "complete" | "reopen" | "update" | "history"
     ) && target.len() < 3
     {
         fail("need a task prefix. Copy at least three characters of the task ID from rattletassk list.");
     }
     let writing = !matches!(
         op,
-        "milestones" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
+        "next" | "blocked" | "milestones" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
     );
     // Resolve implicit identity before opening the log or returning a retry.
     // Only an absent login may use the historical fallback.
-    if writing && op != "repair-tail" && !named {
+    if (writing || op == "next") && op != "repair-tail" && !named {
         actor = match env::var_os("USER") {
             None => "local".to_string(),
             Some(value) => value.into_string().unwrap_or_else(|_| {
                 fail("USER is not UTF-8. Nothing changed. Put --by NAME before the command with your worker ID.")
             }),
         };
+    }
+    if op == "next" && !event::token(&actor) {
+        fail("Use --by NAME before next with a valid worker ID.");
     }
     if task_scope
         && (!matches!(op, "claim" | "update" | "complete" | "release" | "reopen")
@@ -457,6 +469,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             "Task scope requires an existing task's full ID and an observed event ID.",
             "Use --at for project-wide changes. Use --task-at only for independent tasks.",
         ));
+    }
+    if matches!(op, "unblock" | "unneed") && expected.is_empty() {
+        fail("Inspect blocked and story first. Put --at HEAD before clearing a hold or prerequisite using the reviewed head.");
     }
     if matches!(op, "approve" | "return") && expected.is_empty() {
         fail("Run review and inspect story first. Put --at HEAD before the decision using the reviewed head.");
@@ -581,7 +596,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             .unwrap_or_else(|s| locked_fail(&file, &format!("line {}: {}", state.count + 1, s)));
         if context && e.op == "init" {
             project = e.text.clone();
-        } else if context && !json_list && matches!(e.op.as_str(), "goal" | "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "note" | "decision" | "update" | "reopen" | "complete") {
+        } else if context && !json_list && matches!(e.op.as_str(), "goal" | "priority" | "block" | "unblock" | "handoff" | "needs" | "unneed" | "require" | "submit" | "approve" | "return" | "note" | "decision" | "update" | "reopen" | "complete") {
             let reference = if e.task.is_empty() { String::new() } else { format!(" [{}]", e.task) };
             story.push_str(&format!("{} {} {}{} {:?}\n", e.seq, e.by, e.op, reference, e.text));
         }
@@ -749,6 +764,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     // output handle, including when the descriptor limit is four.
     let writer = if writing { Some(file) } else { drop(file); None };
     match op {
+        "next" | "blocked" => send(work::queue(&state,&actor,op,json_list).as_bytes()),
         "milestones" => send(work::milestones(&state,json_list).as_bytes()),
         "review" => send(work::reviews(&state,json_list).as_bytes()),
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
@@ -830,7 +846,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             } else if open {
                 queue_hint = "Run rattletassk story before claiming.";
             } else if blocked {
-                queue_hint = "Work is blocked. Check prerequisites in milestones and story before coordinating with owners.";
+                queue_hint = "Work is blocked. Run blocked and check prerequisites in story before coordinating with owners.";
             } else if busy {
                 queue_hint = "No open tasks. Other workers hold the unfinished work. Check story before coordinating with them.";
             }

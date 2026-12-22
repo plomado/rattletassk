@@ -187,6 +187,9 @@ pub fn accepted(op: &str, head: &str, task: &str) {
 
 pub fn guidance(op: &str, task: &str) -> String {
     match op {
+        "handoff" => "Stop acting on the released claim. The next owner can read your handoff.".to_string(),
+        "needs" | "unneed" | "block" | "unblock" | "priority" => "Run blocked and next to check remaining holds and eligible work.".to_string(),
+        "goal" | "milestone" => "Run milestones to verify the outcome and its checks.".to_string(),
         "require" => "Check ownership first. The owner must differ from the reviewer and submit evidence.".to_string(),
         "submit" => "Waiting for the named reviewer. Run review to inspect the evidence.".to_string(),
         "approve" => "Approved. Keep the receipt and reopen if the evidence changes.".to_string(),

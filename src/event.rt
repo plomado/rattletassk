@@ -14,7 +14,7 @@ pub struct Event {
     pub text: String,
 }
 
-fn token(s: &str) -> bool {
+pub fn token(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 96
         && s.bytes()
@@ -117,6 +117,10 @@ pub struct Task {
     pub done: bool,
     pub milestone: bool,
     pub needs: Vec<String>,
+    pub priority: String,
+    pub hold: String,
+    pub handoff: String,
+    pub progress: String,
     pub invalidated: u64,
     pub reviewer: String,
     pub submission: String,
@@ -159,7 +163,7 @@ impl State {
     }
 
     pub fn waiting(&self, t: &Task) -> bool {
-        t.needs.iter().any(|id| !self.tasks.get(id).unwrap().done)
+        !t.hold.is_empty() || t.needs.iter().any(|id| !self.tasks.get(id).unwrap().done)
     }
 
     // Iterative traversal also handles a chain deeper than the call stack.
@@ -251,6 +255,10 @@ impl State {
                         done: false,
                         milestone: op == "milestone",
                         needs: Vec::new(),
+                        priority: "normal".to_string(),
+                        hold: String::new(),
+                        handoff: String::new(),
+                        progress: String::new(),
                         invalidated: 0,
                         reviewer: String::new(),
                         submission: String::new(),
@@ -279,11 +287,12 @@ impl State {
                 t.last = e.seq;
             }
             "claim" | "release" | "complete" | "reopen" | "update"
+            | "block" | "unblock" | "priority" | "handoff"
             | "require" | "submit" | "approve" | "return" => {
                 if matches!(op,"claim" | "complete" | "submit" | "approve") {
                     let current = self.tasks.get(&e.task).ok_or("unknown task".to_string())?;
                     if self.waiting(current) {
-                        return Err("Blocked by unfinished work. Check prerequisites before continuing.".to_string());
+                        return Err("Blocked. Run blocked and check holds and prerequisites before continuing.".to_string());
                     }
                 }
                 let t = self
@@ -294,6 +303,21 @@ impl State {
                     return Err(format!("Awaiting {}. Review the submission before changing this task.",t.reviewer));
                 }
                 match op {
+                    "priority" if !t.done => {
+                        if !matches!(e.text.as_str(),"high" | "normal" | "low") {
+                            return Err("Choose high, normal or low.".to_string());
+                        }
+                        t.priority = e.text.clone();
+                    }
+                    "block" if !t.done && t.hold.is_empty() => t.hold = e.text.clone(),
+                    "unblock" if !t.hold.is_empty() => t.hold.clear(),
+                    "block" if !t.done => return Err("This task already has a hold. Run blocked to check the reason.".to_string()),
+                    "unblock" if !t.done => return Err("There is no explicit hold. Run blocked to check prerequisites.".to_string()),
+                    "handoff" if t.owner.is_empty() => return Err("Only the current owner can hand off a claimed task. Check list first.".to_string()),
+                    "handoff" if !t.done && e.by == t.owner => {
+                        t.handoff = format!("#{} {}  {}",e.seq,e.by,e.text);
+                        t.owner.clear();
+                    }
                     "require" => {
                         if t.done || !t.reviewer.is_empty() || !token(&e.text) || e.text == t.owner {
                             return Err("Set one named reviewer distinct from the owner on an unfinished task.".to_string());
@@ -339,7 +363,11 @@ impl State {
                     _ => return Err("invalid transition or different owner".to_string()),
                 }
                 t.last = e.seq;
+                if matches!(op, "return" | "reopen" | "update") {
+                    t.progress = format!("#{} {} {}  {}",e.seq,e.by,op,e.text);
+                }
                 if t.done {
+                    t.handoff.clear();
                     t.invalidated = 0;
                 }
                 if op == "reopen" {

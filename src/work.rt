@@ -1,5 +1,6 @@
 #![dialect(Rust)]
-use crate::event::{State,escape};
+use crate::event::{State,Task,escape};
+use std::collections::BTreeMap;
 
 pub fn reviews(state: &State, json: bool) -> String {
     let mut rows = Vec::new();
@@ -23,7 +24,7 @@ pub fn reviews(state: &State, json: bool) -> String {
         rows.len(),rows.join("\n"),state.head)
 }
 
-pub fn status(state: &State, t: &crate::event::Task) -> &'static str {
+pub fn status(state: &State, t: &Task) -> &'static str {
     if t.done { "done" }
     else if state.waiting(t) { "blocked" }
     else if t.submitted != 0 { "review" }
@@ -31,17 +32,26 @@ pub fn status(state: &State, t: &crate::event::Task) -> &'static str {
     else { "claimed" }
 }
 
-fn task_json(state: &State, id: &str, t: &crate::event::Task) -> String {
+fn task_json(state: &State, id: &str, t: &Task, action: &str) -> String {
     let mut needs = Vec::new();
     for key in &t.needs {
         needs.push(format!("\"{}\"",key));
     }
-    format!("{{\"task\":\"{}\",\"created\":{},\"last\":{},\"title\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"milestone\":{},\"needs\":[{}],\"invalidatedBy\":{}}}",
-        id,t.created,t.last,escape(&t.title),status(state,t),t.owner,t.reviewer,t.milestone,needs.join(","),t.invalidated)
+    format!("{{\"task\":\"{}\",\"created\":{},\"last\":{},\"title\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"milestone\":{},\"needs\":[{}],\"invalidatedBy\":{},\"action\":\"{}\",\"priority\":\"{}\",\"hold\":\"{}\",\"handoff\":\"{}\",\"progress\":\"{}\",\"submitted\":{},\"submission\":\"{}\"}}",
+        id,t.created,t.last,escape(&t.title),status(state,t),t.owner,t.reviewer,t.milestone,needs.join(","),t.invalidated,
+        action,t.priority,escape(&t.hold),escape(&t.handoff),escape(&t.progress),t.submitted,escape(&t.submission))
 }
 
-fn card(state: &State, id: &str, t: &crate::event::Task) -> String {
+fn card(state: &State, id: &str, t: &Task, action: &str) -> String {
     let mut body = format!("#{}  {}  {}  [{}]",t.created,status(state,t),crate::story_text(&t.title),id);
+    if !action.is_empty() || t.priority != "normal" {
+        body.push_str(&format!("\n  {} priority  {}",t.priority,action));
+    }
+    for (label,value) in [("On hold",&t.hold),("Handoff",&t.handoff),("Progress",&t.progress),("Evidence",&t.submission)] {
+        if !value.is_empty() {
+            body.push_str(&format!("\n  {}  {}",label,crate::story_text(value)));
+        }
+    }
     if !t.owner.is_empty() {
         body.push_str(&format!("\n  Owner  {}",t.owner));
     }
@@ -62,7 +72,7 @@ pub fn milestones(state: &State, json: bool) -> String {
     let mut rows = Vec::new();
     for (id,t) in &state.tasks {
         if t.milestone {
-            rows.push(if json { task_json(state,id,t) } else { card(state,id,t) });
+            rows.push(if json { task_json(state,id,t,"") } else { card(state,id,t,"") });
         }
     }
     if json {
@@ -72,4 +82,44 @@ pub fn milestones(state: &State, json: bool) -> String {
     let goal = if state.goal_at == 0 { "No explicit goal recorded".to_string() }
         else { format!("Goal #{}  {}",state.goal_at,crate::story_text(&state.goal)) };
     format!("{}\nMilestones  {}\n{}\nhead {}\n",goal,rows.len(),rows.join("\n"),state.head)
+}
+
+fn action_for(state: &State, actor: &str, t: &Task) -> &'static str {
+    match status(state,t) {
+        "review" if actor == t.reviewer => "review",
+        "claimed" if actor == t.owner => "resume",
+        "open" if actor != t.reviewer => "claim",
+        _ => "",
+    }
+}
+
+fn ranked(state: &State, actor: &str, op: &str, json: bool) -> Vec<String> {
+    let mut rows = BTreeMap::new();
+    for (id,t) in &state.tasks {
+        let action = action_for(state,actor,t);
+        if t.done || (op == "next" && action.is_empty())
+            || (op == "blocked" && t.submitted == 0 && !state.waiting(t)) {
+            continue;
+        }
+        let rank = match t.priority.as_str() { "high" => 0, "low" => 2, _ => 1 };
+        let key = (action != "review",rank,action != "resume",t.created);
+        let row = if json { task_json(state,id,t,action) } else { card(state,id,t,action) };
+        rows.insert(key,row);
+    }
+    rows.into_values().collect()
+}
+
+pub fn queue(state: &State, actor: &str, op: &str, json: bool) -> String {
+    let rows = ranked(state,actor,op,json);
+    let hint = if op == "blocked" {
+        "Check holds, prerequisites and pending reviews. Read story before changing a hold."
+    } else if rows.is_empty() {
+        "Nothing eligible for this worker. Check blocked and list for held or assigned work. Read story for decisions."
+    } else {
+        "Check story before acting. Your reviews come first, then priority, your claims and oldest tasks. Eligibility does not imply permission."
+    };
+    if json {
+        return format!("{{\"head\":\"{}\",\"hint\":\"{}\",\"tasks\":[{}]}}\n",state.head,hint,rows.join(","));
+    }
+    format!("{}  {}\n{}\n{}\nhead {}\n",op,rows.len(),hint,rows.join("\n"),state.head)
 }
