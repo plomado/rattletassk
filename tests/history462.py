@@ -1,12 +1,19 @@
-"""Replay the original 462 events with an independent model. Mutate only temp files."""
+"""Replay a pinned prefix (462 or 502 events) with an independent model. Mutate only temp files."""
 import base64, collections, hashlib, json, random, subprocess as sp, sys, tempfile
 from pathlib import Path
 
+pins={
+    462: "5629231ef2b2fa934a532a846a26acfc7d312f74e30e55f9e54170a6f575af4d",
+    502: "e2f3176b5eef9bedeca7c36252e7075aba832e8515051ca28202af7ac5c2951f",
+}
+if len(sys.argv) not in (4,5) or (len(sys.argv)==5 and sys.argv[4] not in ('462','502')):
+    raise SystemExit("usage: history462.py CLI OLD LOG [462|502]")
+count=int(sys.argv[4]) if len(sys.argv)==5 else 462
 cli, old, log = [Path(x).resolve() for x in sys.argv[1:4]]
 with log.open('rb') as source:
-    lines=[source.readline() for _ in range(462)]
+    lines=[source.readline() for _ in range(count)]
 raw=b''.join(lines)
-assert hashlib.sha256(raw).hexdigest()=='5629231ef2b2fa934a532a846a26acfc7d312f74e30e55f9e54170a6f575af4d'
+assert hashlib.sha256(raw).hexdigest()==pins[count]
 seen=set()
 tasks={}
 bytask=collections.defaultdict(list)
@@ -63,7 +70,7 @@ def call(*args,exe=cli,ok=True,data=None):
 
 def check(current):
     assert call('read')==raw
-    assert call('verify').split()==[b'OK',b'462',head.encode()]
+    assert call('verify').split()==[b'OK',str(count).encode(),head.encode()]
     view=json.loads(call('list','--json'))
     assert view['head']==head and view['total']==len(tasks)
     assert view['tasks']==[tasks[k] for k in sorted(tasks)]
@@ -82,12 +89,15 @@ with tempfile.TemporaryDirectory() as tmp:
     path.write_bytes(raw)
     assert call('read',exe=old)==raw
     baseline=call('story')
-    assert len(baseline.decode().splitlines())==463
+    assert len(baseline.decode().splitlines())==count+1
     for version,records in enumerate((lines,packed),1):
         complete=b''.join(records)
         path.write_bytes(complete)
         check(complete)
         assert call('story')==baseline
+        for index in (0,1,99,287,423,441,460,count-1):
+            assert call('since',rows[index]['id'])==b''.join(lines[index+1:])
+        assert path.read_bytes()==complete
         if version==2:
             call('verify',exe=old,ok=False)
             call('note','Do not downgrade in place.',exe=old,ok=False)
@@ -97,11 +107,10 @@ with tempfile.TemporaryDirectory() as tmp:
             for i,record in enumerate(records[:-1]):
                 stream.write(record)
                 stream.flush()
-                if i%23==0 or i==460:
-                    assert call('verify').split()[2]==rows[i]['id'].encode()
+                assert call('verify').split()[2]==rows[i]['id'].encode()
                 call('--at',head,'verify',ok=False)
         assert path.read_bytes()==b''.join(records[:-1])
-        rng=random.Random(462)
+        rng=random.Random(count)
         for i,record in enumerate(records):
             # Delete, duplicate, swap, insert a foreign schema or flip a bit.
             n=rng.randrange(len(record)-1)
@@ -123,7 +132,7 @@ with tempfile.TemporaryDirectory() as tmp:
             cmd=[('story',),('verify',),('read',),('list','--json'),('note','Never append.'),('session',)][i%6]
             call(*cmd,ok=False,data=b'["story"]\n' if cmd==('session',) else None)
             assert path.read_bytes()==damaged
-        for i in (0,1,8,14,45,47,99,287,423,441,461):
+        for i in (0,1,8,14,45,47,99,287,423,441,count-1):
             prefix=b''.join(records[:i])
             fragment=records[i][:-1]
             path.write_bytes(prefix+fragment)
@@ -134,4 +143,4 @@ with tempfile.TemporaryDirectory() as tmp:
             backup,=folder.glob('project.jsonl.tail-*')
             assert backup.read_bytes()==fragment and path.read_bytes()==prefix
             backup.unlink()
-        print('PASS',version,len(seen),'events',len(tasks),'histories, 461 stale prefixes, 462 mutations and 11 exact fragments')
+        print('PASS',version,len(seen),'events',len(tasks),f'histories, {count-1} stale prefixes, {count} mutations and 11 exact fragments')
