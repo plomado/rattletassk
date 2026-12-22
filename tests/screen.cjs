@@ -19,7 +19,7 @@ const source=slug=>path.join(root,slug,'index.html');
     const all=[...document.querySelectorAll('body *:not(script,style,svg)')];
     const sizes=all.map(x=>parseFloat(getComputedStyle(x).fontSize));
     if(scale>1)all.forEach((x,i)=>x.style.setProperty('font-size',sizes[i]*scale+'px','important'));
-    const clips=all.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflowX!='auto').map(x=>x.tagName);
+    const clips=all.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2&&(e.tagName==='PRE'||getComputedStyle(e).overflowX!='auto')).map(x=>x.tagName);
     function L(color){
      const [r,g,b]=color.match(/[0-9]+/g).slice(0,3).map(k=>k/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4);
      return 0.2126*r+0.7152*g+0.0722*b;
@@ -65,7 +65,7 @@ const source=slug=>path.join(root,slug,'index.html');
  await page.screenshot({path:'screen.png'});
  await page.pdf({path:'print.pdf',landscape:true,printBackground:true});
  await browser.close();
- for(const slug of ['','commands','benchmarks']){
+ for(const slug of ['','commands','sessions','benchmarks']){
   const dom=new JSDOM(readFileSync(source(slug),'utf8'));
   global.window=dom.window;
   for(const k of ['document','Element','HTMLElement','Node','NodeFilter','MutationObserver','getComputedStyle'])global[k]=window[k];
@@ -75,7 +75,15 @@ const source=slug=>path.join(root,slug,'index.html');
   await virtual.stop();
   console.log(slug||'home',speech.length,speech.filter(x=>/fix a refused command|text limit|3,?236.56|54,?884.88/i.test(x)).slice(0,7));
   if(speech.at(-1)!=='end of document')throw Error('speech truncated');
-  if(!speech.join(' ').match(slug==='benchmarks'?/54884.88/:/text limit/i))errors++;
+  const spoken=speech.join(' ');
+  const required={
+   '':[/fix a refused command/i,/text limit/i,/recover a missing receipt/i],
+   commands:[/text limit/i,/65,536/,/Only the current owner/i],
+   sessions:[/festival\.repeat/,/Unexpected receipt/],
+   benchmarks:[/Rattletassk ms/i,/Backlog\.md ms/i,/total.*993.*3236\.56.*54884\.88/is]
+  };
+  for(const pattern of required[slug])if(!pattern.test(spoken)){console.error('missing speech',slug,pattern);errors++;}
+
   dom.window.close();
  }
  if(errors)process.exitCode=1;
