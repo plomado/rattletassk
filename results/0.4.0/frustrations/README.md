@@ -1,6 +1,6 @@
 # Rattletassk against 100 software frustrations
 
-Start with the [post-release audit](after-publication.md) and the [dirty restart, handoff and Orca checks](dirty-restart.md) for b44d0f0. See the [earlier audit](durability.md) for the previous package. The evidence below remains tied to its original build.
+Start with the [462-event replay and crash tests](replay-462.md). See the [post-release audit](after-publication.md) and the [dirty restart, handoff and Orca checks](dirty-restart.md) for b44d0f0. See the [earlier audit](durability.md) for the previous package. The evidence below remains tied to its original build.
 
 **[Follow-up on all 33 outstanding checks](recheck.md)** · 28 passed within the tested scope. Five still require people or hardware. The tables below preserve the earlier judgments.
 

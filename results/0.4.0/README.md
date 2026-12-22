@@ -6,7 +6,9 @@
 
 The tagged archive retains the build-time candidate wording. Use the release page and digest above to identify the public build. Verify the source manifest at the tag. Later commits on main contain the receipts.
 
-[Recovery, handoff, Orca and rollback results for b44d0f0](frustrations/dirty-restart.md) · [Latest receipts](../../project.jsonl#L431-L436)
+[Recovery, handoff, Orca and rollback results for b44d0f0](frustrations/dirty-restart.md)
+
+[Post-release replay of 462 events, five waiting processes, setup and speech checks](frustrations/replay-462.md)
 
 The [original review](../../docs/verbs.md) records why the first build was stopped.
 
