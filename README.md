@@ -2,13 +2,15 @@
 
 Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
 
+[Download 0.4.0 for x86-64-v3 Linux](https://github.com/plomado/rattletassk/releases/tag/v0.4.0) and follow the checksum and practice steps there. The archive’s `first-run.sh` prints `OK 2`. Use the verified binary’s absolute path for `rattletassk` below. Start with `rattletassk --help`. In an existing project, record a finding with `rattletassk note "Photo 183 failed to open. Keep the original disk."` Leave edits to `project.jsonl` to the CLI.
+
 The [x86-64-v3 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.4.0 candidate, unpublished · 0.2.0 released · x86-64-v3 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
+**0.4.0 released · x86-64-v3 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)  ·  [Manual](https://plomado.github.io/rattletassk/)
 
 The [manual release process](RELEASING.md) tracks its own five tasks in [project.jsonl](project.jsonl). The build, compatibility checks, archive and public download each have separate evidence.
 
@@ -219,9 +221,9 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 
 | Command | Effect |
 | --- | --- |
-| `session` | 0.4.0 candidate. Exchange JSON lines with short labels and compact receipts. |
+| `session` | Since 0.4.0. Exchange JSON lines with short labels and compact receipts. |
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
-| `init NAME --compact` | 0.4.0 candidate. Start a smaller v2 log. All writers and readers need the new build. |
+| `init NAME --compact` | Since 0.4.0. Start a smaller v2 log. All writers and readers need the new build. |
 | `create TITLE` | Open a task. The receipt contains its permanent ID. |
 | `claim ID`, `release ID` | Take an open task or relinquish your own claim. |
 | `update ID TEXT` | Add an observation to an unfinished task. Other workers can contribute. |

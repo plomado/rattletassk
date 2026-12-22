@@ -6,13 +6,13 @@ All 240 files copied, but photo 183 failed to open. The last decision was to kee
 
 If a note works for you, use one. The history helps when people or agents take turns and need to know who owns the next check.
 
-**0.4.0 is an unpublished candidate.** Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version. If you cannot trace a binary to the reviewed commit, build from that checkout before using command-specific help.
+[Download 0.4.0](https://github.com/plomado/rattletassk/releases/tag/v0.4.0). The archive uses `first-run.sh` and prints `OK 2`. The source exercise below prints `OK 3`. Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version. If you cannot trace a binary to the reviewed commit, build from that checkout before using command-specific help.
 
 [Fix a refused command](commands.md#when-a-command-fails) · [Find the text limit](commands.md#text-limit) · [Recover a missing receipt](commands.md#missing-receipt-or-interrupted-copy)
 
 ## Try a first project
 
-[Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on x86-64-v3 Linux. Check the host with `bash tools/platform.sh` from the checkout before running the executable. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It records all three entries under the practice name `demo` and prints the temporary folder on its last line. If the executable is missing, check the build and working directory. If mktemp fails, check temporary space and permissions. Restart from the checkout after fixing the reported problem.
+[Build from source](https://github.com/plomado/rattletassk#build-and-test) on x86-64-v3 Linux. Check the host with `bash tools/platform.sh` from the checkout before running the executable. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It records all three entries under the practice name `demo` and prints the temporary folder on its last line. If the executable is missing, check the build and working directory. If mktemp fails, check temporary space and permissions. Restart from the checkout after fixing the reported problem.
 
 The same script is shown here in full. Keep the setup checks if you copy it.
 

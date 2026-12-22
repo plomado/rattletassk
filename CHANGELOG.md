@@ -4,7 +4,7 @@
 
 On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
-## Unreleased
+## 0.4.0 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.0)
 
 - Human-readable `list --context` shows later decisions and corrections before the original task titles. The JSON output and the stored history are unchanged.
 - Use `examples/checked-export.sh` with writers stopped when moving compact history to a 0.2.0 reader. A plain redirect can leave an incomplete copy that still passes verification.
@@ -19,8 +19,6 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 - Fixed command help, mistaken task references and recovery after a refused completion. On revised builds, use `note -- --help` to save the literal help flag.
 - Added `list --context` for checking which copy is active. Personal projects get instructions based on ownership and available work. A handoff starts with the project story.
 - Packaging checks the first project against both compilers and rejects stale instructions. The human walkthrough remains open separately. See the [first-use review](docs/verbs.md).
-
-## 0.4.0 · 2026-12-22 · Candidate
 
 - Added local design review, five independent inspections of the checked Git range and explicit responses to findings. The release gates reject unreviewed improvements. Existing v1 and v2 files keep their formats.
 - Added a verified workload comparison by operation and a separately built Zensical manual.
