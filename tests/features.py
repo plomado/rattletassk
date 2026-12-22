@@ -1,4 +1,5 @@
 """Differential user and agent behavior. Use fixed inputs and disposable projects."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess as sp
@@ -125,12 +126,28 @@ def negative_controls(views,rows):
             continue
         raise AssertionError(name)
 
+def pinned(outputs,rows):
+    # Session-capable reference before either optimization, retained for upgrades
+    # from 0.2.0. Only update after reviewing the actual transcript differences.
+    h=hashlib.sha256()
+    for key,(status,out,err) in outputs.items():
+        for value in (key.encode(),str(status).encode(),out,err):
+            h.update(len(value).to_bytes(8,'big')+value)
+    same('retained CLI outputs','7381879a166c29ce53bd11d7cad6fccaff3e4d9ae249acc9bed370da806be493',
+         h.hexdigest())
+    same('retained session transcript','97b572f8367214b64bba00e70be45a96967e52ab5d6f4e1ce29a924ba281f672',
+         hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest())
+
 if __name__=='__main__':
     old,new=map(lambda p:Path(p).resolve(),sys.argv[1:3])
     modes=available(new)
     if not set(available(old)).issubset(modes):
         raise ValueError('Lost a previously supported receipt mode')
     outputs,rows=compare(old,new,modes)
+    if old==new:
+        pinned(outputs,rows)
+    if not {'rows','guides'}.issubset(modes):
+        raise ValueError('Candidate must support rows and guides')
     for mode in modes:
         sp.run([sys.executable,ROOT/'tests/session.py',new,mode],check=True,timeout=40)
         with tempfile.TemporaryDirectory() as d:

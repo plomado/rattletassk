@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added opt-in session replies with full instructions in rows or reusable guides. Default replies, conflict handling, event IDs and file formats are unchanged.
+- The local improvement checks now compare human output, coaching, retries and handoffs against a retained executable. The release checks also cover upgrades from the pre-session CLI.
+- Added a fresh-worker continuation of Afterlight with a reproducible PDF check, two newly tracked launch obligations and a paired write-token comparison including setup.
+
 - Added local improvement tracking with research, reproducible failures, paired cost checks and guarded completion. Unverified work blocks readiness and candidate packaging.
 - Release readiness now rejects a missing publication task. A planned publication may remain open.
 
