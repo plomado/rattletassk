@@ -123,3 +123,122 @@ pub fn queue(state: &State, actor: &str, op: &str, json: bool) -> String {
     }
     format!("{}  {}\n{}\n{}\nhead {}\n",op,rows.len(),hint,rows.join("\n"),state.head)
 }
+
+// Accumulate snapshots during the same validated replay that constructs State.
+// Text in the file is evidence for a reader, never a state transition by inference.
+#[derive(Default)]
+pub struct Report {
+    project: String,
+    notes: Vec<String>,
+    decisions: Vec<String>,
+    checks: Vec<String>,
+    changes: Vec<String>,
+}
+
+fn recent(items: &[String], json: bool) -> String {
+    let mut visible = Vec::new();
+    for row in items.iter().rev().take(6) {
+        visible.push(row.clone());
+    }
+    visible.join(if json { "," } else { "\n" })
+}
+
+impl Report {
+    pub fn observe(&mut self, e: &crate::event::Event, changed: bool, json: bool) {
+        let op = e.op.as_str();
+        if op == "init" {
+            self.project = e.text.clone();
+        }
+        let check = matches!(op,"complete" | "approve" | "update") && {
+            let words = e.text.to_ascii_lowercase();
+            ["still needs","unverified","before public use","remains open","not yet verified",
+                "no approval","not authorized","on hold","human check","has not signed"].iter().any(|s| words.contains(*s))
+        };
+        if !changed && !check && !matches!(op,"note" | "decision") {
+            return;
+        }
+        let row = if json {
+            format!("{{\"seq\":{},\"by\":\"{}\",\"op\":\"{}\",\"task\":\"{}\",\"text\":\"{}\"}}",
+                e.seq,e.by,op,e.task,escape(&e.text))
+        } else {
+            let reference = if e.task.is_empty() { String::new() } else { format!(" [{}]",e.task) };
+            format!("#{} {} {}{}  {}",e.seq,e.by,op,reference,crate::story_text(&e.text))
+        };
+        if changed {
+            self.changes.push(row.clone());
+        }
+        if check {
+            self.checks.push(row);
+        } else if op == "note" {
+            self.notes.push(row);
+        } else if op == "decision" {
+            self.decisions.push(row);
+        }
+    }
+
+    pub fn render(&self, state: &State, actor: &str, after: u64, json: bool) -> String {
+        let mut counts = [0u64;5];
+        let mut gates = 0;
+        let mut passed = 0;
+        for t in state.tasks.values() {
+            let index = match status(state,t) {
+                "open" => 0, "claimed" => 1, "blocked" => 2, "review" => 3, _ => 4,
+            };
+            counts[index] += 1;
+            if t.milestone {
+                gates += 1;
+                if t.done { passed += 1; }
+            }
+        }
+        let rows = ranked(state,actor,"all",json);
+        let notes = recent(&self.notes,json);
+        let decisions = recent(&self.decisions,json);
+        let checks = recent(&self.checks,json);
+        let n = self.notes.len().saturating_sub(6);
+        let d = self.decisions.len().saturating_sub(6);
+        let c = self.checks.len().saturating_sub(6);
+        let hint = "Check story for earlier instructions before acting. Suggested actions reflect task state only. Wording matches may be incomplete or superseded.";
+        if json {
+            return format!(concat!("{{\"head\":\"{}\",\"events\":{},\"project\":\"{}\",\"goal\":\"{}\",\"goalAt\":{},\"worker\":\"{}\",",
+                "\"counts\":{{\"open\":{},\"claimed\":{},\"blocked\":{},\"review\":{},\"done\":{}}},",
+                "\"milestones\":{{\"done\":{},\"total\":{}}},\"hint\":\"{}\",",
+                "\"omitted\":{{\"notes\":{},\"decisions\":{},\"wordingMatches\":{}}},",
+                "\"notes\":[{}],\"decisions\":[{}],\"wordingMatches\":[{}],\"tasks\":[{}],\"after\":{},\"changes\":[{}]}}\n"),
+                state.head,state.count,escape(&self.project),escape(&state.goal),state.goal_at,actor,
+                counts[0],counts[1],counts[2],counts[3],counts[4],passed,gates,hint,n,d,c,
+                notes,decisions,checks,rows.join(","),after,self.changes.join(","));
+        }
+        let mut text = format!("#1  {}\n",crate::story_text(&self.project));
+        if state.goal_at != 0 {
+            text.push_str(&format!("Goal #{}  {}\n",state.goal_at,crate::story_text(&state.goal)));
+        }
+        text.push_str(&format!("{} events   {} done   {} open   {} claimed   {} blocked   {} in review\n",
+            state.count,counts[4],counts[0],counts[1],counts[2],counts[3]));
+        if gates > 0 {
+            text.push_str(&format!("Milestones  {} of {} complete. Run milestones for criteria.\n",passed,gates));
+        }
+        if n+d+c > 0 {
+            text.push_str(&format!("Omitted  {} older note(s), {} older decision(s), {} older wording match(es).\n",n,d,c));
+        }
+        text.push_str(&format!("{}\n",hint));
+        if !notes.is_empty() {
+            text.push_str(&format!("\nRecent notes, newest first\n{}\n",notes));
+        }
+        if !decisions.is_empty() {
+            text.push_str(&format!("\nDecisions, newest first\n{}\n",decisions));
+        }
+        if !checks.is_empty() {
+            text.push_str(&format!("\nCheck these excerpts (wording matches only)\n{}\n",checks));
+        }
+        if rows.is_empty() {
+            text.push_str("\nNo unfinished tasks. Verify evidence before calling the project finished.\n");
+        } else {
+            text.push_str(&format!("\nOutstanding work  {}   Suggested actions for {}\n{}\n",rows.len(),actor,rows.join("\n\n")));
+        }
+        if after != 0 {
+            text.push_str(&format!("\n{} changes since #{} in order\n{}\n",self.changes.len(),after,self.changes.join("\n")));
+        }
+        text.push_str(&format!("\nRun next for eligible work, blocked for holds, or history ID for evidence.\nhead {}\n",state.head));
+        text
+    }
+}

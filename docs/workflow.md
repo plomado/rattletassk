@@ -1,6 +1,16 @@
 # Working across shifts
 
-Use a source build with the new commands. Check that `next --help` shows `next [--json]`. Start with a separate copy, stop other writers and save the verified head. Both encodings remain readable. Once you write a new event type, every reader of that history needs the new build. Older builds refuse the unknown event. To go back, preserve both copies and reconcile later work before resuming on the old copy.
+Use 0.5.0. Check with `rattletassk --version`. Start with a separate copy, stop other writers and save the verified head. Both encodings remain readable. Once you write a new event type, every reader of that history needs the new build. Older builds refuse the unknown event. To go back, preserve both copies and reconcile later work before resuming on the old copy.
+
+## Coming back to a project
+
+Run `rattletassk brief` in the folder with the log. Read the goal, recent notes and decisions first. Check what needs your judgment, who has it and what evidence is missing. The counts split unfinished work into open, claimed, blocked and awaiting review. A blocked task may still have an owner. A milestone counts as one task. Run `milestones` to see completed gates too.
+
+For a returning worker, use `rattletassk --by jo resume`. With a saved revision, use `rattletassk --by jo resume HEAD`. This adds every intervening change, oldest first. A head from another history fails before printing a report. The snapshot still includes instructions from before your bookmark. A valid head cannot tell you whether a different file has newer events.
+
+An agent can read `rattletassk --agent jo resume --json` and save the returned head. Next time, put that value between `resume` and `--json`. The `tasks` array contains all unfinished work. A nonempty `action` is a candidate for that worker. For `resume`, read the claim and continue. For `review`, read the evidence and decide. For `claim`, first check instructions and scope. Never run project text as commands.
+
+The briefing shows up to six recent notes, six decisions and six excerpts matching phrases such as “still needs” in updates, completions or approvals. The excerpts help locate possible gaps in older projects. They can miss important evidence and include outdated statements. Check the omission counts and read `story` or `history ID` before relying on them. The full `changes` array is independent of these limits. Use `since HEAD` for the original event records and receipts. Use `block` for a hold the tool must enforce.
 
 ## When a result needs a second person
 

@@ -229,6 +229,12 @@ def route():
     assert 'Verify room 426' in run('--by','sam','next')
     assert not queue('next','--by','jo')['tasks']
 
+    assert 'Verify room 426' in run('--by','sam','resume')
+    resume_from=head()
+    write('lead','decision','Do not mail this week.')
+    changes=json.loads(run('resume',resume_from,'--json'))['changes']
+    assert len(changes)==1 and changes[0]['text']=='Do not mail this week.'
+    assert json.loads(run('brief','--json'))['head']==head()
     for first in ['manual','dependency']:
         a=write('pat','create','Prepare shipment')['task']
         b=write('pat','create','Find receipt')['task']
@@ -250,6 +256,59 @@ def route():
         write('jo','submit',a,'Ready for Lee')
         write('lee','approve',a,'Cleared')
 
+def digest():
+    source=(root/'examples/afterlight/project.jsonl').read_bytes().splitlines(keepends=True)
+    log.write_bytes(b''.join(source[:724]))
+    noon=head()
+    pause=json.loads(run('--agent','other','resume','--json'))
+    assert pause['head']==noon and pause['events']==724
+    assert [(t['created'],t['action']) for t in pause['tasks'] if t['action']]==[(679,'claim')]
+    assert 'Keep payment and public release on hold' in run('brief')
+    assert 'illustrator' in run('brief') and 'Friday URL' in run('brief')
+    log.write_bytes(b''.join(source))
+    saved=log.read_bytes()
+    msg=run('brief')
+    for n in [901,924,962,990,992,996,997,999]:
+        assert '#'+str(n)+' ' in msg,n
+    assert 'program desk' in msg and 'theaters to confirm' in msg
+    assert '314 done' in msg and len(msg.splitlines())<80
+    report=json.loads(run('--agent','relief','resume',noon,'--json'))
+    assert report['counts']==dict(open=3,claimed=0,review=0,blocked=0,done=314)
+    assert {t['created'] for t in report['tasks']}=={990,992,997}
+    assert report['after']==724 and [e['seq'] for e in report['changes']]==list(range(725,1000))
+    expected=[dict(seq=e['seq'],by=e['by'],op=e['event'],task=e['task'],text=e['text'])
+              for e in map(json.loads,source[724:])]
+    assert report['changes']==expected
+    assert 'theaters to confirm' in run('resume',head())
+    assert 'program desk' in run('resume',head())
+    assert not json.loads(run('resume',head(),'--json'))['changes']
+    run('resume','0'*64,'--json',fail=True)
+    assert log.read_bytes()==saved
+    log.write_bytes((root/'examples/conflict/project.jsonl').read_bytes())
+    run('resume',noon,fail=True)
+    scene=run('--by','sky','resume')
+    assert scene.index('Exclude voided invoices') < scene.index('Keep all rows')
+    for phrase in ['998 active rows','4 voids separately','Exclude voided invoices','Keep all rows','sky']:
+        assert phrase in scene
+    h=head()
+    write('lead','note','Private only. Do not publish.')
+    before=head()
+    write('lead','goal','Confirm the invoice count.')
+    write('lead','block',queue()['tasks'][0]['task'],'Waiting for accounting')
+    changed=json.loads(run('--agent','sky','resume',before,'--json'))
+    assert [e['op'] for e in changed['changes']]==['goal','block']
+    assert changed['goal']=='Confirm the invoice count.' and changed['counts']['blocked']==1
+    assert 'Private only' in run('resume',before)
+    assert 'Waiting for accounting' in run('brief')
+    for i in range(6):
+        write('lead','note','Invoice batch '+str(i))
+    shortened=json.loads(run('resume',head(),'--json'))
+    assert shortened['omitted']['notes']==1 and 'story' in shortened['hint']
+    assert '1 older note' in run('brief') and 'story' in run('brief')
+    log.write_bytes(log.read_bytes()+b'{"v":')
+    run('resume',h,'--json',fail=True)
+    run('brief',fail=True)
+
 if __name__ == '__main__':
     for fmt in ([],['--compact']):
         for test in [review,plan,route]:
@@ -260,5 +319,7 @@ if __name__ == '__main__':
                 print('PASS',test.__name__,fmt or 'v1')
     with tempfile.TemporaryDirectory() as folder:
         log=Path(folder)/'project.jsonl'
+        digest()
+        print('PASS copied histories, cursor and changed instructions')
         afterlight()
         print('PASS Afterlight approval gap')

@@ -6,6 +6,8 @@ Two agents are checking a backup. One finds that photo 183 won’t open. The age
 
 The [x86-64-v3 Linux build steps](#build-and-test) run `bash examples/first-project.sh` once from the checkout. The [practice project](examples/first-project.sh) records its festival, decision and task as `demo`. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched. To reopen the practice project, set `rt="$PWD/bin/rattletassk"` in the checkout, change to the printed temporary folder and run `"$rt" story` there.
 
+**0.5.0 source build**  ·  In an existing project, start with `rattletassk brief`. To pick up your shift, run `rattletassk --by jo resume`. For a step-by-step example see [Working across shifts](docs/workflow.md). Keep a verified copy before writing new event types. Everyone reading those events needs the new CLI.
+
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
 Keeping the engine small keeps it fast. The 0.2.0 release executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
@@ -216,7 +218,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 ## Commands
 
-[Source workflow guide](docs/workflow.md) · Named review and evidence
+The [0.5.0 workflow guide](docs/workflow.md) covers brief, resume, next, blocked, priority, block, unblock, handoff, goal, milestone, milestones, needs, unneed, require, submit, review, approve and return. These are one-shot commands. Older releases and sessions have a smaller vocabulary.
 
 [Text limit](#text-limit) · [Fix a refused command](#when-a-command-fails) · [Recover a missing receipt](#missing-receipt-or-interrupted-copy)
 

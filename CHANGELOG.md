@@ -4,7 +4,11 @@
 
 On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use successful `--at HEAD read` outputs for byte comparisons. Older stories can render Unicode separators differently. Use 0.2.0 only with v1. In 0.4.0 and later, `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
-## Unreleased
+## 0.5.0 · Source candidate
+
+- Start with `brief` for the project outcome, decisions, evidence gaps and owners. Use `--agent NAME resume HEAD --json` for the current work and every change since a saved revision.
+- Add optional goals, milestones, dependencies, priorities and review decisions. Pass a task to the next shift in one event. Reopening a prerequisite withdraws affected submissions and reopens dependent work.
+- Read [Working across shifts](docs/workflow.md) before writing. Existing histories need no conversion. Older builds fail on new operations. Keep a verified pre-upgrade copy and reconcile subsequent changes before rolling back. The session command vocabulary is unchanged.
 
 - Sessions distinguish failed reads, write-only stdin, invalid UTF-8 and clean EOF. A failed reply stops the session before the next request. Check the log before retrying an uncertain write.
 - A refused worker gets a supported path to the current decision and owner. Invalid note keys get correction advice.

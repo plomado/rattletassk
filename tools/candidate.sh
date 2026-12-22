@@ -119,7 +119,7 @@ cp project.jsonl "$tmp/old/"
 echo 'PASS previous reader on v1 project and compact export'
 dir="$tmp/rattletassk"
 mkdir -p "$dir/examples" "$tmp/extracted"
-cp "$rt" VERSION tools/first-run.sh tools/platform.sh "$dir/"
+cp "$rt" VERSION docs/workflow.md tools/first-run.sh tools/platform.sh "$dir/"
 python3 tools/archive_docs.py "$source_id" "$dir"
 cp examples/checked-export.sh examples/demo.py examples/parallel.py examples/session_receipts.py "$dir/examples/"
 cp "$tool"/{LICENSE,NOTICE,BUILD-INFO} "$dir/"
@@ -151,6 +151,8 @@ before each write command, replacing sam with your worker name.
 
 From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
 of bare rattletassk in examples, even if another version is installed.
+In an existing project run "\$rt" brief. Read workflow.md for handoffs,
+goals, milestones and review. Upgrade all readers before writing new events.
 Read session.md for agents. Run "\$rt" worker sky to generate a worker
 ID and "\$rt" worker take to generate a separate claim key. Save both.
 Use a new key for each new proposal. For a lost reply, retry with the
@@ -193,6 +195,7 @@ tar -xzf "$tmp/$asset" -C "$tmp/extracted"
   python3 examples/demo.py evidence >/dev/null
   python3 examples/parallel.py 2
 )
+python3 tests/workflow.py "$tmp/extracted/rattletassk/rattletassk"
 python3 tests/probes/export.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/examples/checked-export.sh"
 python3 tools/check_start.py "$tmp/extracted/rattletassk"
 cmp examples/session_receipts.py "$tmp/extracted/rattletassk/examples/session_receipts.py"
