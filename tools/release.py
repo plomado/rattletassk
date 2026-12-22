@@ -43,19 +43,28 @@ def main():
     tasks = {}
     if args.action == 'plan' and (not args.agent or not args.at or args.at != head):
         parser.error('plan requires --agent and --at with the exact head you reviewed')
+    # An interrupted plan can be resumed by another worker. A reserved key
+    # alone cannot identify the work, even if the version prefix matches.
+    missing = []
     for key,(title,check) in STEPS.items():
         request = f'release.{version}.{key}.plan'
         title = f'v{version} / {title}'
         event = by_request.get(request)
-        if event and event['event'] != 'create':
-            raise SystemExit(f'Unexpected event for {request}')
-        if not event and args.action == 'plan':
+        if event is None:
+            missing.append((key,request,title,check))
+            continue
+        if event['event'] != 'create' or event['text'] != f'{title}\nAcceptance: {check}':
+            raise SystemExit(f'Release task conflict at {request}. Stop publication. '
+                             'Check the original event with rattletassk read and keep the log intact.')
+        tasks[key] = event['task']
+
+    # Preflight every occupied key before filling any gap. Each subsequent
+    # append still checks the exact predecessor against concurrent changes.
+    if args.action == 'plan':
+        for key,request,title,check in missing:
             event = json.loads(run(cli,'--agent',args.agent,'--at',head,'--request',request,
                                    'create',title,check))
             head = event['id']
-        if event:
-            if not event['text'].startswith(f'v{version} / '):
-                raise SystemExit(f'Unexpected task for {request}')
             tasks[key] = event['task']
     # Pin both reads to the same snapshot. Do not bless a concurrent change.
     state = json.loads(run(cli,'--at',head,'list','--json'))
