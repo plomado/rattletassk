@@ -22,13 +22,19 @@ with tempfile.TemporaryDirectory() as d:
     work=Path(d)
     (work/'tools').mkdir()
     (work/'tests/probes').mkdir(parents=True)
-    for f in ('improve.py','release.py','guard.py'):
+    for f in ('improve.py','release.py','guard.py','review.py'):
         shutil.copy(root/'tools'/f,work/'tools')
     probe=work/'tests/probes/rehearsal.py'
     probe.write_text("print('FAIL a disposable reproduction')\nraise SystemExit(1)\n")
-    def call(*args,ok=True):
+    def git(*args):
+        sp.run(['git','-c','user.name=Test','-c','user.email=test@example.org',*args],cwd=d,check=True,
+               env={k:v for k,v in os.environ.items() if not k.startswith('GIT_')})
+    git('init','-q')
+    git('add','tools','tests')
+    git('commit','-qm','baseline')
+    def call(*args,ok=True,data=None):
         r=sp.run([sys.executable,work/'tools/improve.py',*args],cwd=d,text=True,capture_output=True,
-                 env=dict(os.environ,RATTLETASSK=str(cli)),timeout=20)
+                 env=dict(os.environ,RATTLETASSK=str(cli),PYTHONDONTWRITEBYTECODE='1'),timeout=20,input=data)
         assert (r.returncode==0)==ok and 'Traceback' not in r.stderr,(args,r.stdout,r.stderr)
         return r.stdout
     def write(action,*args,ok=True,at=None):
@@ -44,6 +50,12 @@ with tempfile.TemporaryDirectory() as d:
     write('research','--title','Document the failed release rehearsal','--source','https://example.org/manual',
           '--finding','The fourth step allows the plan through.','--alternative','Blocking all releases prevents the happy path.',
           '--goal','Refuse incomplete plans and allow the repaired plan.','--rollback','Restore the previous check and suspend packaging.')
+    write('start',ok=False)
+    call('review','sample','--agent','peer','--at',head(),'--role','design',
+         data=json.dumps(dict(target=head(),role='design',verdict='pass',
+             challenge='Interrupted planning after the fourth insertion.',
+             observation='Incomplete plan went through before the fix.',
+             evidence='Checked all four remaining tasks on a clean log.')))
     researched=head()
     write('start',at=before,ok=False)
     (work/'VERSION').write_text('different')
@@ -52,6 +64,9 @@ with tempfile.TemporaryDirectory() as d:
     assert head()==researched
     write('start')
     call('gate',ok=False)
+    (work/'VERSION').write_text('new')
+    git('add','VERSION')
+    git('commit','-qm','candidate')
     write('finish','--revision','a'*40,ok=False)
     write('check','--change','Exercise a case that still fails on purpose.',ok=False)
     assert 'Blocked experiment' in call('status')

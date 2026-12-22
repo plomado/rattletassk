@@ -46,7 +46,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   else
     python3 tests/features.py "$old" "$cli"
   fi
-  for suite in improve release session compact coaching afterlight; do
+  for suite in improve review release session compact coaching afterlight; do
     python3 "tests/$suite.py" "$cli"
   done
   for mode in handoff conflict evidence; do python3 examples/demo.py "$mode" >/dev/null; done

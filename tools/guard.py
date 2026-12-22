@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT/'examples/afterlight/project.jsonl'
-SUITES = ('check','regressions','afterlight','coaching','compact','session','release','improve')
+SUITES = ('check','regressions','afterlight','coaching','compact','session','release','improve','review')
 # Allowed increase = larger of relative and absolute tolerance. No aggregate score.
 BUDGETS = {'binary_bytes':(.05,0), 'log_bytes':(.05,0), 'tokens':(.05,0),
            'wall_ms':(.20,1), 'cpu_ms':(.20,1), 'rss_kib':(.20,512)}

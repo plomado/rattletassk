@@ -25,10 +25,10 @@ The thresholds used here are project choices. The 0.3.0 [performance trace](../r
 Use Python 3.10+ in the repo root. Keep a trusted earlier executable outside the build directory. Supply a built candidate at `bin/rattletassk` or set `RATTLETASSK`. For the cost comparison install the pinned tokenizer in a temporary directory with `npm install --prefix "$temp" --ignore-scripts js-tiktoken@1.0.21` and export `NODE_PATH="$temp/node_modules"`. Use Linux, Node.js 24 and a C compiler. The CLI itself has no new dependency.
 
 1. Read the full project story and run `python3 tools/improve.py status`. Research prior decisions and external primary material. Look for reasons the proposed change could fail. Write a reviewed probe under `tests/probes` before editing the implementation. Pass the probe name explicitly on each invocation. A probe receives a CLI path, uses a disposable project and prints a single finding starting with FAIL (exit 1) or PASS (exit 0). Crashes are inconclusive.
-2. Run `research` with the actual source URL, findings, a credible alternative, rollback, desired outcome and the failing probe. The helper creates an ordinary task with the reproduction and fingerprints of the baseline, code and checks. It requires an HTTPS reference and an observed failure. The agent must actually consult the source and explain it. The helper cannot establish whether a citation supports a claim.
-3. Review each new receipt and use its exact head. Run `start` before editing code. A changed baseline, changed probe or intervening implementation change blocks the claim. Save the research checkpoint. The owner can use ordinary updates to record what changed their understanding.
-4. Work on one change. Run `check` with a description of the experiment, including limitations. A blocked experiment records the failure and keeps the task claimed. Correct it or restore the known good code. Keep original failed entries. Never weaken a control to turn a failure into a pass. A changed control needs fresh research and review.
-5. Inspect the measurements and diff. Commit and push the tested change separately. Use `finish` with the exact tested commit. The helper checks the local implementation and executable against the passing receipt. The operator verifies the Git reference. Commit the receipt afterward. Run `gate` before packaging.
+2. Commit the probe first. Run `research` with the actual source URL, findings, a credible alternative, rollback, desired outcome and the failing probe. The helper creates an ordinary task with the reproduction and fingerprints of the baseline, code and checks. It requires an HTTPS reference and an observed failure. The agent must actually consult the source and explain it. The helper cannot establish whether a citation supports a claim.
+3. Review each new receipt and use its exact head. Require an independent [design review](review.md), then run `start` before editing code. A changed baseline, changed probe or intervening implementation change blocks the claim. Save the research checkpoint. The owner can use ordinary updates to record what changed their understanding.
+4. Work on one change. Commit the implementation locally. Run `check` with a description of the experiment, including limitations. A blocked experiment records the failure and keeps the task claimed. Correct it or restore the known good code. Keep original failed entries. Never weaken a control to turn a failure into a pass. A changed control needs fresh research and review.
+5. Obtain all five [panel reviews](review.md), investigate blocks and push the tested change separately. Use `finish` with the exact tested commit. The helper checks the local implementation and executable against the passing receipt. The operator verifies the Git reference. Commit the receipt afterward. Run `gate` before packaging.
 
 A sample invocation for the original failing revision follows. Each new change needs its own name, reproduction and research. Replace the shell variables with the evidence you reviewed. Use the current returned head at each step.
 
@@ -38,9 +38,12 @@ common=(release-plan --agent maintainer --baseline "$baseline" --probe release_p
 python3 tools/improve.py research "${common[@]}" --at "$head" \
   --title "$problem" --source "$url" --finding "$finding" \
   --alternative "$alternative" --rollback "$rollback" --goal "$test"
-python3 tools/improve.py start "${common[@]}" --at "$research_head"
+# Complete the independent design review before starting.
+python3 tools/improve.py start "${common[@]}" --at "$design_head"
+ # Commit the source change locally, without the pending project receipts.
 python3 tools/improve.py check "${common[@]}" --at "$claim_head" --change "$experiment"
-python3 tools/improve.py finish "${common[@]}" --at "$passing_head" --revision "$tested_commit"
+# Complete all five roles, push the checked source and use the last review head.
+python3 tools/improve.py finish "${common[@]}" --at "$review_head" --revision "$tested_commit"
 python3 tools/improve.py gate
 ```
 

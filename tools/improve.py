@@ -8,6 +8,7 @@ import re
 import subprocess as sp
 from urllib.parse import urlsplit
 import guard
+import review
 
 ROOT = guard.ROOT
 CLI = Path(os.environ.get('RATTLETASSK',ROOT/'bin/rattletassk')).resolve()
@@ -29,7 +30,7 @@ def code():
     return fingerprint(['src/*.rt','proofs/*','VERSION','build.sh','tools/release.py','tools/candidate.sh'])
 
 def controls():
-    return fingerprint(['tools/guard.py','tools/improve.py','tests/*.py','tests/probes/*.py',
+    return fingerprint(['tools/guard.py','tools/improve.py','tools/review.py','tests/*.py','tests/probes/*.py',
                         'bench/meter.c','examples/parallel.py','examples/afterlight/project.jsonl'])
 
 def state(events):
@@ -39,6 +40,7 @@ def state(events):
         match=re.fullmatch(r'improve\.([a-z0-9_-]+)\.research',e['request'])
         if match and e['event']=='create':
             key=match[1]
+            require(key not in tasks,'Duplicate improvement name')
             tasks[key]=[]
             by_id[e['task']]=key
         if e['task'] in by_id:
@@ -48,29 +50,17 @@ def state(events):
 def phase(events):
     if not events:
         return 'research',None
-    if len(events)==1:
-        return 'start',None
-    owner=None
-    for e in events:
-        if e['event']=='claim':
-            owner=e['by']
-        if e['event'] in ('release','reopen'):
-            owner=None
-    last=events[-1]
-    prefix=events[0]['request'].removesuffix('research')
-    if last['event']=='complete':
-        verified = (len(events)>=4 and last['request'].startswith(prefix+'finish.')
-                    and events[-2]['event']=='update' and events[-2]['request'].startswith(prefix+'pass.')
-                    and events[-2]['by']==last['by'] and '\nChecked ' in events[-2]['text']
-                    and any(e['request'].startswith(prefix+'start.') and e['event']=='claim'
-                            and e['by']==last['by'] for e in events))
-        return ('done' if verified else 'unverified'),owner
-    if not owner:
-        return 'start',None
-    return ('finish' if last['request'].startswith(prefix+'pass.') else 'check'),owner
+    if events[-1]['id'] in review.LEGACY:
+        return 'done',events[-1]['by']
+    try:
+        panel=review.Panel(events)
+        return panel.phase(),panel.owner
+    except (ValueError,KeyError,IndexError,TypeError):
+        return 'unverified',None
 
 def blockers(events):
-    return [key for key,items in state(events).items() if phase(items)[0]!='done' and len(items)>1]
+    return [key for key,items in state(events).items()
+            if phase(items)[0]!='done' and any(e['event']!='update' for e in items[1:])]
 
 def require(ok,why):
     if not ok:
@@ -78,10 +68,10 @@ def require(ok,why):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['status','research','start','check','finish','gate'])
+    p.add_argument('action',choices=['status','research','start','check','finish','gate','packet','review','answer'])
     p.add_argument('name',nargs='?')
     for option in ['agent','at','title','source','finding','alternative','rollback','goal',
-                   'probe','change','revision']:
+                   'probe','change','revision','role','runner','issue','disposition']:
         p.add_argument('--'+option)
     p.add_argument('--baseline',type=Path)
     a=p.parse_args()
@@ -93,6 +83,14 @@ def main():
         for key,items in tasks.items():
             step,owner=phase(items)
             print(key,step,owner or '-',items[0]['task'],items[0]['text'].splitlines()[0])
+            if step not in ('done','unverified'):
+                panel=review.Panel(items)
+                if step in ('design','review','answer'):
+                    print('   Missing',panel.missing(),'findings',panel.open)
+                if panel.history:
+                    print('   Reports',sum('role' in x for x in panel.history),
+                          'blocks',sum(x.get('verdict')=='block' for x in panel.history),
+                          'disputes',sum(x.get('disposition')=='dispute' for x in panel.history))
             if step!='done':
                 print('  ',items[-1]['text'] or 'Run the recorded reproduction and check the acceptance test.')
         if a.action=='gate':
@@ -103,7 +101,8 @@ def main():
     prefix='improve.'+a.name+'.'
     steps=tasks.get(a.name,[])
     todo,owner=phase(steps)
-    require(a.action==todo or (a.action=='check' and todo=='finish'),f'Next step: {todo}')
+    require(a.action==todo or (a.action in ('packet','review') and todo in ('design','review','answer'))
+            or (a.action=='check' and todo in ('review','finish')),f'Next step: {todo}')
     def append(stage,op,*args):
         key=prefix+stage+('' if stage=='research' else '.'+str(events[-1]['seq']))
         result=json.loads(run('--agent',a.agent,'--at',head,'--request',key,op,*args))
@@ -123,13 +122,34 @@ def main():
         require(len({a.finding,a.alternative,a.rollback,a.goal})==4,'Give distinct findings, alternatives, rollback and acceptance criteria')
         passed,observed=guard.probe(a.probe,a.baseline.resolve())
         require(not passed,'Baseline already passes. Supply a failing reproduction before proposing work.')
-        detail=(f'{a.title}\nSource: {a.source}\nFinding: {a.finding}\nAlternative: {a.alternative}'
+        base=review.revision()
+        detail=(f'{a.title}\nReview base {base}\nSource: {a.source}\nFinding: {a.finding}\nAlternative: {a.alternative}'
                 f'\nRollback: {a.rollback}\nReproduction: {observed}\n{stamp}\nBefore {code()}')
         append('research','create',detail,a.goal)
         return
     task=steps[0]['task']
     original=steps[0]['text'].splitlines()
+    panel=review.Panel(steps)
+    if a.action in ('packet','review','answer'):
+        if a.action=='answer':
+            body=dict(issue=a.issue,disposition=a.disposition,reason=a.change)
+            panel.answer(a.agent,body,head)
+            label=f'Finding {a.issue} {a.disposition}'
+        else:
+            packet=panel.packet(steps,a.role)
+            if a.action=='packet':
+                print(json.dumps(packet,ensure_ascii=False))
+                return
+            body=review.collect(packet,a.runner)
+            panel.vote(a.agent,body,events[-1]['seq']+1)
+            require(review.revision()==(panel.base if panel.design else panel.tip),'Reviewer changed source.')
+            label=f"{a.role} review {body['verdict']}"
+        append(a.action,'update',task,label+'\n'+json.dumps(body,ensure_ascii=False),
+               'Inspect pending findings and missing roles with improve.py status. A response always needs independent verification.')
+        return
     if a.action=='start':
+        require(not panel.design or review.revision()==panel.base,'Design base changed.')
+        require(a.agent not in panel.reviewers,'Reviewer cannot implement this proposal.')
         require(binding() in original and 'Before '+code() in original,
                 'Baseline, probe, controls or source changed. Research the new baseline before starting.')
         append('start','claim',task)
@@ -143,6 +163,9 @@ def main():
     proof=f'Checked {current} | executable {guard.digest(CLI)}'
     if a.action=='check':
         require(a.change and len(a.change.strip())>=20,'Describe the experiment and its limits with --change')
+        tip=review.revision()
+        review.patches(panel.base,tip)
+        require(not panel.repair or panel.tip!=tip,'Commit the fix before rechecking.')
         try:
             passed,observed=guard.probe(a.probe,CLI)
             if not passed:
@@ -150,19 +173,23 @@ def main():
             if 'Before '+current in original and guard.digest(CLI)==guard.digest(a.baseline):
                 raise ValueError('No changed implementation to evaluate')
             summary=guard.compare(a.baseline.resolve(),CLI)
-            if stamp!=binding() or current!=code() or not proof.endswith(guard.digest(CLI)):
+            if review.revision()!=tip or stamp!=binding() or current!=code() or not proof.endswith(guard.digest(CLI)):
                 raise ValueError('Inputs changed during evaluation')
         except (ValueError, OSError, sp.SubprocessError) as err:
             append('blocked','update',task,f'Blocked experiment. {a.change}\n{err}',
                    'Keep the prior implementation. Investigate the failure and rerun the same check before acceptance.')
             raise SystemExit(f'Blocked: {err}')
-        append('pass','update',task,f'{a.change}\n{observed}\n{summary}\n{proof}',
-               'Review the diff, commit the checked code separately and cite the tested commit when finishing.')
+        append('pass','update',task,f'Revision {tip}\n{a.change}\n{observed}\n{summary}\n{proof}',
+               'Collect all five independent assessments of this commit before finishing.')
     else:
-        require(proof in steps[-1]['text'].splitlines(),'Stale check. Run check again on the exact candidate.')
+        require(a.revision==panel.tip==review.revision(),'Use the reviewed Git revision and a clean worktree.')
+        require(proof in panel.checked['text'].splitlines(),'Stale check. Run check again on the exact candidate.')
         require(a.revision and re.fullmatch('[0-9a-f]{40}',a.revision),'Supply --revision with the tested commit')
-        append('finish','complete',task,f'Reviewed {a.revision} against the research and check at event {steps[-1]["seq"]}.',
-               f'{proof}. Reproduction, behavior suites and cost limits passed. See event {steps[-1]["seq"]} for measurements.')
+        append('finish','complete',task,f'Reviewed {a.revision} against the research and check at event {panel.checked["seq"]}.',
+               f'{proof}. Reproduction, behavior suites and cost limits passed. See event {panel.checked["seq"]} for measurements.')
 
 if __name__=='__main__':
-    main()
+    try:
+        main()
+    except (ValueError,OSError,sp.SubprocessError) as exc:
+        raise SystemExit(str(exc))
