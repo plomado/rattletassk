@@ -209,7 +209,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 **If the head moved**, run `rattletassk since OLD_ID`. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.
 
-**Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. `--by` defaults to `USER` or `local`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
+**Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. Without `--by`, the CLI uses `USER`. If it is unset, writes use `local`. In 0.4.1 an undecodable login could also become `local`. Use an explicit worker ID on that release. Newer source refuses that write and accepts an explicit `--by NAME`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
 
 ## Commands
 

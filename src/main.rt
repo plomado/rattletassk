@@ -270,7 +270,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let mut task_scope = false;
     let mut named = false;
     let mut i = 0;
-    let mut actor = env::var("USER").unwrap_or("local".to_string());
+    let mut actor = String::new();
     let mut expected = String::new();
     let mut key = String::new();
     while i < argv.len() && argv[i].starts_with("--") {
@@ -398,6 +398,16 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         op,
         "verify" | "read" | "history" | "list" | "since" | "story"
     );
+    // Resolve implicit identity before opening the log or returning a retry.
+    // Only an absent login may use the historical fallback.
+    if writing && op != "repair-tail" && !named {
+        actor = match env::var_os("USER") {
+            None => "local".to_string(),
+            Some(value) => value.into_string().unwrap_or_else(|_| {
+                fail("USER is not UTF-8. Nothing changed. Put --by NAME before the command with your worker ID.")
+            }),
+        };
+    }
     if task_scope
         && (!matches!(op, "claim" | "update" | "complete" | "release" | "reopen")
             || target.len() != 32

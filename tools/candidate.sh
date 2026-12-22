@@ -54,6 +54,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tests/probes/parsecost.py "$cli"
   python3 tests/probes/errors.py "$cli"
   python3 tests/probes/refusals.py "$cli"
+  python3 tests/probes/login_bytes.py "$cli"
   python3 tests/probes/frames.py "$cli"
   python3 tests/probes/story_lines.py "$cli"
   python3 tests/claim_race.py "$cli"
