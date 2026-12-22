@@ -55,10 +55,27 @@ fn arguments(line: &str) -> Option<Vec<String>> {
 }
 
 #[derive(Default)]
+enum Receipts {
+    #[default]
+    Inline,
+    Rows,
+    Guides,
+}
+
+fn guide_table() -> String {
+    let mut entries = Vec::new();
+    for op in ["init","create","claim","update","release","complete","reopen","note","decision"] {
+        let hint = crate::coach::guidance(op,"{task}");
+        entries.push(format!("\"{}\":\"{}\"",op,escape(&hint)));
+    }
+    format!("{{\"receipts\":\"guides\",\"guides\":{{{}}}}}",entries.join(","))
+}
+
+#[derive(Default)]
 pub struct Session {
     heads: Labels,
     tasks: Labels,
-    rows: bool,
+    receipts: Receipts,
 }
 
 impl Session {
@@ -75,16 +92,20 @@ impl Session {
     pub fn receipt(&mut self, event: &Event, id: &str, base: &str, replay: bool) -> String {
         let head = self.heads.bind("H",id);
         let task = if event.task.is_empty() { String::new() } else { self.tasks.bind("T",&event.task) };
+        // Ambiguous outcomes and intervening changes always need a full object.
+        if !replay && base == event.prev && !matches!(self.receipts, Receipts::Inline) {
+            let hint = match self.receipts {
+                Receipts::Guides => event.op.clone(),
+                _ => crate::coach::guidance(&event.op,&task),
+            };
+            return format!("[\"accepted\",\"{}\",\"{}\",\"{}\"]",head,task,escape(&hint));
+        }
         let code = if replay { "replayed" } else { "accepted" };
         let next = if replay {
             format!("Original receipt. Run since {} before further work.",head)
         } else {
             crate::coach::guidance(&event.op,&task)
         };
-        // Ambiguous outcomes and intervening changes always need a full object.
-        if self.rows && !replay && base == event.prev {
-            return format!("[\"accepted\",\"{}\",\"{}\",\"{}\"]",head,task,escape(&next));
-        }
         let gap = if base != event.prev {
             format!(",\"reviewSince\":\"{}\"",self.heads.bind("H",base))
         } else { String::new() };
@@ -96,11 +117,15 @@ impl Session {
         let mut read = vec!["--agent".to_string(), "session".to_string(), a[0].clone()];
         match (a[0].as_str(),a.len()) {
             ("receipts",2) => {
-                self.rows = match a[1].as_str() {
-                    "inline" => false,
-                    "rows" => true,
-                    _ => return Err("Use receipts inline or rows.".to_string()),
+                self.receipts = match a[1].as_str() {
+                    "inline" => Receipts::Inline,
+                    "rows" => Receipts::Rows,
+                    "guides" => Receipts::Guides,
+                    _ => return Err("Use receipts inline, rows or guides.".to_string()),
                 };
+                if matches!(self.receipts, Receipts::Guides) {
+                    return Ok(guide_table());
+                }
                 return Ok(format!("{{\"receipts\":\"{}\"}}",a[1]));
             }
             ("story",1) => (),

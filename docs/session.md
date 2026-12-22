@@ -41,3 +41,23 @@ The input is a restricted JSON array of up to eight strings. Send literal UTF-8 
 ## Opt in to shorter success replies
 
 Send `["receipts","rows"]` and wait for `{"receipts":"rows"}`. Each ordinary success becomes an array containing `"accepted"`, head, task (empty for a project event) and the complete next instruction. Keep handling objects for errors, replays, snapshots and any success with `reviewSince`. If the server rejects negotiation, keep using objects. Switch back with `["receipts","inline"]`. Restarting also restores the default.
+
+### Reuse guidance across many writes
+
+Use `["receipts","guides"]` only when the client can keep the returned guidance in context. The acknowledgement contains `"receipts":"guides"` and a `guides` object keyed by operation. Keep that object for this process. For example, `["accepted","H3","T1","claim"]` means to follow the claim instruction for T1. It tells the worker to read history, explain the customer impact and test, and record discoveries and reproducible evidence.
+
+A client can restore the exact instruction locally with this decoder. Pass all object replies through unchanged, including any `reviewSince`. Use the acknowledged mode. An unknown key or malformed response means stop and reconcile against the project before retrying.
+
+```python
+def decode(reply, ack):
+    if isinstance(reply, dict):
+        return reply
+    code, head, task, instruction = reply
+    if code != "accepted" or ack["receipts"] not in ("rows", "guides"):
+        raise ValueError("Unexpected receipt")
+    if ack["receipts"] == "guides":
+        instruction = ack["guides"][instruction].replace("{task}", task)
+    return dict(code=code, head=head, task=task, next=instruction)
+```
+
+Never substitute inside project text. Reissue the handshake if the table drops out of context. Switch to rows or inline when each instruction needs to be self-contained. Expanding every reply before putting it in a model prompt costs the repeated text again. The [measurement](../bench/tokens.md#reusing-the-coaching) counts what crosses the session interface.
