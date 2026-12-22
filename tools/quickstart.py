@@ -29,7 +29,24 @@ def validate(page, version):
         raise ValueError('Incorrect owner or version')
 
 
+def check_reference():
+    reference=(ROOT/'README.md').read_text().split('## Commands\n',1)[-1].split('## How agents improve')[0]
+    home=introduction()
+    for heading in ('Text limit','When a command fails','Missing receipt or interrupted copy'):
+        anchor='#'+heading.lower().replace(' ','-')
+        if ('### '+heading not in reference.splitlines() or ']('+anchor+')' not in reference
+                or '](commands.md'+anchor+')' not in home):
+            raise ValueError('Check both routes to '+heading)
+    limit=reference.split('### Text limit\n')[1].split('### ')[0]
+    errors=reference.split('### When a command fails\n')[1].split('### ')[0]
+    if 'up to 65,536 bytes (64 KiB) of decoded UTF-8' not in limit:
+        raise ValueError('Confirm the event byte limit in README.md')
+    if 'at least three characters from the ID' not in errors:
+        raise ValueError('Confirm the minimum prefix in README.md')
+
+
 def run(cli):
+    check_reference()
     version = sp.check_output([cli,'--version'],text=True,timeout=10).split()[-1]
     page = introduction()
     validate(page,version)

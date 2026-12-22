@@ -1,6 +1,12 @@
 # Changelog
 
+### Before switching builds
+
+Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
+
 ## Unreleased
+
+- Storage and output errors now distinguish full destinations from broken pipes. After a missing receipt, inspect the log before repeating any write.
 
 - Migrated to Plomado's [100 user checks](what-people-hate-about-software.md) for improvement proposals, independent design and user reviews, and review replay. Packaging and publication readiness now run the first-use check. Existing project formats remain readable.
 

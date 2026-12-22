@@ -1,6 +1,8 @@
 # rattletassk
 
-**Agents should do the work and keep the project up to date. You shouldn't have to watch a task board to make that happen.**
+Two agents are checking a backup. One finds that photo 183 won’t open. The agent records the failed restore and the decision to keep the old disk in `project.jsonl`. The next agent runs `rattletassk story` offline and knows which photo to retry and which disk to leave alone. For a reminder to yourself, a note may be enough.
+
+[Build on x86-64 Linux](#build-and-test), then run `bash examples/first-project.sh` from the checkout. This [practice project](examples/first-project.sh) takes a festival name, a decision and a task. Expect `OK 3`, a head ID and a new temporary folder. Your own project stays untouched.
 
 rattletassk is intentionally headless. The agent claims work, records what it learned, checks the result and leaves the next agent enough context to continue. You should hear from it when a decision needs your judgment. A board is an optional extra that someone else can build from the file.
 
@@ -40,7 +42,7 @@ When the worker says “done,” the CLI asks what it checked and what it observ
 
 ![Terminal showing a vague completion refused and a corrected 1,002-row result accepted](docs/images/cli-2.png)
 
-These are real terminal sessions using disposable data. [Run the evidence example](examples/demo.py) to see the CSV comparison.
+These screenshots show **0.2.0** on disposable data. The second image shows `needs_detail` for request `test-1`. The worker keeps that key, reports 1,002 matches and zero duplicates, and receives a saved completion. Current coaching uses different wording. To repeat the exercise after building, run `python3 examples/demo.py evidence` from the checkout. This example includes a decision. The script uses `--agent` to create and claim the export task, then tries `complete` with just “done”. The demo prints the prompt to explain the check and result. The script reads the CSV back, compares all 1,002 invoice IDs including duplicates and retries with the check and result. The final story has five events and only one completion.
 
 ## Short references for agents
 
@@ -205,6 +207,8 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 ## Commands
 
+[Text limit](#text-limit) · [Fix a refused command](#when-a-command-fails) · [Recover a missing receipt](#missing-receipt-or-interrupted-copy)
+
 **Before repairing a log**, stop all writers and back up the entire file in another folder. Run `rattletassk verify` without changing anything. Only an **unterminated** final record can be removed. Inspect the reported byte offset and length in the backup. The repair saves those exact bytes beside the original as `project.jsonl.tail-…` before truncating. Keep both copies and the fragment. A complete bad line or a shorter file that still verifies needs reconciliation with a trusted copy. Neither is a torn tail. Never run repair on a file just because a receipt is missing.
 
 On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) onward, use `rattletassk create --help` for usage. Put `--` immediately after the command to save a literal help flag, as in `rattletassk note -- --help`. The latter saves a note. On older builds use only `rattletassk --help` for help. The version number alone cannot distinguish the two 0.4.0 builds.
@@ -235,12 +239,16 @@ A worker who already owns a task gets a reminder to check current decisions befo
 
 The context view requires a UTF-8 directory name without control characters. It records no paths in the project. Ordinary list output works without that restriction.
 
+### Text limit
+
+One event holds up to 65,536 bytes (64 KiB) of decoded UTF-8 text, including any labels and newlines added by coaching. Split a longer report into meaningful observations. The file can contain many such events.
+
 ### When a command fails
 
 These examples use the revised 0.4.0 source. Earlier builds may report `invalid transition or different owner` for all three completion failures.
 
 - **No project.jsonl here.** Open the project folder, or start a new one with rattletassk init 'My photos'. Nothing changed. In a new empty directory, run `rattletassk init 'My photos'`, then `rattletassk verify`. Expect `OK 1` and a head ID. Run `rattletassk story` to see the project name. For an existing project, locate the original file before doing anything else.
-- **story numbers are local references.** Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed. If you see `create #2 [abc123…]`, copy the entire ID without brackets. Use `rattletassk history ID` to check the title. The old message `need a task prefix` means you need at least three characters from the ID. Use the full ID for writes.
+- **story numbers are local references.** Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed. If you see `create #2 [abc123…]`, copy the entire ID without brackets. Use `rattletassk history ID` to check the title. With a bare number like `history 3`, the message `need a task prefix` means you need at least three characters from the ID. Use the full ID for writes.
 - **since needs a saved head ID.** Run rattletassk verify first. Use rattletassk read 3 only if the count is at least 3 and you trust this copy. That prints events after the third. A story number is local to this file. Run rattletassk story to review the project. For a saved head, use all 64 lowercase hexadecimal characters from an earlier verify. If you saved a head from a previous read, use `rattletassk since HEAD` with that ID to detect a different history.
 - **cursor not in project history; check for a fork or truncation** means this file lacks the head you supplied. Stop writing. Compare the folder, project story and last known good copy. Keep both histories and resolve differences before continuing. Substituting the current head skips this check.
 - **Task is open. Nothing changed.** Check rattletassk story first. If the work is yours, run `rattletassk --at HEAD claim ID` with the head and task ID shown. If stale, read story again. Give a separate claim its own request key if using keys. Repeat the check and submit your evidence against the new head. Keep the same `--by NAME` on both commands if you use it.
@@ -289,7 +297,7 @@ The following rules describe the canonical record.
 - `event` is the command name. `task` is 128 random bits in lowercase hex, or an empty string for project events. `text` holds up to 64 KiB of decoded UTF-8.
 - `id` is SHA-256 over the exact line prefix ending **after the closing quote of the text value**, before the comma introducing `id`. [The independent encoder](tests/check.py) specifies this byte for byte. Reordering keys, pretty-printing or converting line endings breaks the format.
 
-**Recovery.** Back up the file before intervening. An incomplete final line halts replay. Inspect it, then use the reported last valid digest for explicit repair. A separate `project.jsonl.tail-…` file holds the removed bytes. A bad complete line, invalid transition or broken chain stops replay. Recover from a known good copy and reconcile outstanding receipts. Never sort, concatenate or automatically merge divergent logs.
+**Recovery.** Back up the file before intervening. An incomplete final line halts replay. Inspect it, then use the reported last valid digest for explicit repair. A separate `project.jsonl.tail-…` file holds the removed bytes. A bad complete line, duplicate event, invalid transition or broken chain stops replay. No record is skipped. Never remove a complete line to make the rest load. Recover from a known good copy and reconcile outstanding receipts. Never sort, concatenate or automatically merge divergent logs.
 
 **Limits.** File locks coordinate cooperating processes on one local filesystem. Editors, Git checkouts and cloud sync can bypass those locks. Stop writers before switching copies. Keep a known head outside the log to detect a valid-looking rollback. An actor who can rewrite the entire file can recompute the chain. Keep secrets out. A crashed worker's claim persists until released. There is no automatic takeover.
 
@@ -333,6 +341,19 @@ At a million events the log was 284 MB. Peak reported verification RSS reached 3
 ## Build and test
 
 Use x86-64 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
+
+Before building, open the checkout root and run these read-only checks in Bash. Expect `Linux x86_64` and a path per tool. A standard user needs a writable checkout, temporary folder and home for the wrapper cache.
+
+```bash
+uname -sm
+for tool in bash cp mv mkdir mktemp rm cat dirname env chmod readlink find sort sha256sum cut rattle-run python3; do
+  command -v "$tool" || echo "Missing $tool"
+done
+test -r VERSION && test -d src && test -d proofs && test -w . && test -w "${TMPDIR:-/tmp}" && test -w "${XDG_CACHE_HOME:-$HOME}" || echo "Check checkout and folder permissions"
+python3 --version
+```
+
+Stop on a missing requirement or an unexpected system. Check that any existing bin directory is writable. Add the extracted wrapper distribution’s `bin` directory to your PATH and keep the bundled libraries and toolchain together. If you lack the base utilities or permission to run the toolchain, ask the machine administrator for a Linux build environment. For the comparison and benchmark, also check `command -v rustc sed cc`.
 
 ```bash
 bash build.sh rattle

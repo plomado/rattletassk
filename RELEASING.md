@@ -66,7 +66,7 @@ Place the manifest at the staging root as `SOURCE.sha256`. Supply the reviewed c
 ## Candidate checklist
 
 1. Choose a version. Use a patch for compatible fixes and a minor for new capabilities. During 0.x, flag breaking changes in a new minor with explicit migration and rollback instructions. A file schema revision is a separate decision.
-2. Update the single [VERSION](VERSION) file. Both compilers consume it. Move reviewed changes from Unreleased into a dated [changelog](CHANGELOG.md) entry.
+2. Update the single [VERSION](VERSION) file. Both compilers consume it. Move reviewed changes from Unreleased into a dated [changelog](CHANGELOG.md) entry. Keep the compatibility check at the top and repeat it when comparing old and new copies.
 3. On x86-64 Linux build both binaries and run the commands below. Confirm that the Rattle verdict completed. Never substitute an unproved build.
 4. Check the original log with both versions on copies. Record limitations, timings, checksums, and the test environment. Verify README examples and screenshots against the release candidate.
 5. Assemble the versioned tarball with the executable, runtime notices, quick start, examples and SHA256SUMS. Extract it into a new directory, verify hashes, rerun tests and check `--version`. Keep the archive digest alongside it.
@@ -81,7 +81,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
-  for probe in edition help errors delivery queue manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
+  for probe in edition help errors delivery wayfinding queue manual_example first_use; do python3 "tests/probes/$probe.py" "$exe"; done
   python3 tools/quickstart.py "$exe"
   for check in literal claim_race manual_rename; do python3 "tests/$check.py" "$exe"; done
   python3 tests/probes/release_plan.py "$exe"

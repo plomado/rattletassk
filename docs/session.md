@@ -1,5 +1,7 @@
 # One session per agent
 
+**0.4.0 is on hold.** Start with `rattletassk --version` and `rattletassk --help`. On 0.2.0 use `rattletassk story` for a one-shot handoff. Two candidates report the same version. On an unknown build, even `create --help` can write a task. [Build the revised source](../README.md#build-and-test) before using this guide. Test the session in a disposable folder first.
+
 Build from source and run `rattletassk session` in the project directory. The released 0.2.0 binary predates this command. An agent keeps its own process open and exchanges one UTF-8 JSON line at a time. There is no shared service, label file or background worker. The lock is released between commands. Every operation still replays the file.
 
 ## Try the handoff

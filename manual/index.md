@@ -10,6 +10,8 @@ Rattletassk keeps that history in one plain-text file, `project.jsonl`. Run `rat
 
 **The 0.4.0 release is on hold.** Use `rattletassk --help` if you are unsure which build you have. On 0.2.0 and the original 0.4.0 candidate, `create --help` can save a task. The [revised source](https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f) makes command help read-only. Both candidates report the same version.
 
+[Fix a refused command](commands.md#when-a-command-fails) · [Find the text limit](commands.md#text-limit) · [Recover a missing receipt](commands.md#missing-receipt-or-interrupted-copy)
+
 ## Try a first project
 
 [Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It creates a disposable project, stops on the first error and prints the folder on its last line. If setup fails, fix the temporary directory and rerun the script from the checkout.
