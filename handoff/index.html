@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterlight · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="../agents/">Agent workflow</a><a href="../commands/">CLI reference</a><a href="../sessions/">Sessions</a><a href="../review/">Adversarial review</a><a href="./" aria-current="page">Afterlight</a><a href="../benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="what-could-the-next-worker-take-over">What could the next worker take over?<a class="headerlink" href="#what-could-the-next-worker-take-over" title="Permanent link">&para;</a></h1>
+<p>A fresh agent received the original 999-event Afterlight file, its offline website and access to Rattletassk 0.2.0. It had no prior conversation. Its assignment was to report what mattered before editing, make one useful reversible change, exercise it and leave evidence. The customer and the previous day are fictional. The agent session, file changes and browser checks happened. This was a next-shift exercise in the same work session.</p>
+<h2 id="the-open-list-missed-two-launch-obligations">The open list missed two launch obligations<a class="headerlink" href="#the-open-list-missed-two-launch-obligations" title="Permanent link">&para;</a></h2>
+<p>The three open items covered artwork rights, live box-office inventory and the director’s authorization. The worker also found that nobody had reconciled the times and language information against independent theater sheets. All 101 route checks could pass with an incorrect source time. It found the outstanding accessibility review, too. Events 1001 and 1002 give each obligation its own acceptance criteria. All five remain open. A passing preview grants no authority to publish.</p>
+<h2 id="what-changed">What changed<a class="headerlink" href="#what-changed" title="Permanent link">&para;</a></h2>
+<p>A parent could save the Saturday repeat of Borrowed Light, but the printed plan only gave the start and duration. The worker reused the dialog finish calculation for saved rows. It checked every detail and every available plan selection, preserved the newsletter link to sold-out Friday and released the task when it could not run a browser. See the <a href="https://github.com/plomado/rattletassk/blob/main/examples/morning/continuation.jsonl">actual continuation</a>, especially 1005–1008.</p>
+<p>A second worker took the claim and ran Chrome 157.0.8103.38 on Linux. From the Friday link, only Saturday was selectable. After reload, both the saved view and extracted PDF showed The Annex, 10:15 pm to 11:22 pm Fort Worth time and the no-reservation warning. A separate three-film PDF kept both Thursday finishes and one overlap warning. No physical printer, real ticket provider, assistive device or source schedule was tested.</p>
+<h2 id="measurement">Measurement<a class="headerlink" href="#measurement" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>From start</th>
+<th style="text-align: right;">Wall time</th>
+<th style="text-align: right;">Cumulative recorded tool output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First assessment</td>
+<td style="text-align: right;">25 s</td>
+<td style="text-align: right;">8,663 tokens</td>
+</tr>
+<tr>
+<td>Agent stopped after releasing the task</td>
+<td style="text-align: right;">141 s</td>
+<td style="text-align: right;">12,276 tokens</td>
+</tr>
+</tbody>
+</table>
+<p>The agent used targeted extracts. It did not ingest the entire chronology. The first five recorded outputs ended at 05:53:26 UTC on December 22, 2026. The 22 outputs ended at 05:55:22. Each was counted separately with js-tiktoken 1.0.21 and o200k_base. These counts exclude the prompt, generated text, reasoning, tool calls, model overhead and later independent browser work. This is one observation with no matched Backlog.md worker. It establishes neither typical cost nor an autonomous production launch. It used the existing CLI, so it cannot establish that a worker follows cached coaching as well as a repeated instruction.</p>
+<h2 id="reproduce-from-a-clean-checkout">Reproduce from a clean checkout<a class="headerlink" href="#reproduce-from-a-clean-checkout" title="Permanent link">&para;</a></h2>
+<p>Run from the repository root on Linux with Node, patch, sha256sum and the built CLI.</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">RATTLETASSK</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/bin/rattletassk"</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>bash<span class="w"> </span>examples/morning/replay.sh
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># With playwright-core on NODE_PATH, Chrome at CHROME and pdftotext on PATH</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>bash<span class="w"> </span>examples/morning/replay.sh<span class="w"> </span>--browser
+</span></code></pre></div>
+<p>The script creates a new temporary folder, applies the <a href="https://github.com/plomado/rattletassk/blob/main/examples/morning/website.patch">website diff</a>, verifies its digest and reconstructs one project file. It verifies all 1,011 events against the expected head. The suffix begins at 1000 and only belongs after the frozen <a href="https://github.com/plomado/rattletassk/blob/main/examples/afterlight/project.jsonl">original</a>. Never append it to an active project. The browser option runs the original route suite and a separate Saturday PDF assertion.</p>
+<p>For a blind repeat, give another worker only the original two files and a CLI. Withhold this page, the continuation and the tests. Record the assessment before disclosing the five obligations. Repeat with the same prompt, information and tool budget on any comparison system. Track missed obligations and changes in customer behavior alongside time and context cost.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

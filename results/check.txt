@@ -1,8 +1,0 @@
-rattletassk PASS lifecycle, Unicode/escaping, CAS, retry, receipts, history and independent SHA-256
-rattletassk PASS divergence, corruption, killed writer, tail backup and lock blocking
-rattletassk PASS 50 contenders, one accepted claim and 49 rejected
-rattletassk PASS ambiguous IDs rejected
-rattletassk-rust PASS lifecycle, Unicode/escaping, CAS, retry, receipts, history and independent SHA-256
-rattletassk-rust PASS divergence, corruption, killed writer, tail backup and lock blocking
-rattletassk-rust PASS 50 contenders, one accepted claim and 49 rejected
-rattletassk-rust PASS ambiguous IDs rejected

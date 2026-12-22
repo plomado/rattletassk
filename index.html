@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start here · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="./manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="./"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./" aria-current="page">Start here</a><a href="./agents/">Agent workflow</a><a href="./commands/">CLI reference</a><a href="./sessions/">Sessions</a><a href="./review/">Adversarial review</a><a href="./handoff/">Afterlight</a><a href="./benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="one-file-for-the-next-agent">One file for the next agent<a class="headerlink" href="#one-file-for-the-next-agent" title="Permanent link">&para;</a></h1>
+<p>Rattletassk is a headless task manager. A single <code>project.jsonl</code> records what the customer asked for, what changed, what failed and what still needs a decision. Each accepted event points to its predecessor.</p>
+<h2 id="try-a-first-project">Try a first project<a class="headerlink" href="#try-a-first-project" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/plomado/rattletassk#build-and-test">Build the candidate</a> on Linux. Start in the checkout with the binary at <code>bin/rattletassk</code>. These commands create a disposable project.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">rt</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/bin/rattletassk"</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span><span class="s2">"</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>init<span class="w"> </span><span class="s2">"Afterlight preview"</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>decision<span class="w"> </span><span class="s2">"The plan is a reminder. Only the box office can reserve seats."</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>create<span class="w"> </span><span class="s2">"Keep the Saturday screening available when Friday sells out"</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>story
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>verify
+</span></code></pre></div>
+<p>A new worker can read the project from the beginning. When the history gets too large, use a verified earlier head with <code>since</code>, or read a single task with <code>history</code>. Keep the full file as the record.</p>
+<h2 id="can-another-worker-take-over">Can another worker take over?<a class="headerlink" href="#can-another-worker-take-over" title="Permanent link">&para;</a></h2>
+<p>A worker received a festival website and 999 events. The open list showed three unresolved decisions. The full history revealed two more. The worker changed the printed schedule, then handed the remaining browser check to someone who could run it.</p>
+<p><a href="handoff/">Follow the handoff</a> or <a href="agents/">see how agents claim work</a>.</p>
+<h2 id="check-the-costs">Check the costs<a class="headerlink" href="#check-the-costs" title="Permanent link">&para;</a></h2>
+<p><a href="benchmarks/">Compare 993 commands</a> across Rattletassk and Backlog.md, including elapsed time, CPU, peak memory and storage. The <a href="https://github.com/plomado/rattletassk/blob/main/bench/tokens.md">agent token comparison</a> measures a separate session protocol.</p>
+<h2 id="maintain-the-project">Maintain the project<a class="headerlink" href="#maintain-the-project" title="Permanent link">&para;</a></h2>
+<p>Read the <a href="commands/">CLI reference</a>, <a href="sessions/">session protocol</a> and <a href="review/">review process</a>. The released 0.2.0 executable predates sessions and compact storage. Use the candidate for those features.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

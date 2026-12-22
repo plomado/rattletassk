@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLI reference · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="../agents/">Agent workflow</a><a href="./" aria-current="page">CLI reference</a><a href="../sessions/">Sessions</a><a href="../review/">Adversarial review</a><a href="../handoff/">Afterlight</a><a href="../benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="cli-reference">CLI reference<a class="headerlink" href="#cli-reference" title="Permanent link">&para;</a></h1>
+<h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>session</code></td>
+<td>0.4.0 candidate. Exchange JSON lines with short labels and compact receipts.</td>
+</tr>
+<tr>
+<td><code>init NAME</code></td>
+<td>Start a new history. Refuse to replace an initialized project.</td>
+</tr>
+<tr>
+<td><code>init NAME --compact</code></td>
+<td>0.4.0 candidate. Start a smaller v2 log. All writers and readers need the new build.</td>
+</tr>
+<tr>
+<td><code>create TITLE</code></td>
+<td>Open a task. The receipt contains its permanent ID.</td>
+</tr>
+<tr>
+<td><code>claim ID</code>, <code>release ID</code></td>
+<td>Take an open task or relinquish your own claim.</td>
+</tr>
+<tr>
+<td><code>update ID TEXT</code></td>
+<td>Add an observation to an unfinished task. Other workers can contribute.</td>
+</tr>
+<tr>
+<td><code>complete ID EVIDENCE</code></td>
+<td>Owner only. Store nonempty evidence text and clear the claim.</td>
+</tr>
+<tr>
+<td><code>reopen ID REASON</code></td>
+<td>Return a completed task to the open pool.</td>
+</tr>
+<tr>
+<td><code>decision TEXT</code>, <code>note TEXT</code></td>
+<td>Record a project-level choice or observation.</td>
+</tr>
+<tr>
+<td><code>read</code>, <code>read N</code></td>
+<td>All events by default, or those after sequence N. A number alone cannot detect forks.</td>
+</tr>
+<tr>
+<td><code>since HEAD</code>, <code>history ID</code></td>
+<td>Events after an exact digest or all events for one task.</td>
+</tr>
+<tr>
+<td><code>story</code></td>
+<td>Every event with short references, followed by the head ID.</td>
+</tr>
+<tr>
+<td><code>list</code>, <code>list --json</code></td>
+<td>Full task view. JSON includes total, head, owner, status and creation and last-event sequences.</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>Replay check with record count and head digest.</td>
+</tr>
+<tr>
+<td><code>--at HEAD verify</code></td>
+<td>Also require the exact expected tip.</td>
+</tr>
+<tr>
+<td><code>repair-tail --at HEAD</code></td>
+<td>Save and remove only an unterminated suffix after a valid prefix.</td>
+</tr>
+</tbody>
+</table>
+<p>Write options precede the command. Quote multiword arguments. Treat any nonzero exit as failure or uncertain delivery. Normal write receipts are the complete JSON event on stdout. Diagnostic messages go to stderr.</p>
+<h2 id="how-the-file-works">How the file works<a class="headerlink" href="#how-the-file-works" title="Permanent link">&para;</a></h2>
+<p>The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect <a href="https://github.com/plomado/rattletassk/blob/main/project.jsonl">our own log</a> for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.</p>
+<p><strong>Optional compact storage, available in source.</strong> For a new project run <code>rattletassk init "Festival preview" --compact</code>. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.</p>
+<p><strong>Compatibility.</strong> The released 0.2.0 binary cannot read v2. The new build expands v2 before checking the original digests, which adds decoding work and a temporary in-memory copy. One-shot CLI commands use full hexadecimal IDs. <code>read</code>, <code>since</code>, <code>history</code> and write receipts emit canonical v1. To export, stop writers, keep the original and redirect <code>rattletassk read</code> into a new directory's empty <code>project.jsonl</code>. Verify both heads before using the copy. Never redirect into the active file.</p>
+<p>The following rules describe the canonical record.</p>
+<ul>
+<li><code>v</code> is 1. <code>seq</code> counts from 1. <code>prev</code> is <code>root</code> for the first event and the preceding event ID thereafter. <code>at</code> is Unix time in seconds.</li>
+<li><code>by</code> and <code>request</code> use 1–96 ASCII letters, digits or <code>-_.@</code>. The request namespace spans the project.</li>
+<li><code>event</code> is the command name. <code>task</code> is 128 random bits in lowercase hex, or an empty string for project events. <code>text</code> holds up to 64 KiB of decoded UTF-8.</li>
+<li><code>id</code> is SHA-256 over the exact line prefix ending <strong>after the closing quote of the text value</strong>, before the comma introducing <code>id</code>. <a href="https://github.com/plomado/rattletassk/blob/main/tests/check.py">The independent encoder</a> specifies this byte for byte. Reordering keys, pretty-printing or converting line endings breaks the format.</li>
+</ul>
+<p><strong>Recovery.</strong> Back up the file before intervening. An incomplete final line halts replay. Inspect it, then use the reported last valid digest for explicit repair. A separate <code>project.jsonl.tail-…</code> file holds the removed bytes. A bad complete line, invalid transition or broken chain stops replay. Recover from a known good copy and reconcile outstanding receipts. Never sort, concatenate or automatically merge divergent logs.</p>
+<p><strong>Limits.</strong> File locks coordinate cooperating processes on one local filesystem. Editors, Git checkouts and cloud sync can bypass those locks. Stop writers before switching copies. Keep a known head outside the log to detect a valid-looking rollback. An actor who can rewrite the entire file can recompute the chain. Keep secrets out. A crashed worker's claim persists until released. There is no automatic takeover.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

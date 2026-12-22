@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benchmarks · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="../agents/">Agent workflow</a><a href="../commands/">CLI reference</a><a href="../sessions/">Sessions</a><a href="../review/">Adversarial review</a><a href="../handoff/">Afterlight</a><a href="./" aria-current="page">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="afterlight-on-linux">Afterlight on Linux<a class="headerlink" href="#afterlight-on-linux" title="Permanent link">&para;</a></h1>
+<p>Rattletassk 0.4.0 candidate and Backlog.md 2.0.5 each processed <strong>993 commands</strong>. The median of three complete runs was <strong>3.237 s</strong> and <strong>54.885 s</strong> respectively. Both made 974 logical file changes. Rattletassk kept one file (510,591 bytes). Backlog.md kept 318 (482,208 bytes). Storage favored Backlog.md.</p>
+<p><img alt="Elapsed time by operation" src="../operations.svg" /></p>
+<h2 id="how-to-read-the-results">How to read the results<a class="headerlink" href="#how-to-read-the-results" title="Permanent link">&para;</a></h2>
+<p>Each row sums all calls of that kind within a run before taking its median. The total uses the medians of complete runs, so summing the displayed rows can give a different result. Time ratio divides Backlog.md elapsed time by Rattletassk elapsed time. The last two columns give Rattletassk first, then Backlog.md. Lower measurements are better. Peak memory uses the maximum child RSS in each group.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align: right;">Calls</th>
+<th style="text-align: right;">Rattletassk ms</th>
+<th style="text-align: right;">Backlog.md ms</th>
+<th style="text-align: right;">Time ratio</th>
+<th style="text-align: right;">CPU ms (RT / BL)</th>
+<th style="text-align: right;">Peak MiB (RT / BL)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1.48</td>
+<td style="text-align: right;">22.25</td>
+<td style="text-align: right;">15.06×</td>
+<td style="text-align: right;">0.6 / 22.5</td>
+<td style="text-align: right;">0.38 / 38.38</td>
+</tr>
+<tr>
+<td>create</td>
+<td style="text-align: right;">317</td>
+<td style="text-align: right;">694.47</td>
+<td style="text-align: right;">13009.88</td>
+<td style="text-align: right;">18.73×</td>
+<td style="text-align: right;">475.0 / 16325.4</td>
+<td style="text-align: right;">3.05 / 51.75</td>
+</tr>
+<tr>
+<td>claim</td>
+<td style="text-align: right;">314</td>
+<td style="text-align: right;">1175.07</td>
+<td style="text-align: right;">19715.76</td>
+<td style="text-align: right;">16.78×</td>
+<td style="text-align: right;">972.4 / 24860.6</td>
+<td style="text-align: right;">3.34 / 52.00</td>
+</tr>
+<tr>
+<td>update</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">116.02</td>
+<td style="text-align: right;">1705.42</td>
+<td style="text-align: right;">14.70×</td>
+<td style="text-align: right;">95.5 / 2138.0</td>
+<td style="text-align: right;">3.34 / 52.00</td>
+</tr>
+<tr>
+<td>complete</td>
+<td style="text-align: right;">314</td>
+<td style="text-align: right;">1174.64</td>
+<td style="text-align: right;">19674.11</td>
+<td style="text-align: right;">16.75×</td>
+<td style="text-align: right;">971.1 / 24754.7</td>
+<td style="text-align: right;">3.34 / 52.25</td>
+</tr>
+<tr>
+<td>list</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">50.36</td>
+<td style="text-align: right;">811.16</td>
+<td style="text-align: right;">16.11×</td>
+<td style="text-align: right;">49.2 / 1003.3</td>
+<td style="text-align: right;">3.34 / 54.00</td>
+</tr>
+<tr>
+<td>detail</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">18.28</td>
+<td style="text-align: right;">394.17</td>
+<td style="text-align: right;">21.56×</td>
+<td style="text-align: right;">17.7 / 488.7</td>
+<td style="text-align: right;">3.32 / 51.75</td>
+</tr>
+<tr>
+<td>total</td>
+<td style="text-align: right;">993</td>
+<td style="text-align: right;">3236.56</td>
+<td style="text-align: right;">54884.88</td>
+<td style="text-align: right;">16.96×</td>
+<td style="text-align: right;">2580.2 / 69020.8</td>
+<td style="text-align: right;">3.34 / 54.00</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>Run <code>bash bench/run.sh bin/rattletassk /tmp/afterlight-new</code> from the repository root with a new destination. The <a href="https://github.com/plomado/rattletassk/blob/main/bench/results/0.4.0/suite.json">recorded inputs and six samples</a> include the fixture, driver, meter and binary digests. Regenerate the table or chart with <code>python3 bench/suite.py bench/results/0.4.0/suite.json</code> and optionally <code>--chart</code>.</p>
+<p>We adapted <a href="https://quixote.sh/benchmarks/">Quixote's benchmark method</a>. Before retaining timings, both engines completed a separate verification run against the same 317-task reference. The driver checks titles, final statuses and each task's description, acceptance, notes and completion evidence, normalizing whitespace. Every measured pair repeats those checks. Tool order alternates. A partial run or different operation sequence fails the report. The private scratch output also retains one timing per command.</p>
+<p>Each sample covers a fresh process per command through exit. Project inventory and verification outside the CLI are excluded. The preflight warms caches. These are standard CLI workflows. A history and a task view return different detail, and a claim in Backlog.md is a status and assignment edit. The benchmark does not certify identical semantics, contention safety, reasoning quality or time saved by a person. Two repeatable editorial workflows account for 200 tasks.</p>
+<p>One Linux VM exposed four logical CPUs. No exclusive physical-core pinning, quiet-host guarantee, hardware scaling claim or multi-machine comparison. Session token costs are a <a href="https://github.com/plomado/rattletassk/blob/main/bench/tokens.md">separate experiment</a>.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

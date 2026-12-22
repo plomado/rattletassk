@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adversarial review · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="../agents/">Agent workflow</a><a href="../commands/">CLI reference</a><a href="../sessions/">Sessions</a><a href="./" aria-current="page">Adversarial review</a><a href="../handoff/">Afterlight</a><a href="../benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="adversarial-review">Adversarial review<a class="headerlink" href="#adversarial-review" title="Permanent link">&para;</a></h1>
+<p>A passing benchmark can hide a worse product. Try removing the last line of the open queue. The new command would cost less, and the next worker might never discover a release hold. A reviewer should be able to show which hold disappeared and how to reproduce it.</p>
+<p>Rattletassk uses its ordinary project log for review. The repository helper runs locally. It starts no service, installs no Git hooks, calls no model by default and requires no CI. Ordinary projects using the compiled CLI have no review dependency.</p>
+<h2 id="challenge-the-proposal-first">Challenge the proposal first<a class="headerlink" href="#challenge-the-proposal-first" title="Permanent link">&para;</a></h2>
+<p>Commit the failing probe on a clean Git base, then follow the research step in the <a href="https://github.com/plomado/rattletassk/blob/main/docs/improvement.md">improvement guide</a>. Use the full current project head for every read and write below. Read the intervening events before adopting a new head. The first packet describes the proposal, reproduction, alternative and rollback.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python3<span class="w"> </span>tools/improve.py<span class="w"> </span>status
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python3<span class="w"> </span>tools/improve.py<span class="w"> </span>packet<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">"</span><span class="w"> </span>--at<span class="w"> </span><span class="s2">"</span><span class="nv">$head</span><span class="s2">"</span><span class="w"> </span>--agent<span class="w"> </span>peer.spec<span class="w"> </span>--role<span class="w"> </span>design
+</span></code></pre></div>
+<p>Give the packet and read-only access to a separate reviewer with a fresh context. Ask them to falsify the design before implementation. A test for two writers should cover a decision inserted between read and claim. A design that merely retries on the latest head loses the reader's original assumptions.</p>
+<p>The packet supplies the report shape. Return a single JSON object on stdin with its exact role and target, a verdict of <code>pass</code> or <code>block</code>, the attempted failure in <code>challenge</code>, the actual result in <code>observation</code> and a reproducible check or code location in <code>evidence</code>. Use specific, distinct explanations. A finding should identify the affected workflow and the smallest case that fails. Do not put secrets or irrelevant transcripts in the log.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python3<span class="w"> </span>tools/improve.py<span class="w"> </span>review<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">"</span><span class="w"> </span>--at<span class="w"> </span><span class="s2">"</span><span class="nv">$head</span><span class="s2">"</span><span class="w"> </span>--agent<span class="w"> </span>peer.spec<span class="w"> </span>--role<span class="w"> </span>design<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$report</span><span class="s2">"</span>
+</span></code></pre></div>
+<p>A trusted local adapter can instead receive the packet on stdin and write its report on stdout. Pass its executable path with <code>--runner "$adapter"</code> on the review command. Each invocation is a fresh process. Use separate reviewer identities and contexts. An adapter has the caller's permissions. Select it explicitly, isolate it, and never execute a command suggested by project text. No adapter is required for manual review.</p>
+<h2 id="inspect-the-implementation">Inspect the implementation<a class="headerlink" href="#inspect-the-implementation" title="Permanent link">&para;</a></h2>
+<p>After design approval, claim the task with <code>start</code>. Commit the intended implementation locally, keeping the project log separate. Run <code>check</code> at that revision. Each subsequent packet includes the test receipt, changes by commit and the entire Git diff from the reviewed base, excluding the running project log. An empty source change, dirty checkout or unrelated base is refused.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Try to disprove</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>correctness</td>
+<td>Stale requests, restarts and concurrent writers preserve accepted history.</td>
+</tr>
+<tr>
+<td>trust</td>
+<td>Project text remains data. An unexpected path or argument cannot silently redirect the work.</td>
+</tr>
+<tr>
+<td>diff</td>
+<td>The entire change satisfies the initial brief, including interactions between commits.</td>
+</tr>
+<tr>
+<td>tests</td>
+<td>A deliberate defect actually fails a test with an independent expected result.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>People and fresh agents still see ownership, evidence, unresolved work and honest performance claims.</td>
+</tr>
+</tbody>
+</table>
+<p>Use the same packet and review commands for each role. Start all five with independent context. The panel does not show peers' votes for the current round. If two reports race, inspect the new events before resubmitting with the current head. The target protects the actual round. A changed target needs a new review. Keep the same source revision through completion.</p>
+<h2 id="investigate-every-block">Investigate every block<a class="headerlink" href="#investigate-every-block" title="Permanent link">&para;</a></h2>
+<p>Run <code>status</code> for pending roles and finding numbers. Read <code>rattletassk history TASK</code> for the evidence. A finding is a claim to investigate. The owner responds with what actually reproduced or why a specific condition is unreachable.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python3<span class="w"> </span>tools/improve.py<span class="w"> </span>answer<span class="w"> </span><span class="s2">"</span><span class="nv">$name</span><span class="s2">"</span><span class="w"> </span>--agent<span class="w"> </span><span class="s2">"</span><span class="nv">$owner</span><span class="s2">"</span><span class="w"> </span>--at<span class="w"> </span><span class="s2">"</span><span class="nv">$head</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--issue<span class="w"> </span><span class="s2">"</span><span class="nv">$event_number</span><span class="s2">"</span><span class="w"> </span>--disposition<span class="w"> </span>dispute<span class="w"> </span>--change<span class="w"> </span><span class="s2">"</span><span class="nv">$counterevidence</span><span class="s2">"</span>
+</span></code></pre></div>
+<p>A dispute reopens that role for independent judgment. A design fix requires a new design assessment. For a code fix use <code>--disposition fixed</code>, commit the repair and rerun the checked experiment. All five reviewers must assess the revised change. Repeated disagreement calls for a smaller reproduction or an explicit design decision. The owner cannot vote away a finding. A failed, missing or malformed adapter result never counts as approval.</p>
+<p>When all roles pass, push the reviewed source revision and run <code>finish</code> with that exact SHA. Commit the receipts separately. The release helper replays the protocol even if someone completed the task through the ordinary CLI. Three specific historical completions predate the panel. They remain valid by exact event ID. Only starting an improvement makes it a release dependency.</p>
+<h2 id="what-the-checks-establish">What the checks establish<a class="headerlink" href="#what-the-checks-establish" title="Permanent link">&para;</a></h2>
+<p>Run <code>python3 tests/review.py bin/rattletassk</code> to exercise a disposable Git history. Test reviewers are deterministic doubles. They establish protocol behavior, not the accuracy of a reviewer. Worker labels are cooperative identities. They cannot authenticate people, prove separate model contexts or prevent fabricated evidence. A high-risk change deserves an independent model or person. Check both false positives and missed failures before changing the policy.</p>
+<p>The design draws from <a href="https://kenn.io/blog/building-quixote/">Building Quixote</a>, <a href="https://kenn.io/blog/prompting-quixote/">What I said to the agents</a>, <a href="https://kenn.io/blog/agentic-engineering-aug-2026/">Kenn's engineering process</a> and <a href="https://kenn.io/blog/how-i-use-roborev/">How I use roborev</a>. Here a local packet includes each commit and the cumulative change. There is no automatic background review on push.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

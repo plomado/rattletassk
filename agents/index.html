@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent workflow · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="./" aria-current="page">Agent workflow</a><a href="../commands/">CLI reference</a><a href="../sessions/">Sessions</a><a href="../review/">Adversarial review</a><a href="../handoff/">Afterlight</a><a href="../benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="agent-workflow">Agent workflow<a class="headerlink" href="#agent-workflow" title="Permanent link">&para;</a></h1>
+<h2 id="several-agents-on-one-computer">Several agents on one computer<a class="headerlink" href="#several-agents-on-one-computer" title="Permanent link">&para;</a></h2>
+<p>Processes can share a login and a single local file. Create one worker ID per agent and retain it for that worker's entire assignment. A session restart must recover the same ID to release or complete its claim. Labels alone are not authentication.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">sky</span><span class="o">=</span><span class="k">$(</span>rattletassk<span class="w"> </span>worker<span class="w"> </span>sky<span class="k">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># After reading the project, use the exact head and full task ID from that snapshot.</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>rattletassk<span class="w"> </span>--agent<span class="w"> </span><span class="s2">"</span><span class="nv">$sky</span><span class="s2">"</span><span class="w"> </span>--task-at<span class="w"> </span><span class="s2">"</span><span class="nv">$head</span><span class="s2">"</span><span class="w"> </span>--request<span class="w"> </span><span class="s2">"</span><span class="nv">$sky</span><span class="s2">.take"</span><span class="w"> </span>claim<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Guard</th>
+<th>When to use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--at HEAD</code></td>
+<td>Default for agents. Any new event requires review. Use it when tasks share inputs or dependencies.</td>
+</tr>
+<tr>
+<td><code>--task-at HEAD</code></td>
+<td>Opt in for independent work on an existing task. The base must be present. The CLI permits only intervening changes to other tasks. Any change to this task, a project decision or a project note stops the proposal.</td>
+</tr>
+</tbody>
+</table>
+<p>The CLI serializes acceptance under one file lock and checks the current owner. It cannot infer whether two tasks touch the same code. Keep request keys unique across the whole project. Recorded <code>prev</code> points to the actual predecessor. The original task-scoped base is not a separate field in v1.</p>
+<p><a href="https://github.com/plomado/rattletassk/blob/main/results/parallel.txt">50 workers under the same login</a> each claimed a different task from the same snapshot. All 50 updates succeeded. When they raced for one task, exactly one won. A project decision invalidated all 50 pending proposals. Try <code>python3 examples/parallel.py 50</code> after building. Separate clones and synchronized copies do not share a lock.</p>
+<h2 id="how-an-agent-should-work">How an agent should work<a class="headerlink" href="#how-an-agent-should-work" title="Permanent link">&para;</a></h2>
+<p><strong>Start with <code>rattletassk --agent worker-7 story</code>.</strong> Read every event in order. This view keeps all event text, actors and sequence numbers. Each task's first line includes its permanent ID. Later lines use the creation sequence as a local reference, such as <code>#4</code>. Use the hex ID or a unique prefix in commands. The final line gives the exact head. For our 17-event project this took 2,886 bytes instead of 6,835 bytes of JSONL. We measured bytes. Token savings depend on the model.</p>
+<p><code>--agent NAME</code> must come first. It enables local, deterministic guidance. Every guarded write needs <code>--at HEAD</code> or <code>--task-at HEAD</code>, plus <code>--request KEY</code>. Use <code>root</code> for a new project's first head. Normal data and accepted event receipts stay on stdout. Read stderr too. A coaching response is one JSON object with <code>code</code>, <code>head</code>, <code>message</code> and <code>next</code>. An empty head means no verified snapshot is being reported. No extra instructions are written to your repo.</p>
+<p><strong>Example.</strong> An agent tries to close a task with “done”. The CLI exits 1, writes no event and asks two questions.</p>
+<blockquote>
+<p>What exactly did you test? What result did you observe?</p>
+</blockquote>
+<p>The same request key is still available. The worker can answer with two short quoted arguments. If it has no evidence, it should update the task instead. Here's what each agent command asks for.</p>
+<table>
+<thead>
+<tr>
+<th>Agent input</th>
+<th>What the next worker gets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create TITLE [ACCEPTANCE]</code></td>
+<td>A specific task and an optional check for success</td>
+</tr>
+<tr>
+<td><code>decision CHOICE WHY</code></td>
+<td>The choice and the constraint behind it</td>
+</tr>
+<tr>
+<td><code>update ID OBSERVATION [NEXT]</code></td>
+<td>A finding and an optional next step</td>
+</tr>
+<tr>
+<td><code>complete ID CHECK RESULT</code></td>
+<td>What was checked and what the worker actually saw</td>
+</tr>
+<tr>
+<td><code>reopen ID EXPECTED ACTUAL</code></td>
+<td>The expected behavior and the regression</td>
+</tr>
+</tbody>
+</table>
+<p>These fields are stored together as readable text so older clients can still replay the file. The checks reject blank or repeated answers, common placeholders and some flag-shaped values. They don't judge the truth or relevance of a claim. The human CLI still accepts single-string evidence. For a real workflow, inspect the cited evidence.</p>
+<p><strong>Leave a useful handoff.</strong> The unreleased coach asks how the customer is affected, what assumption changed, which check would reproduce the issue and what remains uncertain. It flags a few generic requests and blanket assurances. A paragraph saying everything works can still lack evidence. A precise one-line blocker can save the next worker hours.</p>
+<p>The checks are phrase heuristics. Specific-looking filler can pass, and concrete reports can be misclassified. The CLI never validates a real-world claim. Record the scenario, outcome and limits in your own words. If the assignment is unfinished, keep it open or write an update before releasing it.</p>
+<p><strong>Try a guarded write.</strong> Continue the disposable example above in Bash with jq. In an actual handoff, review the history before using the head from that snapshot.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>agent<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"</span><span class="nv">$rt</span><span class="s2">"</span><span class="w"> </span>--agent<span class="w"> </span>worker-7<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nv">history_json</span><span class="o">=</span><span class="k">$(</span>agent<span class="w"> </span><span class="nb">read</span><span class="k">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="nv">head_id</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-sr<span class="w"> </span><span class="s1">'last.id'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="s2">"</span><span class="nv">$history_json</span><span class="s2">"</span><span class="k">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">task</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-sr<span class="w"> </span><span class="s1">'map(select(.event=="create")) | last.task'</span><span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="s2">"</span><span class="nv">$history_json</span><span class="s2">"</span><span class="k">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">receipt</span><span class="o">=</span><span class="k">$(</span>agent<span class="w"> </span>--at<span class="w"> </span><span class="s2">"</span><span class="nv">$head_id</span><span class="s2">"</span><span class="w"> </span>--request<span class="w"> </span>launch-claim-1<span class="w"> </span>claim<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span><span class="k">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nv">claim_id</span><span class="o">=</span><span class="k">$(</span>jq<span class="w"> </span>-r<span class="w"> </span>.id<span class="w"> </span><span class="o">&lt;&lt;&lt;</span><span class="s2">"</span><span class="nv">$receipt</span><span class="s2">"</span><span class="k">)</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>agent<span class="w"> </span>--at<span class="w"> </span><span class="s2">"</span><span class="nv">$claim_id</span><span class="s2">"</span><span class="w"> </span>--request<span class="w"> </span>launch-note-1<span class="w"> </span>update<span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="s2">"The previous test stopped after compilation"</span><span class="w"> </span><span class="s2">"Launch the packaged app next"</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>agent<span class="w"> </span>since<span class="w"> </span><span class="s2">"</span><span class="nv">$claim_id</span><span class="s2">"</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>agent<span class="w"> </span><span class="nb">history</span><span class="w"> </span><span class="s2">"</span><span class="nv">$task</span><span class="s2">"</span>
+</span></code></pre></div>
+<p>Wait for a successful claim before acting. Keep unrelated work outside the lock. Give a returning worker its last known ID only if it still has the context from that read. For a fresh worker use a full read.</p>
+<p><strong>If the reply gets lost</strong>, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. Reusing the key for a different action fails.</p>
+<p><strong>If the head moved</strong>, run <code>rattletassk since OLD_ID</code>. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.</p>
+<p><strong>Outside agent mode, if you omit <code>--at</code></strong>, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits <code>--request</code>, it generates a new key each time. For automation supply a head guard and a stable key. <code>--by</code> defaults to <code>USER</code> or <code>local</code>. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>

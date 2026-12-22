@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sessions · Rattletassk</title>
+<meta name="description" content="A project history for the next agent.">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<header><div><a class="logo" href="../"><b>›_</b> rattletassk</a><span>CLI manual</span><a class="repo" href="https://github.com/plomado/rattletassk">GitHub ↗</a></div></header>
+<div class="layout">
+<nav aria-label="Manual"><small>DOCUMENTATION</small>
+<a href="./..">Start here</a><a href="../agents/">Agent workflow</a><a href="../commands/">CLI reference</a><a href="./" aria-current="page">Sessions</a><a href="../review/">Adversarial review</a><a href="../handoff/">Afterlight</a><a href="../benchmarks/">Benchmarks</a>
+<small>PROJECT</small>
+<a href="https://github.com/plomado/rattletassk/blob/main/CHANGELOG.md">Changelog ↗</a>
+<a href="https://github.com/plomado/rattletassk/tree/main/examples">Examples ↗</a>
+</nav>
+<main>
+<div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
+<h1 id="one-session-per-agent">One session per agent<a class="headerlink" href="#one-session-per-agent" title="Permanent link">&para;</a></h1>
+<p>Build from source and run <code>rattletassk session</code> in the project directory. The released 0.2.0 binary predates this command. An agent keeps its own process open and exchanges one UTF-8 JSON line at a time. There is no shared service, label file or background worker. The lock is released between commands. Every operation still replays the file.</p>
+<h2 id="try-the-handoff">Try the handoff<a class="headerlink" href="#try-the-handoff" title="Permanent link">&para;</a></h2>
+<p>In an empty directory, start the session and send each request after reading the previous response. The following inputs assume a successful run without other writers. A real client must use the labels it receives.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>["write","lead","root","festival.start","init","Afterlight festival preview","--compact"]
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>["write","lead","H1","festival.repeat","create","Keep the Saturday screening available when Friday sells out. Parents planning a weekend visit were seeing a warning for the whole film.","Friday shows sold out. Saturday still offers a working calendar action for the same film."]
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>["task","editor","H2","repeat.take","claim","T1"]
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>["history","T1"]
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>["write","editor","H3","repeat.find","update","T1","The badge used film capacity for both dates. A check for the Friday warning still passed when Saturday disappeared.","Read availability from each screening and test both actions together at 375 px."]
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>["write","editor","H4","repeat.verify","complete","T1","Opened the film at 375 px with Friday full, then followed its Saturday link without a reload. Repeated with the old film flag as a negative control.","Friday showed sold out and Saturday exported the right date. The old flag hid Saturday. The external box office was outside this offline test."]
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>["since","H3"]
+</span></code></pre></div>
+<p>The last request returns the two new events with the complete observation and evidence. For an existing project, begin with <code>["story"]</code>. Use the returned <code>head</code> for the next proposal. A snapshot row contains sequence, actor, operation, task label and text, in that order. Project notes have an empty task label. The one-shot <code>read</code> command provides full IDs, timestamps and request keys.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>["story"]</code></td>
+<td>Read the entire verified chronology and bind the current head.</td>
+</tr>
+<tr>
+<td><code>["since","H3"]</code></td>
+<td>Read all later events or report a missing cursor. No changes gives an empty array.</td>
+</tr>
+<tr>
+<td><code>["history","T1"]</code></td>
+<td>Read one task. Its snapshot head covers the whole project. Review intervening project decisions with <code>since</code> before advancing your working base.</td>
+</tr>
+<tr>
+<td><code>["write",worker,head,key,op,...]</code></td>
+<td>Strict project guard. Use <code>root</code> only for init. The remaining arguments follow agent mode.</td>
+</tr>
+<tr>
+<td><code>["task",worker,head,key,op,task,...]</code></td>
+<td>Independent task guard. Accept changes to other tasks. Reject changes to this task, decisions and project notes.</td>
+</tr>
+</tbody>
+</table>
+<p>The input is a restricted JSON array of up to eight strings. Send literal UTF-8 with standard escapes for backslash, quote, newline, carriage return and tab. In Python use <code>json.dumps(args, ensure_ascii=False)</code>. The process reads until EOF.</p>
+<h2 id="what-to-do-with-a-reply">What to do with a reply<a class="headerlink" href="#what-to-do-with-a-reply" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>accepted</strong> carries the new head, a task label when applicable and coaching in <code>next</code>. The full event is saved once. If <code>reviewSince</code> appears, read from that older label to see the intervening events.</li>
+<li><strong>stale</strong> leaves the log unchanged. Run <code>since</code> with the original label. Review the new facts before deciding whether to proceed. A missing cursor can indicate another branch.</li>
+<li><strong>needs_detail</strong>, <strong>usage</strong>, <strong>invalid_scope</strong>, <strong>invalid</strong> and <strong>rejected</strong> require correction. A failed proposal does not reserve a new request key.</li>
+<li><strong>replayed</strong> returns the original receipt head. Later work may already exist. Use <code>since</code> before continuing.</li>
+<li>A fatal I/O or verification error may end the session. If a receipt was lost, inspect the verified log for the request key before attempting another write. Within a live session, retry the same proposal and key. After restart recover full IDs from the one-shot CLI and verify the original base before retrying.</li>
+</ul>
+<p><strong>Labels belong to one running process.</strong> An agent can call a revision H1 while another calls that same revision H3. Never send labels across processes, store them for a later session, or derive them from event numbers. Keep the worker identity and request keys stable. A new process starts with empty label tables and may reuse names. The engine expands each label back to the original full ID before applying the ordinary write checks. See <a href="https://github.com/plomado/rattletassk/blob/main/tests/session.py">the concurrent session test</a>.</p>
+<h2 id="opt-in-to-shorter-success-replies">Opt in to shorter success replies<a class="headerlink" href="#opt-in-to-shorter-success-replies" title="Permanent link">&para;</a></h2>
+<p>Send <code>["receipts","rows"]</code> and wait for <code>{"receipts":"rows"}</code>. Each ordinary success becomes an array containing <code>"accepted"</code>, head, task (empty for a project event) and the complete next instruction. Keep handling objects for errors, replays, snapshots and any success with <code>reviewSince</code>. If the server rejects negotiation, keep using objects. Switch back with <code>["receipts","inline"]</code>. Restarting also restores the default.</p>
+<h3 id="reuse-guidance-across-many-writes">Reuse guidance across many writes<a class="headerlink" href="#reuse-guidance-across-many-writes" title="Permanent link">&para;</a></h3>
+<p>Use <code>["receipts","guides"]</code> only when the client can keep the returned guidance in context. The acknowledgement contains <code>"receipts":"guides"</code> and a <code>guides</code> object keyed by operation. Keep that object for this process. For example, <code>["accepted","H3","T1","claim"]</code> means to follow the claim instruction for T1. It tells the worker to read history, explain the customer impact and test, and record discoveries and reproducible evidence.</p>
+<p>A client can restore the exact instruction locally with this decoder. Pass all object replies through unchanged, including any <code>reviewSince</code>. Use the acknowledged mode. An unknown key or malformed response means stop and reconcile against the project before retrying.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">decode</span><span class="p">(</span><span class="n">reply</span><span class="p">,</span> <span class="n">ack</span><span class="p">):</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">reply</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>        <span class="k">return</span> <span class="n">reply</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">code</span><span class="p">,</span> <span class="n">head</span><span class="p">,</span> <span class="n">task</span><span class="p">,</span> <span class="n">instruction</span> <span class="o">=</span> <span class="n">reply</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">if</span> <span class="n">code</span> <span class="o">!=</span> <span class="s2">"accepted"</span> <span class="ow">or</span> <span class="n">ack</span><span class="p">[</span><span class="s2">"receipts"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"rows"</span><span class="p">,</span> <span class="s2">"guides"</span><span class="p">):</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unexpected receipt"</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="k">if</span> <span class="n">ack</span><span class="p">[</span><span class="s2">"receipts"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"guides"</span><span class="p">:</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">instruction</span> <span class="o">=</span> <span class="n">ack</span><span class="p">[</span><span class="s2">"guides"</span><span class="p">][</span><span class="n">instruction</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="si">{task}</span><span class="s2">"</span><span class="p">,</span> <span class="n">task</span><span class="p">)</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">code</span><span class="o">=</span><span class="n">code</span><span class="p">,</span> <span class="n">head</span><span class="o">=</span><span class="n">head</span><span class="p">,</span> <span class="n">task</span><span class="o">=</span><span class="n">task</span><span class="p">,</span> <span class="nb">next</span><span class="o">=</span><span class="n">instruction</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Never substitute inside project text. Reissue the handshake if the table drops out of context. Switch to rows or inline when each instruction needs to be self-contained. Expanding every reply before putting it in a model prompt costs the repeated text again. The <a href="https://github.com/plomado/rattletassk/blob/main/bench/tokens.md#reusing-the-coaching">measurement</a> counts what crosses the session interface.</p>
+<footer>Rattletassk &nbsp; / &nbsp; Built with <a href="https://zensical.org/">Zensical</a></footer>
+</main></div>
+</body></html>
