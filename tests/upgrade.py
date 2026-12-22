@@ -1,5 +1,7 @@
 """Real release writes → new claims and recovery → old reader/writer on a checked export."""
 from pathlib import Path
+
+expected_version = "rattletassk " + (Path(__file__).resolve().parents[1]/"VERSION").read_text().strip()
 import json, os, subprocess as sp, sys, tempfile
 
 if len(sys.argv) not in (4,5):
@@ -14,7 +16,7 @@ def run(exe,*args,ok=True):
     assert p.returncode==int(not ok),(args,p)
     return p.stdout
 assert sp.check_output([old,'--version']).strip()==b'rattletassk 0.2.0'
-assert sp.check_output([cli,'--version']).strip()==b'rattletassk 0.4.0'
+assert sp.check_output([cli,'--version']).strip()==expected_version.encode()
 for fmt in ([],['--compact']):
     with tempfile.TemporaryDirectory() as tmp:
         work=Path(tmp)/'studio'

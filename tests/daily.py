@@ -3,11 +3,13 @@ import ctypes as c
 import errno, json, os, subprocess as sp, sys, tempfile, time
 from pathlib import Path
 
+expected_version = "rattletassk " + (Path(__file__).resolve().parents[1]/"VERSION").read_text().strip()
+
 workflow_only=sys.argv[1:2]==['--workflow']
 if workflow_only:
     del sys.argv[1]
 released, prior, current = [Path(p).resolve() for p in sys.argv[1:]]
-assert [sp.check_output([p,'--version'],text=True).strip() for p in (released,current)] == ['rattletassk 0.2.0','rattletassk 0.4.0']
+assert [sp.check_output([p,'--version'],text=True).strip() for p in (released,current)] == ['rattletassk 0.2.0',expected_version]
 def invoke(cli, cwd, *args, fail=False):
     p=sp.run([cli,*args],cwd=cwd,capture_output=True,text=True,timeout=10)
     assert bool(p.returncode)==fail,(args,p.stderr)
