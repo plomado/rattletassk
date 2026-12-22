@@ -1,5 +1,7 @@
 # Follow-up on the 33 open checks
 
+The [follow-up on the five open checks](stress.md) includes the release decision, real Orca output, isolated installation, recovery trials and corrected release checks.
+
 December 22, 2026 · Linux x86-64 · unreleased 0.4.0 source
 
 The [original audit](README.md) preserves what was known before this work. This follow-up replaces only the 33 unverified judgments. **28 passed within scope. Five remain open** for first impressions, daily use, energy, screen reader experience and a clean device install. A pass below names the scope tested. A user study, battery measurement or assistive-device check requires separate evidence. No results here authorize a release.

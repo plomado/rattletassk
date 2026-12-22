@@ -1,5 +1,7 @@
 # Rattletassk 0.4.0 candidate
 
+The [new rehearsal and remaining sign-offs](frustrations/stress.md) cover source 58e65d6. The checks and digests below describe the earlier candidate.
+
 **On hold after the [first-use review](../../docs/verbs.md).** Verification reopened at [event 102](../../project.jsonl#L102). The earlier results below describe the original build and the checks available at that time.
 
 **Verified locally on Linux x86-64. CLI publication remains open.** The [public manual](https://plomado.github.io/rattletassk/) is independently deployed. No CLI release tag or hosted asset was created.
