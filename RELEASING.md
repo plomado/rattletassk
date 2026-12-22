@@ -1,6 +1,6 @@
 # Manual release process
 
-There is no CI/CD. A release is a deliberate snapshot. No action here triggers a deployment.
+Releases run manually without CI/CD. See the [0.3.0 candidate evidence](results/0.3.0/README.md) and [release task history](project.jsonl#L18-L33).
 
 ## Track the work in Rattletassk
 
