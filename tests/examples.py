@@ -23,6 +23,14 @@ with TemporaryDirectory() as directory:
     project = cwd / "folder with spaces"
     scripts = project / "examples"
     shutil.copytree(root / "examples", scripts)
+    def histories():
+        return {p: p.read_bytes() for p in cwd.rglob("project.jsonl")}
+
+    saved = histories()
+    if {p.parent.name for p in saved} != {"handoff", "conflict", "evidence", "parallel"}:
+        raise RuntimeError("Missing or unexpected saved example project")
+    for path in saved:
+        subprocess.run([binary, "verify"], cwd=path.parent, check=True, timeout=10)
     built = project / "bin/rattletassk"
     built.parent.mkdir()
     shutil.copy2(binary, built)
@@ -47,6 +55,6 @@ with TemporaryDirectory() as directory:
                     raise RuntimeError((layout, script, arg, result.stderr))
             elif result.returncode or marker not in result.stdout:
                 raise RuntimeError((layout, script, arg, result.stderr, result.stdout))
-        if list(cwd.rglob("project.jsonl")):
-            raise RuntimeError("An example left project history in the caller or package")
+        if histories() != saved:
+            raise RuntimeError("An example changed, removed or created project history")
         print(f"PASS {layout} ({len(cases)} examples)")
