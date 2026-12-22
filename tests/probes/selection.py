@@ -78,4 +78,24 @@ exec "$REAL_CLI" "$@"
          'retargeting a symlink after the initial read switched programs')
     p=ready('not-installed-rattletassk')
     need(p.returncode and 'not-installed-rattletassk' in p.stderr and 'Traceback' not in p.stderr,'missing CLI failed without recovery guidance')
+    # The improvement gate must inspect this same log, not a namesake in cwd.
+    selected.unlink()
+    selected.symlink_to(exe)
+    marker=folder/'picked-local'
+    here.write_text('#!/bin/sh\ntouch picked-local\nexit 79\n')
+    here.chmod(0o700)
+    expected='head '+json.loads(before.splitlines()[-1])['id']
+    for action in ('status','gate'):
+        def inspect(name):
+            return run(sys.executable,root/'tools/improve.py',action,RATTLETASSK=name)
+        for name in ('rattletassk',str(selected)):
+            p=inspect(name)
+            need(p.returncode==0 and p.stdout.splitlines()==[expected] and not marker.exists(),
+                 action+' picked the current directory instead of the selected CLI')
+        bad=inspect('absent-picker-probe')
+        need(bad.returncode and 'Cannot run' in bad.stderr and 'RATTLETASSK' in bad.stderr
+             and 'Traceback' not in bad.stderr,'no executable recovery instructions')
+        need(inspect('./rattletassk').returncode and marker.exists(),'explicit path ignored')
+        marker.unlink()
+    need(log.read_bytes()==before,'selection changed the log')
 print('PASS the selected program handles release reads, version, isolated help and the final guarded snapshot')
