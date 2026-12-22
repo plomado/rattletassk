@@ -115,6 +115,8 @@ fn locked_id(file: &File) -> String {
     })
 }
 
+// A prior creator can die after writing a readable init but before syncing
+// its name. No later process (including a retry) can infer that barrier.
 fn sync_dir(file: &File, hint: &str) {
     File::open(".")
         .unwrap_or_else(|err| locked_io(file, "open project directory", err, hint))
@@ -614,9 +616,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             return Err("request key already used for a different proposal".to_string());
         }
         file.sync_all().unwrap_or_else(|err| locked_io(&file, "sync retry", err, hint));
-        if op == "init" {
-            sync_dir(&file, hint);
-        }
+        sync_dir(&file, hint);
         check_path(&file);
         if let Err(err) = file.unlock() {
             drop(file);
@@ -806,9 +806,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                 .unwrap_or_else(|err| locked_io(&file, "append", err, hint));
             file.sync_all()
                 .unwrap_or_else(|err| locked_io(&file, "sync", err, hint));
-            if op == "init" {
-                sync_dir(&file, hint);
-            }
+            sync_dir(&file, hint);
             check_path(&file);
             if let Err(err) = file.unlock() {
                 drop(file);

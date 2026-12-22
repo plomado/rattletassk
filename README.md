@@ -133,6 +133,8 @@ These are design choices for a local engine. [Backlog.md](https://github.com/MrL
 
 ## Try it
 
+Before writing, use a readable project directory on a local filesystem that supports syncing files and directories. You also need write access to the log and permission to create files for initialization or recovery. A sync error can happen after an event becomes visible. Stop writers and preserve the file, proposal, original head and request key. Check storage health and verify a separate copy before retrying.
+
 Use a disposable directory. This preview targets local, cooperating writers on x86-64 Linux. [Build instructions](#build-and-test) are below.
 
 ```bash
@@ -259,7 +261,7 @@ These examples use the revised 0.4.0 source. Earlier builds may report `invalid 
 
 - **No space left on device** during append or sync means storage for the log may be full. Pause writers. Save the exact proposed command, evidence, actor, original head and request key. Free space elsewhere. Keep the original log and any incomplete tail. Run `rattletassk verify` and inspect `read` for the request key before retrying.
 - **Broken pipe** during stdout means the receiving program closed the stream. **No space left on device** during stdout can also mean only the receipt destination filled. Restore the receiver or use a writable destination. The project may already contain the event. A session ends on fatal I/O. Restart it, read the log and recover full IDs before acting.
-- Drain stdout and stderr together. If either stream fails, check the log even when the process returned an error. An `io_error` during `open project directory` can occur after init has written the first event. Restore access, verify and retry with the original request key. For repair, inspect the log and any `project.jsonl.tail-` fragments before acting.
+- Drain stdout and stderr together. If either stream fails, check the log even when the process returned an error. An `io_error` during `open project directory` can follow any append, including init, or a retry. Restore access and check storage health first. On an I/O error, preserve an independent copy and compare the last trusted head and outstanding requests before resuming. A subsequent successful sync cannot prove an earlier writeback error lost nothing. Reconcile and retry with the original request key. For repair, inspect the log and any `project.jsonl.tail-` fragments before acting.
 - After verification, retry only the identical proposal with the same request key and original guard. An accepted request returns its original receipt. A stale head calls for review. If you never supplied a key, compare the project history and evidence before deciding whether another write is necessary.
 
 ### Export a checked copy
@@ -285,7 +287,7 @@ A copy can stop exactly between events and still verify. Compare both successful
 
 ## How the file works
 
-The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
+The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and its containing directory under the lock, then releases the lock before returning the receipt. Returning an earlier receipt repeats both syncs. A readable first record does not prove the creator finished syncing the directory. The directory itself must already be durable in its parent. Independent agents can do the actual work concurrently.
 
 **Optional compact storage, available in source.** For a new project run `rattletassk init "Festival preview" --compact`. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.
 
