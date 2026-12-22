@@ -175,7 +175,12 @@ impl Session {
 pub fn run() {
     let mut session = Session::default();
     for line in std::io::stdin().lock().lines() {
-        let line = line.unwrap_or_else(|_| crate::fail("session input must be UTF-8"));
+        let line = line.unwrap_or_else(|err| {
+            if err.kind() == std::io::ErrorKind::InvalidData {
+                crate::fail("session input must be UTF-8");
+            }
+            crate::delivery_failure("session input", err, crate::KEY_RECOVERY)
+        });
         let mut hint = crate::READ_RECOVERY;
         let reply = arguments(&line)
             .ok_or_else(|| "Send one JSON array of UTF-8 strings per line.".to_string())
