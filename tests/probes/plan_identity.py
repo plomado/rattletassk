@@ -42,9 +42,12 @@ with tempfile.TemporaryDirectory() as d:
     resumed.check_returncode()
     assert path.read_bytes().startswith(b''.join(lines[:3])) and len(path.read_bytes().splitlines())==6
     verify=steps[2]
-    title=verify['text'].split('\\nAcceptance: ')[0]
+    title,criteria=verify['text'].split('\nAcceptance: ')
+    replacement=title+'\nAcceptance: Skip the restore test.'
+    assert criteria not in replacement and replacement.splitlines()[0]==title
+    suffix=verify['text']+'\\nAcceptance: Skip the restore test.'
     request=verify['request']
-    for wrong in ('v'+version+' / Choose a poster', title+'\\nAcceptance: Skip the restore test.'):
+    for wrong in ('v'+version+' / Choose a poster', suffix, replacement, steps[1]['text'], verify['text']+' '):
         path.write_bytes(b''.join(lines[:3]))
         save('--request',request,'create',wrong)
         # Complete four records including the unrelated one, leave publication open.
@@ -65,4 +68,6 @@ with tempfile.TemporaryDirectory() as d:
     path.write_bytes(lines[0])
     last=save('--request',steps[-1]['request'],'note','This key belongs to a note.')
     refuse('plan',last['request'],'--agent','pat','--at',last['id'])
+    refuse('status',last['request'])
+    refuse('ready',last['request'])
 print('PASS release roles and criteria checked before resume, status or readiness. Another worker can resume an exact plan.')
