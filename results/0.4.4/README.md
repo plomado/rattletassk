@@ -27,3 +27,5 @@ The fresh reader found the keep-disk decision in story and waited for the owner 
 The [public release](https://github.com/plomado/rattletassk/releases/tag/v0.4.4) is pinned to b5a5aad. The [publishing run](https://github.com/plomado/rattletassk/actions/runs/51072980791) uploaded the 273,198-byte kit and separate checksum. The [one-time workflow was removed](https://github.com/plomado/rattletassk/commit/4a27cc7940a5865e67198ad025e0e850b25bda91) after publication.
 
 Both independent Linux downloads matched the candidate and passed all three checks above in clean directories. An unprivileged Ubuntu Base install without Python reopened the practice log at `OK 2` twice, including with 0.2.0 first on PATH. See [the final receipt](../../project.jsonl#L645).
+
+For bugs found after this release, see the [reproductions, workarounds and source fixes](after-publication.md).

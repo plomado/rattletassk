@@ -6,6 +6,10 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- Sessions distinguish failed reads, write-only stdin, invalid UTF-8 and clean EOF. A failed reply stops the session before the next request. Check the log before retrying an uncertain write.
+- A refused worker gets a supported path to the current decision and owner. Invalid note keys get correction advice.
+- A contextual JSON listing fails before printing titles if its warning cannot be written. Failed agent feedback and read-only output streams now produce exit 1. See the [0.4.4 recovery notes and regression checks](results/0.4.4/after-publication.md).
+
 ## 0.4.4 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.4)
 
 On x86-64-v3 Linux, keep 0.4.3 until the copy checks above pass. Both versions read v1 and compact v2. No conversion is needed. For rollback, stop writers, preserve the latest file and compare a copy against the saved head with 0.4.3. When retrying on 0.4.3, use the saved task guard to review changes even if the old hint suggests the receipt.
