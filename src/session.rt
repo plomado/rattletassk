@@ -58,6 +58,7 @@ fn arguments(line: &str) -> Option<Vec<String>> {
 pub struct Session {
     heads: Labels,
     tasks: Labels,
+    rows: bool,
 }
 
 impl Session {
@@ -80,6 +81,10 @@ impl Session {
         } else {
             crate::coach::guidance(&event.op,&task)
         };
+        // Ambiguous outcomes and intervening changes always need a full object.
+        if self.rows && !replay && base == event.prev {
+            return format!("[\"accepted\",\"{}\",\"{}\",\"{}\"]",head,task,escape(&next));
+        }
         let gap = if base != event.prev {
             format!(",\"reviewSince\":\"{}\"",self.heads.bind("H",base))
         } else { String::new() };
@@ -90,6 +95,14 @@ impl Session {
     fn request(&mut self, a: &[String]) -> Result<String,String> {
         let mut read = vec!["--agent".to_string(), "session".to_string(), a[0].clone()];
         match (a[0].as_str(),a.len()) {
+            ("receipts",2) => {
+                self.rows = match a[1].as_str() {
+                    "inline" => false,
+                    "rows" => true,
+                    _ => return Err("Use receipts inline or rows.".to_string()),
+                };
+                return Ok(format!("{{\"receipts\":\"{}\"}}",a[1]));
+            }
             ("story",1) => (),
             ("since",2) => read.push(self.heads.lookup(&a[1])?),
             ("history",2) => read.push(self.tasks.lookup(&a[1])?),

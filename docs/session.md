@@ -37,3 +37,7 @@ The input is a restricted JSON array of up to eight strings. Send literal UTF-8 
 - A fatal I/O or verification error may end the session. If a receipt was lost, inspect the verified log for the request key before attempting another write. Within a live session, retry the same proposal and key. After restart recover full IDs from the one-shot CLI and verify the original base before retrying.
 
 **Labels belong to one running process.** An agent can call a revision H1 while another calls that same revision H3. Never send labels across processes, store them for a later session, or derive them from event numbers. Keep the worker identity and request keys stable. A new process starts with empty label tables and may reuse names. The engine expands each label back to the original full ID before applying the ordinary write checks. See [the concurrent session test](../tests/session.py).
+
+## Opt in to shorter success replies
+
+Send `["receipts","rows"]` and wait for `{"receipts":"rows"}`. Each ordinary success becomes an array containing `"accepted"`, head, task (empty for a project event) and the complete next instruction. Keep handling objects for errors, replays, snapshots and any success with `reviewSince`. If the server rejects negotiation, keep using objects. Switch back with `["receipts","inline"]`. Restarting also restores the default.
