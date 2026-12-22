@@ -6,6 +6,8 @@
 
 [Exact source 69fea19](https://github.com/plomado/rattletassk/commit/69fea195cb3b5f2f644de994195255c96dac4c36) · [Plan and receipts](../../project.jsonl#L46-L76) · [Manual procedure](../../RELEASING.md) · [Archive checksum](rattletassk-0.4.0-linux-x86_64.tar.gz.sha256)
 
+See the [100-rule audit](frustrations/README.md) for the later retest of this candidate and the released CLI.
+
 ## Evidence
 
 | Check | Observation |
