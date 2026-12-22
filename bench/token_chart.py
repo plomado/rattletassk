@@ -30,6 +30,16 @@ if (folder/'native.json').is_file():
         ('Rattletassk  /  session',native['v1']['writes']['total'],blue),
         ('Backlog.md  /  CLI',native['backlog']['total'],orange)])
     note = 'The middle group uses a separate paired run with the compiled session command.'
+if (folder/'receipts.json').is_file():
+    receipts = json.loads((folder/'receipts.json').read_text())
+    assert receipts['fixture'] == data['fixture'] and receipts['encoding'] == data['encoding']
+    costs = receipts['tokens']
+    if 'guides' in costs:
+        rows[1] = ('974 writes and replies  /  one session including setup', [
+            ('Rattletassk  /  inline',costs['inline']['total'],green),
+            ('Rattletassk  /  guides',costs['guides']['total'],blue),
+            ('Backlog.md  /  CLI',costs['backlog']['total'],orange)])
+        note = 'Middle group only · New paired run. Guides send full instructions once and refer to them by name.'
 desc = ' '.join(title + '. ' + ', '.join(f'{name} {n:,}' for name,n,_ in pairs) + '.'
                 for title,pairs in rows)
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title desc">',

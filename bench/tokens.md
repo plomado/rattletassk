@@ -6,9 +6,26 @@ On Afterlight, **the fastest way to waste tokens was asking for the whole board 
 
 [Exact counts by operation](results/tokens.json) · [Workload and equivalence checks](README.md) · [Source project](../examples/afterlight/project.jsonl)
 
+## Reusing the coaching
+
+We reran the paired workload with the installed Backlog.md 2.0.5 Linux CLI. Across **974 matched writes**, a single Rattletassk session with guides used **6,886 fewer tokens (8.5%)** than the Backlog.md CLI. The default session still costs more. [Exact counts and build digest](results/receipts.json) · [Protocol and decoder](../docs/session.md#reuse-guidance-across-many-writes)
+
+| Mode | Sent | Received | Total | Setup included in total |
+|---|---:|---:|---:|---:|
+| Default session | 63,602 | 49,561 | 113,163 | 0 |
+| Rows with every instruction repeated | 63,608 | 40,801 | 104,409 | 12 |
+| Guides with the full table sent once | 63,609 | 10,991 | **74,600** | 287 |
+| Backlog.md 2.0.5 CLI | 63,618 | 17,868 | 81,486 | 0 |
+
+The fresh Backlog.md run returned 317 fewer tokens than the earlier run below. We used the smaller measured total for the acceptance test. The commands include initialization, 317 creates, 314 claims, 28 updates and 314 completions. The paired fixture has 200 repeated editorial and illustration assignments. It excludes project-wide notes and decisions. The CLI capture checks that both tools saved the shared content. The [receipt replay](../tests/receipt_cost.py) checks the exact event text, actor, request, task mapping and sequence, verifies the chain and compares every expanded response with the default. No agent wrote shorter descriptions to achieve this result.
+
+A long-lived session can keep the nine instructions in context. Each extra copy of the table and request costs 287 tokens. Repeating that exchange 24 additional times alone would erase the measured lead. Independent agents also need their own snapshots, labels and conflict handling. We exercised contention separately. These totals cover sequential writes only, excluding reads, parallel coordination, model reasoning and billing. Expanding every hint before sending it to the model also gives up the savings. We have not measured whether models follow a remembered instruction as reliably as a repeated one.
+
+Run the reproduction below to produce `receipts.json` and redraw the chart. The [fresh-worker trial](../examples/morning/README.md) measures a different question, whether someone could resume from the original project.
+
 ## Native session results
 
-The compiled [session command](../docs/session.md) cut the visible text for **974 writes by 70.9%** in a new paired run. Backlog.md still returned fewer tokens for writes. The ordinary Rattletassk CLI keeps the full receipt and coaching. Session mode keeps the coaching, sends short references and omits the copy of the event.
+The compiled [session command](../docs/session.md) cut the visible text for **974 writes by 70.9%** in the earlier paired run. Backlog.md returned fewer tokens than that default session. The ordinary Rattletassk CLI keeps the full receipt and coaching. Session mode keeps the coaching, sends short references and omits the copy of the event.
 
 | Same 974 writes | Sent | Received | Total tokens | Project bytes |
 |---|---:|---:|---:|---:|
