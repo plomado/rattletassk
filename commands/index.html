@@ -20,6 +20,7 @@
 <div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
 <h1 id="cli-reference">CLI reference<a class="headerlink" href="#cli-reference" title="Permanent link">&para;</a></h1>
 <h2 id="commands">Commands<a class="headerlink" href="#commands" title="Permanent link">&para;</a></h2>
+<p>On source builds from <a href="https://github.com/plomado/rattletassk/commit/6592a25d96d95cb61a6ad68eb0154d19b41bc31f">6592a25</a> onward, use <code>rattletassk create --help</code> for usage. Put <code>--</code> immediately after the command to save a literal help flag, as in <code>rattletassk note -- --help</code>. The latter saves a note. On older builds use only <code>rattletassk --help</code> for help. The version number alone cannot distinguish the two 0.4.0 builds.</p>
 <table>
 <thead>
 <tr>
@@ -81,6 +82,10 @@
 <td>Full task view. JSON includes total, head, owner, status and creation and last-event sequences.</td>
 </tr>
 <tr>
+<td><code>list --context</code>, <code>list --json --context</code></td>
+<td>Include the project name and absolute directory. The JSON fields are <code>project</code> and <code>directory</code>. Omit this option when sharing output that should keep local paths private.</td>
+</tr>
+<tr>
 <td><code>verify</code></td>
 <td>Replay check with record count and head digest.</td>
 </tr>
@@ -95,6 +100,19 @@
 </tbody>
 </table>
 <p>Write options precede the command. Quote multiword arguments. Treat any nonzero exit as failure or uncertain delivery. Normal write receipts are the complete JSON event on stdout. Diagnostic messages go to stderr.</p>
+<p>A worker who already owns a task gets a reminder to check current decisions before resuming. If someone else holds all the work, coordinate with them. An empty list of open tasks tells you nothing about final approval. For example, task history can show a successful restore and miss a later decision to keep the original disk.</p>
+<p>The context view requires a UTF-8 directory name without control characters. It records no paths in the project. Ordinary list output works without that restriction.</p>
+<h3 id="when-a-command-fails">When a command fails<a class="headerlink" href="#when-a-command-fails" title="Permanent link">&para;</a></h3>
+<p>These examples use the revised 0.4.0 source. Earlier builds may report <code>invalid transition or different owner</code> for all three completion failures.</p>
+<ul>
+<li><strong>No project.jsonl here.</strong> Open the project folder, or start a new one with rattletassk init 'My photos'. Nothing changed. In a new empty directory, run <code>rattletassk init 'My photos'</code>, then <code>rattletassk verify</code>. Expect <code>OK 1</code> and a head ID. Run <code>rattletassk story</code> to see the project name. For an existing project, locate the original file before doing anything else.</li>
+<li><strong>story numbers are local references.</strong> Run rattletassk story and copy the task ID in brackets from the create line. Nothing changed. If you see <code>create #2 [abc123…]</code>, copy the entire ID without brackets. Use <code>rattletassk history ID</code> to check the title. The old message <code>need a task prefix</code> means you need at least three characters from the ID. Use the full ID for writes.</li>
+<li><strong>since needs a saved head ID.</strong> Run rattletassk verify first. Use rattletassk read 3 only if the count is at least 3 and you trust this copy. That prints events after the third. A story number is local to this file. Run rattletassk story to review the project. For a saved head, use all 64 lowercase hexadecimal characters from an earlier verify. If you saved a head from a previous read, use <code>rattletassk since HEAD</code> with that ID to detect a different history.</li>
+<li><strong>cursor not in project history; check for a fork or truncation</strong> means this file lacks the head you supplied. Stop writing. Compare the folder, project story and last known good copy. Keep both histories and resolve differences before continuing. Substituting the current head skips this check.</li>
+<li><strong>Task is open. Nothing changed.</strong> Check rattletassk story first. If the work is yours, run <code>rattletassk --at HEAD claim ID</code> with the head and task ID shown. If stale, read story again. Give a separate claim its own request key if using keys. Repeat the check and submit your evidence against the new head. Keep the same <code>--by NAME</code> on both commands if you use it.</li>
+<li><strong>Only the current owner can complete this task. Nothing changed.</strong> Ask the named owner to finish or release it. After a release, read the latest decisions and take your own claim.</li>
+<li><strong>Already complete. Nothing changed.</strong> Check <code>rattletassk history ID</code>. If a restore actually failed, run <code>rattletassk reopen ID "Restore missed two files"</code> with the real reason. Keep the earlier completion as evidence.</li>
+</ul>
 <h2 id="how-the-file-works">How the file works<a class="headerlink" href="#how-the-file-works" title="Permanent link">&para;</a></h2>
 <p>The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect <a href="https://github.com/plomado/rattletassk/blob/main/project.jsonl">our own log</a> for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.</p>
 <p><strong>Optional compact storage, available in source.</strong> For a new project run <code>rattletassk init "Festival preview" --compact</code>. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.</p>
