@@ -139,7 +139,7 @@ Before writing, use a readable project directory on a local filesystem that supp
 
 Use a disposable directory. For real work, choose a distinct worker name. If your login contains spaces, a domain separator or other unsupported characters, put `--by sam` before each write command, replacing `sam` with your own ID. Use 1–96 ASCII letters, digits or `-_.@`.
 
-This preview targets local, cooperating writers on x86-64-v3 Linux. [Build instructions](#build-and-test) are below.
+This CLI supports local, cooperating writers on x86-64-v3 Linux. [Build instructions](#build-and-test) are below.
 
 ```bash
 # From the repository root after building

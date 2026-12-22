@@ -20,6 +20,12 @@ cp project.jsonl ../before
 cat > "$d/commands" <<'EOF'
 set -eu
 sleep 4
+if [[ ${extra:-} == bytes ]]; then
+  USER=$'bad\xff' "$cli" note 'This write must fail.' || test $? = 1
+  sleep 1
+  "$cli" note $'bad\xff' || test $? = 1
+  sleep 1
+fi
 "$cli" update --help
 sleep 1
 "$cli" --by ren complete "$id" "The player opened." || test $? = 1
@@ -74,10 +80,10 @@ sleep 4
 kill -0 "$orca"
 xfce4-terminal --hide-menubar --hide-toolbar --disable-server --working-directory="$HOME/studio" --geometry=165x40 --title=Rehearsal --execute bash "$HOME/commands"
 EOF
-env -i PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 HOME="$d" XDG_RUNTIME_DIR="$d/runtime" GSETTINGS_BACKEND=memory XDG_SESSION_TYPE=x11 PYTHONPATH="$root/lib/python3/dist-packages" GI_TYPELIB_PATH="$root/lib/x86_64-linux-gnu/girepository-1.0" LD_LIBRARY_PATH="$root/lib/x86_64-linux-gnu" XDG_DATA_DIRS="$root/share:/usr/share" root="$root" cli="$cli" id="$id" other="$other" spd="$spd" \
+env -i extra="${4:-}" PATH=/usr/bin:/bin:/usr/local/bin LANG=C.UTF-8 HOME="$d" XDG_RUNTIME_DIR="$d/runtime" GSETTINGS_BACKEND=memory XDG_SESSION_TYPE=x11 PYTHONPATH="$root/lib/python3/dist-packages" GI_TYPELIB_PATH="$root/lib/x86_64-linux-gnu/girepository-1.0" LD_LIBRARY_PATH="$root/lib/x86_64-linux-gnu" XDG_DATA_DIRS="$root/share:/usr/share" root="$root" cli="$cli" id="$id" other="$other" spd="$spd" \
   xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash "$d/desk" >"$d/out" 2>&1 || { tail "$d/out"; tail "$d/orca.log";exit 1; }
 cmp project.jsonl ../before
-python3 - "$d/reader.log" "$d/orca.raw" <<'PY'
+python3 - "$d/reader.log" "$d/orca.raw" "${4:-}" <<'PY'
 from pathlib import Path
 import sys
 s=Path(sys.argv[1]).read_text()
@@ -86,6 +92,10 @@ spoken=[t.strip() for t in re.findall(r"SPEECH OUTPUT: '(.*?)' (?:\[?\{)",s,re.S
 for line in spoken:
     print(line)
 it=iter(spoken)
+if sys.argv[3]=='bytes':
+    for term in ('USER is not UTF-8.', 'Argument 2 is not UTF-8.'):
+        if not any(term in t and 'Nothing changed.' in t for t in it):
+            raise SystemExit('Missing input refusal: '+term)
 for term in ('Usage: rattletassk update', 'original title stays unchanged', 'complete refused for task #2.', 'reopen refused for task #6. Already open.',
              'Read rattletassk story before acting.', 'Keep card nine.', 'Preserve every card',
              'original titles.', 'claimed', 'casey decision'):

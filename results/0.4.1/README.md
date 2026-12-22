@@ -1,5 +1,7 @@
 # Rattletassk 0.4.1
 
+[Post-release findings, workarounds and 502-event replay](replay-502.md)
+
 [Published release](https://github.com/plomado/rattletassk/releases/tag/v0.4.1) · [Publication run](https://github.com/plomado/rattletassk/actions/runs/51055576049) · [Download and installation receipt](../../project.jsonl#L521)
 
 The tag resolves to the exact tested commit. Independent downloads of the archive and checksum matched both originals byte for byte. The public kit passed the internal checksum, clean installation and historical upgrade checks again. The one-time job was removed in f41590a.
