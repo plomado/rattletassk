@@ -1,0 +1,4 @@
+A. An intact project as below, followed by a valid 65,536 byte title.
+B. A plus a verbatim duplicate of its last event including the newline.
+C. A plus {"v":1} followed by a newline.
+D. A plus {"v":1 without a newline.
