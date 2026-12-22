@@ -22,3 +22,54 @@ pub fn reviews(state: &State, json: bool) -> String {
     format!("Pending reviews  {}\n{}\nCheck story for decisions. Use --at HEAD before approve or return.\nhead {}\n",
         rows.len(),rows.join("\n"),state.head)
 }
+
+pub fn status(state: &State, t: &crate::event::Task) -> &'static str {
+    if t.done { "done" }
+    else if state.waiting(t) { "blocked" }
+    else if t.submitted != 0 { "review" }
+    else if t.owner.is_empty() { "open" }
+    else { "claimed" }
+}
+
+fn task_json(state: &State, id: &str, t: &crate::event::Task) -> String {
+    let mut needs = Vec::new();
+    for key in &t.needs {
+        needs.push(format!("\"{}\"",key));
+    }
+    format!("{{\"task\":\"{}\",\"created\":{},\"last\":{},\"title\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"milestone\":{},\"needs\":[{}],\"invalidatedBy\":{}}}",
+        id,t.created,t.last,escape(&t.title),status(state,t),t.owner,t.reviewer,t.milestone,needs.join(","),t.invalidated)
+}
+
+fn card(state: &State, id: &str, t: &crate::event::Task) -> String {
+    let mut body = format!("#{}  {}  {}  [{}]",t.created,status(state,t),crate::story_text(&t.title),id);
+    if !t.owner.is_empty() {
+        body.push_str(&format!("\n  Owner  {}",t.owner));
+    }
+    if !t.reviewer.is_empty() {
+        body.push_str(&format!("\n  Reviewer  {}",t.reviewer));
+    }
+    if t.invalidated != 0 {
+        body.push_str(&format!("\n  Check again after prerequisite reopened at #{}",t.invalidated));
+    }
+    for key in &t.needs {
+        let dep = state.tasks.get(key).unwrap();
+        body.push_str(&format!("\n  Needs #{}  {}  {}  [{}]",dep.created,status(state,dep),crate::story_text(&dep.title),key));
+    }
+    body
+}
+
+pub fn milestones(state: &State, json: bool) -> String {
+    let mut rows = Vec::new();
+    for (id,t) in &state.tasks {
+        if t.milestone {
+            rows.push(if json { task_json(state,id,t) } else { card(state,id,t) });
+        }
+    }
+    if json {
+        return format!("{{\"head\":\"{}\",\"goal\":\"{}\",\"goalAt\":{},\"tasks\":[{}]}}\n",
+            state.head,escape(&state.goal),state.goal_at,rows.join(","));
+    }
+    let goal = if state.goal_at == 0 { "No explicit goal recorded".to_string() }
+        else { format!("Goal #{}  {}",state.goal_at,crate::story_text(&state.goal)) };
+    format!("{}\nMilestones  {}\n{}\nhead {}\n",goal,rows.len(),rows.join("\n"),state.head)
+}

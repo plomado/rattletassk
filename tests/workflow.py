@@ -86,9 +86,83 @@ def afterlight():
     assert len([t for t in queue()['tasks'] if t['status']!='done'])==3
     assert 'Destination' in run('review')
 
+def plan():
+    write('pat','goal','Retire the old disk.')
+    latest=write('pat','goal','Make the family archive safe to retire.')
+    assert queue('milestones')['goalAt']==latest['seq']
+    assert 'Retire the old disk.' in run('story')
+    first = write('pat','create','Read the second disk')['task']
+    second = write('pat','create','Compare file counts')['task']
+    m = write('pat','milestone','Verified backup','Two copies checked and reviewed')['task']
+    write('pat','needs',second,first)
+    write('pat','needs',m,second)
+    write('pat','needs',first,m,fail=True)
+    write('pat','needs',m,second,fail=True)
+    write('pat','needs',m,m,fail=True)
+    write('pat','needs',m,'0'*32,fail=True)
+    write('pat','require',m,'lee')
+    row,=queue('milestones')['tasks']
+    assert row['title']=='Verified backup\nAcceptance: Two copies checked and reviewed'
+    assert row['task']==m and row['needs']==[second] and row['status']=='blocked'
+    assert queue('milestones')['goal']=='Make the family archive safe to retire.'
+    write('pat','claim',m,fail=True)
+    write('pat','claim',second,fail=True)
+    write('pat','unneed',m,second)
+    write('pat','unneed',m,second,fail=True)
+    write('pat','needs',m,second)
+    def finish(t):
+        write('pat','claim',t)
+        write('pat','complete',t,'183 files matched on two disks.')
+    finish(first)
+    finish(second)
+    old_edge=head()
+    write('pat','claim',m)
+    write('pat','submit',m,'Both readers agreed.')
+    write('pat','unneed',m,second,fail=True)
+    reviewed = head()
+    run('--agent','pat','--task-at',old_edge,'--request','old.reopen','reopen',first,'Expected 183 files','Only 182 opened',fail=True)
+    write('pat','reopen',first,'New read error.')
+    assert not queue('review')['tasks']
+    write('lee','approve',m,'Old evidence',fail=True)
+    write('pat','submit',m,'Old evidence',fail=True)
+    write('pat','claim',second,fail=True)
+    write('jo','claim',first)
+    assert second in run('milestones')
+    feedback=sp.run([cli,'--agent','pat','list','--json'],cwd=folder,capture_output=True,check=True)
+    assert 'prerequisite' in json.loads(feedback.stderr)['next']
+    write('jo','release',first)
+    write('pat','release',m)
+    finish(first)
+    finish(second)
+    earlier=head()
+    write('pat','reopen',first,'Check the new drive')
+    finish(first)
+    finish(second)
+    run('--agent','pat','--task-at',earlier,'--request','old.gate','claim',m,fail=True)
+    write('pat','claim',m)
+    write('pat','submit',m,'Retested both disks.')
+    run('--by','lee','--at',reviewed,'approve',m,'Old evidence',fail=True)
+    before_approval=head()
+    write('lee','approve',m,'Retested copy 183.')
+    assert all(t['status']=='done' for t in queue()['tasks'])
+    run('--agent','pat','--task-at',before_approval,'--request','old.approved','reopen',first,'Expected 183 files','Only 182 opened',fail=True)
+    write('pat','unneed',m,second,fail=True)
+    assert queue('milestones')['tasks'][0]['status']=='done'
+    separate = write('pat','create','Unrelated garden task')['task']
+    finish(separate)
+    original=next(t for t in queue()['tasks'] if t['task']==separate)
+    write('pat','reopen',first,'New files were added.')
+    assert next(t for t in queue()['tasks'] if t['task']==separate)==original
+    assert all(t['status']!='done' for t in queue()['tasks'] if t['task']!=separate)
+    again=queue('milestones')['tasks'][0]
+    assert again['status']=='blocked' and again['invalidatedBy']==int(run('verify').split()[1])
+    assert again['reviewer']=='lee' and again['last']==again['invalidatedBy']
+    assert run('story').count('Verified backup')==1
+    assert 'Make the family archive' in run('story')
+
 if __name__ == '__main__':
     for fmt in ([],['--compact']):
-        for test in [review]:
+        for test in [review,plan]:
             with tempfile.TemporaryDirectory() as folder:
                 log=Path(folder)/'project.jsonl'
                 run('--by','pat','init','Family archive',*fmt)
