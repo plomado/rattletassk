@@ -1,0 +1,16 @@
+[project]
+site_name = "Rattletassk"
+site_url = "https://plomado.github.io/rattletassk/"
+site_description = "A project history for the next agent."
+nav = [
+  {"Start here" = "index.md"},
+  {"Agent workflow" = "agents.md"},
+  {"CLI reference" = "commands.md"},
+  {"Sessions" = "sessions.md"},
+  {"Adversarial review" = "review.md"},
+  {"Afterlight" = "handoff.md"},
+  {"Benchmarks" = "benchmarks.md"}
+]
+
+[project.theme]
+custom_dir = "theme"
