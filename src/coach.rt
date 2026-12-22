@@ -187,6 +187,10 @@ pub fn accepted(op: &str, head: &str, task: &str) {
 
 pub fn guidance(op: &str, task: &str) -> String {
     match op {
+        "require" => "Check ownership first. The owner must differ from the reviewer and submit evidence.".to_string(),
+        "submit" => "Waiting for the named reviewer. Run review to inspect the evidence.".to_string(),
+        "approve" => "Approved. Keep the receipt and reopen if the evidence changes.".to_string(),
+        "return" => "The owner retains the claim. Read history and submit corrected evidence.".to_string(),
         "claim" => format!("Read story for decisions, then history {}. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.",task),
         "create"|"reopen" => format!("Read story before claiming {}. If the brief lacks a test, record the goal, constraints and a concrete pass condition in an update.",task),
         "update" => "Can the next worker resume from this history? Record the decision and tradeoff, the exact check, expected and observed behavior, and what remains untested. If blocked, name who can answer which question.".to_string(),

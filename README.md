@@ -216,6 +216,8 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 ## Commands
 
+[Source workflow guide](docs/workflow.md) · Named review and evidence
+
 [Text limit](#text-limit) · [Fix a refused command](#when-a-command-fails) · [Recover a missing receipt](#missing-receipt-or-interrupted-copy)
 
 **Before repairing a log**, stop all writers and back up the entire file in another folder. Run `rattletassk verify` without changing anything. Only an **unterminated** final record can be removed. Inspect the reported byte offset and length in the backup. The repair saves those exact bytes beside the original as `project.jsonl.tail-…` before truncating. Keep both copies and the fragment. A complete bad line or a shorter file that still verifies needs reconciliation with a trusted copy. Neither is a torn tail. Never run repair on a file just because a receipt is missing.

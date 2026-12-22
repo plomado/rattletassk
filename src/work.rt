@@ -1,0 +1,24 @@
+#![dialect(Rust)]
+use crate::event::{State,escape};
+
+pub fn reviews(state: &State, json: bool) -> String {
+    let mut rows = Vec::new();
+    for (id,t) in &state.tasks {
+        if t.submitted == 0 {
+            continue;
+        }
+        if json {
+            rows.push(format!(
+                "{{\"task\":\"{}\",\"created\":{},\"title\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"submitted\":{},\"submission\":\"{}\"}}",
+                id,t.created,escape(&t.title),t.owner,t.reviewer,t.submitted,escape(&t.submission)));
+        } else {
+            rows.push(format!("#{} {}  [{}]\n  {} submitted #{} for {}  {}",
+                t.created,crate::story_text(&t.title),id,t.owner,t.submitted,t.reviewer,crate::story_text(&t.submission)));
+        }
+    }
+    if json {
+        return format!("{{\"head\":\"{}\",\"tasks\":[{}]}}\n", state.head,rows.join(","));
+    }
+    format!("Pending reviews  {}\n{}\nCheck story for decisions. Use --at HEAD before approve or return.\nhead {}\n",
+        rows.len(),rows.join("\n"),state.head)
+}

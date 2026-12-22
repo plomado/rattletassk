@@ -115,6 +115,9 @@ pub struct Task {
     pub title: String,
     pub owner: String,
     pub done: bool,
+    pub reviewer: String,
+    pub submission: String,
+    pub submitted: u64,
     pub created: u64,
     pub last: u64,
 }
@@ -191,17 +194,54 @@ impl State {
                         title: e.text.clone(),
                         owner: String::new(),
                         done: false,
+                        reviewer: String::new(),
+                        submission: String::new(),
+                        submitted: 0,
                         created: e.seq,
                         last: e.seq,
                     },
                 );
             }
-            "claim" | "release" | "complete" | "reopen" | "update" => {
+            "claim" | "release" | "complete" | "reopen" | "update"
+            | "require" | "submit" | "approve" | "return" => {
                 let t = self
                     .tasks
                     .get_mut(&e.task)
                     .ok_or("unknown task".to_string())?;
+                if t.submitted != 0 && !matches!(op, "approve" | "return") {
+                    return Err(format!("Awaiting {}. Review the submission before changing this task.",t.reviewer));
+                }
                 match op {
+                    "require" => {
+                        if t.done || !t.reviewer.is_empty() || !token(&e.text) || e.text == t.owner {
+                            return Err("Set one named reviewer distinct from the owner on an unfinished task.".to_string());
+                        }
+                        t.reviewer = e.text.clone();
+                    }
+                    "submit" => {
+                        if t.done || t.owner != e.by || t.reviewer.is_empty() {
+                            return Err("Only the owner of a task with a required reviewer can submit evidence.".to_string());
+                        }
+                        t.submission = e.text.clone();
+                        t.submitted = e.seq;
+                    }
+                    "approve" | "return" => {
+                        if t.submitted == 0 || e.by != t.reviewer || e.by == t.owner {
+                            return Err("Only the named reviewer can decide a pending submission.".to_string());
+                        }
+                        t.submitted = 0;
+                        t.submission.clear();
+                        if op == "approve" {
+                            t.done = true;
+                            t.owner.clear();
+                        }
+                    }
+                    "complete" if !t.reviewer.is_empty() => {
+                        return Err(format!("Review required. The owner must submit evidence for {}.",t.reviewer));
+                    }
+                    "claim" if e.by == t.reviewer => {
+                        return Err("The reviewer cannot own this task. Choose another worker.".to_string());
+                    }
                     "claim" if rules::may_claim(t.done, !t.owner.is_empty()) => {
                         t.owner = e.by.clone()
                     }
