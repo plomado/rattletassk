@@ -16,9 +16,11 @@ The most useful event is [the test that could pass while the site was broken](ex
 
 On this Linux workload Rattletassk kept one project file. Backlog.md kept 318. **Both made 974 logical file changes.** Rattletassk spent less time and memory in the CLI and used about 6% more final storage. These are medians from three paired trials of the unreleased coaching build and Backlog.md 2.0.5.
 
-[Compare the two CLIs](bench/README.md) · [See trial data](bench/results/README.md)
+[Compare the two CLIs](bench/README.md) · [See trial data](bench/results/README.md) · [Compare agent tokens](bench/tokens.md)
 
 ![Measured file counts, changes, wall time, CPU, memory and bytes for Afterlight](bench/results/comparison.svg)
+
+On the original 999-event day, `story` puts the complete narrative in **63,635 tokens** versus **183,280** for raw JSONL. Backlog.md used fewer tokens for routine writes. A [benchmark prototype](bench/tokens.md) cut Rattletassk write traffic by 69% while keeping the full log and coaching.
 
 ## One file for the next agent
 

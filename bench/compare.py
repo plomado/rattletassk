@@ -30,7 +30,7 @@ def load(path):
 def inventory(d):
     return {str(q.relative_to(d)): (q.stat().st_size,digest(q.read_bytes())) for q in d.rglob('*') if q.is_file()}
 
-def trial(name,binary,meter,tasks,folder,trial_number):
+def trial(name,binary,meter,tasks,folder,trial_number,observe=None):
     rt=name=='rattletassk'
     records=[]
     files={}
@@ -41,6 +41,8 @@ def trial(name,binary,meter,tasks,folder,trial_number):
         err,_,report=r.stderr.rpartition(b'\nMETER ')
         if r.returncode: raise RuntimeError((op,args[:6],err[:1000],r.stdout[:1000]))
         wall,user,system,rss=map(float,report.split())
+        if observe is not None:
+            observe(op,args,r.stdout,err)
         new=inventory(folder)
         created=len(new.keys()-files.keys())
         modified=sum(new[k]!=files[k] for k in files.keys()&new.keys())
