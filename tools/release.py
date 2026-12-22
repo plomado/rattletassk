@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,13 @@ def main():
     version = args.version
     if not re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)',version):
         parser.error('use a version such as 0.3.0')
-    cli = os.environ.get('RATTLETASSK',str(ROOT/'bin/rattletassk'))
+    # Look up a bare command before changing directories for the help probe.
+    requested = os.environ.get('RATTLETASSK',str(ROOT/'bin/rattletassk'))
+    found = shutil.which(requested)
+    if not found:
+        raise SystemExit(f'Cannot run {requested!r}. Set RATTLETASSK to the verified executable path.')
+    cli = Path(found).resolve(strict=True)
+    os.environ['RATTLETASSK'] = str(cli)
     events = [json.loads(x) for x in run(cli,'read').rstrip('\n').split('\n')]
     head = events[-1]['id']
     by_request = {e['request']:e for e in events}
@@ -93,7 +100,7 @@ def main():
         if (ROOT/'VERSION').read_text().strip()!=version or run(cli,'--version').strip()!=f'rattletassk {version}':
             raise SystemExit('Candidate version mismatch')
         try:
-            print(guard.first_use(Path(cli).resolve()))
+            print(guard.first_use(cli))
         except (ValueError,OSError,sp.SubprocessError) as exc:
             raise SystemExit(str(exc))
         run(cli,'--at',head,'list','--json')

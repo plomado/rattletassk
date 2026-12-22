@@ -39,6 +39,8 @@ python3 tools/release.py plan 0.4.0 --agent release.lead --at "$reviewed_head"
 python3 tools/release.py status 0.4.0
 ```
 
+Use the absolute path above. The release helper looks up a bare name on PATH once, follows symlinks and uses that same target to test help in disposable folders. If it says `Cannot run`, check the path and execute permission before retrying. Keep the verified binary in place through the final check. Recheck its checksum before publication.
+
 If you see `Release task conflict`, stop publication. Run `rattletassk read` from the project folder and find the exact request key in the error. Compare the original create event, title and acceptance criteria with the release definition. All five reserved keys are checked before the planner adds any missing task. Keep the existing history. For an older definition use the matching reviewed helper to inspect it. If an unrelated event took the key, record the conflict and choose a new release version through the normal planning process. Never edit an old record or approve a substitute task.
 
 Rerunning the plan against a reviewed current head fills missing tasks without duplicating existing ones. If a concurrent write intervenes, review it first. For each task use the ordinary guarded `claim`, `update` and `complete` commands with a stable worker ID and distinct request keys. Record the checks performed, observed results and outstanding risks. Use `reopen` when a changed input invalidates earlier evidence. Commit and push each tested change separately.
@@ -87,6 +89,7 @@ for exe in bin/rattletassk bin/rattletassk-rust; do
   python3 tools/quickstart.py "$exe"
   for check in literal claim_race manual_rename; do python3 "tests/$check.py" "$exe"; done
   python3 tests/probes/release_plan.py "$exe"
+  python3 tests/probes/selection.py "$exe"
   python3 tests/probes/plan_identity.py "$exe"
   python3 tests/review.py "$exe"
   python3 tests/improve.py "$exe"

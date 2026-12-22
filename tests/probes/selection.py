@@ -60,6 +60,22 @@ exec "$REAL_CLI" "$@"
     need('help wrote' in ready('./rattletassk').stderr,'explicit relative path was searched on PATH')
     here.unlink()
     need(ready('rattletassk').returncode==0,'PATH lookup needs a duplicate in the project folder')
+    here.symlink_to(here)
+    need(ready('rattletassk').returncode==0,'unrelated symlink loop in project folder affected readiness')
+    here.unlink()
+    unsafe(here)
+    stable=binpath/'trusted'
+    stable.write_text("""#!/bin/sh
+if [ "$1" = read ]; then
+  ln -sf "$PWD/rattletassk" "$(dirname "$0")/rattletassk" || exit 1
+fi
+exec "$REAL_CLI" "$@"
+""")
+    stable.chmod(0o700)
+    selected.unlink()
+    selected.symlink_to(stable)
+    need(ready('rattletassk').returncode==0 and selected.resolve()==here,
+         'retargeting a symlink after the initial read switched programs')
     p=ready('not-installed-rattletassk')
     need(p.returncode and 'not-installed-rattletassk' in p.stderr and 'Traceback' not in p.stderr,'missing CLI failed without recovery guidance')
 print('PASS the selected program handles release reads, version, isolated help and the final guarded snapshot')
