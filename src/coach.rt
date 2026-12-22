@@ -4,7 +4,7 @@ use crate::event::escape;
 use std::io::Write;
 
 pub fn active() -> bool {
-    std::env::args().nth(1).as_deref() == Some("--agent")
+    std::env::args_os().nth(1).and_then(|a| a.into_string().ok()).as_deref() == Some("--agent")
 }
 
 pub fn emit(code: &str, head: &str, message: &str, next: &str) {
@@ -32,7 +32,7 @@ pub fn reject(code: &str, head: &str, message: &str, next: &str) -> ! {
 }
 
 pub fn refusal(code: &str, head: &str, message: &str, next: &str) -> String {
-    if std::env::args().nth(1).as_deref() != Some("session") {
+    if std::env::args_os().nth(1).and_then(|a| a.into_string().ok()).as_deref() != Some("session") {
         reject(code, head, message, next);
     }
     format!("{{\"code\":\"{}\",\"message\":\"{}\",\"next\":\"{}\"}}",

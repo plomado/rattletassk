@@ -247,6 +247,8 @@ The context view requires a UTF-8 directory name without control characters. It 
 
 ### Text limit
 
+The CLI expects UTF-8 arguments. In 0.4.1, a filename containing invalid bytes can abort the command before it runs. Newer source identifies the argument by position, starting at 1 after the executable. It counts flags and their values separately. For a filename that cannot be represented in UTF-8, record an unambiguous reference instead. Never replace bytes in a request key or task ID.
+
 One event holds up to 65,536 bytes (64 KiB) of decoded UTF-8 text, including any labels and newlines added by coaching. Split a longer report into meaningful observations. The file can contain many such events.
 
 ### When a command fails

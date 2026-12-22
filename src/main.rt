@@ -233,7 +233,15 @@ fn story_text(text: &str) -> String {
 }
 
 fn main() {
-    let mut argv: Vec<String> = env::args().skip(1).collect();
+    // Unix arguments may contain bytes that cannot be stored verbatim.
+    // Never replace those bytes or echo private operands in diagnostics.
+    let mut argv: Vec<String> = Vec::new();
+    for (index, value) in env::args_os().skip(1).enumerate() {
+        match value.into_string() {
+            Ok(arg) => argv.push(arg),
+            Err(_) => fail(&format!("Argument {} is not UTF-8. Nothing changed. Re-enter that argument as UTF-8.", index + 1)),
+        }
+    }
     if command_help(&mut argv) {
         return;
     }

@@ -15,12 +15,19 @@ with tempfile.TemporaryDirectory() as d:
         assert p.returncode==1 and not p.stdout and b'UTF-8' in p.stderr,p
         assert not any(word in p.stderr for word in [b'private',b'panic',b'\xff'])
         assert len(p.stderr.splitlines())==1
+        index=next(i for i,a in enumerate(args,1) if isinstance(a,bytes))
+        message=f'Argument {index} is not UTF-8. Nothing changed. Re-enter that argument as UTF-8.'
         if args[0]=='--agent':
             error=json.loads(p.stderr)
-            assert error['code']=='invalid' and error['next']
+            assert error['code']=='invalid' and error['next'] and error['head']==''
+            assert error['message']==message,error
         else:
-            assert p.stderr.startswith(b'rattletassk:')
+            assert p.stderr==('rattletassk: '+message+'\n').encode(),p.stderr
         assert (path.read_bytes() if path.exists() else None)==before
+    setup=['--agent','sam','--at','root','--request','init-key','init','Camera cards']
+    for i in range(len(setup)):
+        reject(*setup[:i],bad,*setup[i+1:])
+    reject('--agent',bad,'--at',bad,'story')
     reject(bad)
     reject('init',bad)
     reject('--agent',bad,'--help')

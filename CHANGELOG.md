@@ -6,6 +6,8 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- Invalid UTF-8 in a command argument now produces a refusal with its position. The CLI leaves the file alone and keeps the argument contents private.
+
 - A login containing invalid UTF-8 could complete work claimed by `local`. Implicit writes now stop before opening the log. Supply `--by NAME` to identify the worker. An unset login still defaults to `local`.
 
 ## 0.4.1 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.1)
