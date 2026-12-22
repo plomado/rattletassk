@@ -2,6 +2,24 @@
 
 There is no CI/CD. A release is a deliberate snapshot. No action here triggers a deployment.
 
+## Track the work in Rattletassk
+
+Run from the repository root with a trusted CLI. A previous v1-compatible binary can plan the next release. Use `RATTLETASSK` to select it. The tracker writes through that executable and keeps all state in [project.jsonl](project.jsonl). A new version gets five tasks. Each includes a concrete acceptance check.
+
+```bash
+export RATTLETASSK="$PWD/bin/rattletassk"
+"$RATTLETASSK" story
+# Supply the exact head from the history just reviewed.
+python3 tools/release.py plan 0.3.0 --agent release.lead --at "$reviewed_head"
+python3 tools/release.py status 0.3.0
+```
+
+Rerunning the plan against a reviewed current head fills missing tasks without duplicating existing ones. If a concurrent write intervenes, review it first. For each task use the ordinary guarded `claim`, `update` and `complete` commands with a stable worker ID and distinct request keys. Record the checks performed, observed results and outstanding risks. Use `reopen` when a changed input invalidates earlier evidence. Commit and push each tested change separately.
+
+Run `python3 tools/release.py ready 0.3.0` with the candidate CLI. It checks the first four task states and the two version strings. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
+
+## Candidate checklist
+
 1. Choose a version. Use a patch for compatible fixes and a minor for new capabilities. During 0.x, flag breaking changes in a new minor with explicit migration and rollback instructions. A file schema revision is a separate decision.
 2. Update the single [VERSION](VERSION) file. Both compilers consume it. Move reviewed changes from Unreleased into a dated [changelog](CHANGELOG.md) entry.
 3. On x86-64 Linux build both binaries and run the commands below. Confirm that the Rattle verdict completed. Never substitute an unproved build.
@@ -18,6 +36,7 @@ bin/rattletassk --version
 python3 tests/check.py
 python3 tests/regressions.py
 for exe in bin/rattletassk bin/rattletassk-rust; do
+  python3 tests/release.py "$exe"
   python3 tests/session.py "$exe"
   python3 tests/compact.py "$exe"
   python3 tests/coaching.py "$exe"
