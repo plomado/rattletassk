@@ -70,7 +70,8 @@ for compact in ([], ['--compact']):
                     p.stdin.write(json.dumps(frame)+'\n')
                     p.stdin.flush()
                     return json.loads(p.stdout.readline())
-                for f in frames[:3]:
+                assert send(frames[0])["receipts"] == mode
+                for f in frames[1:3]:
                     send(f)
                 # A different writer adds an event unseen by this session.
                 invoke('--by','lee','create','Keep the second disk')

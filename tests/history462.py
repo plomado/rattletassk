@@ -8,9 +8,12 @@ pins={
     544: "8fd967c836c3458644d513e57b570d88bfd706ad43da333738aecaa934d19155",
     561: "6e4a364da929014f69e3faaefd57564896e2638e3c3c52e138e2a364301da27e",
     588: "f74be03bccbc3b2b58018bd36160ce0c6ab4685f03c1394672dc6dd3c6865eb8",
+    600: "c804dc152708ddc02fb15139deb615068e85786663e4abef35128fe68e57d9ec",
+    607: "71e2ad7203ca385a272113a1a38c561bc10d09d6f4e4bebc883f18c22244c446",
+    630: "25b00b5f7bfea9dbe3c56d3f773d83f3871ed77917d7037f93e0452e7146bf35",
 }
 if len(sys.argv) not in (4,5) or (len(sys.argv)==5 and sys.argv[4] not in set(map(str,pins))):
-    raise SystemExit("usage: history462.py CLI OLD LOG [462|502|544|561|588]")
+    raise SystemExit("usage: history462.py CLI OLD LOG [462|502|544|561|588|600|607|630]")
 count=int(sys.argv[4]) if len(sys.argv)==5 else 462
 cli, old, log = [Path(x).resolve() for x in sys.argv[1:4]]
 with log.open('rb') as source:

@@ -75,6 +75,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tools/quickstart.py "$cli"
   python3 tests/manual_rename.py "$cli"
   python3 tests/probes/first_use.py "$cli"
+  python3 tests/probes/backup_handoff.py "$cli"
   python3 tests/probes/release_plan.py "$cli"
   python3 tests/probes/selection.py "$cli"
   python3 tests/probes/plan_identity.py "$cli"

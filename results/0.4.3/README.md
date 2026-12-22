@@ -11,3 +11,5 @@ The source checkout fixes executable selection for the improvement helper. The e
 Both compiler outputs passed the previous-release comparison, the historical v1 and compact upgrade exercises and the owner transition matrix. A separate reader followed the decision to keep the old disk and recovered from a refused completion on disposable data. Two Ubuntu Base installations without Python reopened the same practice history, including one with 0.2.0 first on PATH.
 
 The interrupted-write tests killed real processes. They cannot establish physical power-loss behavior. The [participant observations](../../project.jsonl#L424-L426) remain open.
+
+[Post-release findings, workarounds and repeatable checks](after-publication.md)

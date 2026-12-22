@@ -26,7 +26,9 @@ with tempfile.TemporaryDirectory() as d:
                         print('FAIL', command, 'help recommends a rejected --agent prefix')
                         sys.exit(1)
                     if opts:
-                        assert 'without' in reply.stdout and '--agent' in reply.stdout and '--by' in reply.stdout
+                        assert 'without' in reply.stdout
+                        for option in ('--agent','--by','--at','--task-at','--request'):
+                            assert option in reply.stdout
                         denied = run(*opts, command, *operand, status=1)
                         assert not denied.stdout and denied.stderr
                         if opts[0] == '--agent':
