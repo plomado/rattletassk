@@ -1,5 +1,7 @@
 # Follow-up on the 33 open checks
 
+See the [latest correctness audit](durability.md) for the five open rules, interrupted writes and the newer package. The evidence below remains tied to its original build.
+
 The [follow-up on the five open checks](stress.md) includes the release decision, real Orca output, isolated installation, recovery trials and corrected release checks.
 
 December 22, 2026 · Linux x86-64 · unreleased 0.4.0 source

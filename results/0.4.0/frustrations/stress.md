@@ -1,5 +1,7 @@
 # What still holds 0.4.0
 
+See the [latest correctness audit](durability.md) for the five open rules, interrupted writes and the newer package. The evidence below remains tied to its original build.
+
 December 22, 2026 · Linux x86-64 · local rehearsal only
 
 A release check accepted unrelated work. A rejected write could stop every worker. A fresh archive could silently start 0.2.0. Long examples could hide text from keyboard users. These were reproducible defects. This follow-up to the [33-rule review](recheck.md) records what changed and where human judgment still matters.
