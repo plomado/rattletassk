@@ -1,5 +1,7 @@
 # What can still go wrong after a successful write?
 
+For the newer candidate, see [the dirty restart and rollback results](dirty-restart.md).
+
 December 22, 2026 · [Tested source 7a13895](https://github.com/plomado/rattletassk/commit/7a138955c46081154c37c01462aaef7d94f2d97d) · 0.4.0 rehearsal
 
 A creator wrote the first event and synced the file. Its directory sync failed. A second process could read the project, add a note and report success without ever syncing the name that makes the file reachable. Retrying the same key had the same problem. We reproduced that false acknowledgement on the previous candidate.

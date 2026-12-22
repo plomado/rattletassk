@@ -1,10 +1,14 @@
 # Rattletassk 0.4.0 candidate
 
-The [correctness audit and latest candidate](frustrations/durability.md) cover source 7a13895. Verification remains open for three human observations.
+[Recovery, handoff, Orca and rollback results for b44d0f0](frustrations/dirty-restart.md) · [Latest receipts](../../project.jsonl#L431-L436)
+
+The candidate is built and verified locally. Publication is a separate open task. Do not tag the later receipts. The [original review](../../docs/verbs.md) records why the first build was stopped.
+
+The [previous correctness audit](frustrations/durability.md) covers 7a13895. The three participant observations remain open separately.
 
 The [earlier rehearsal and remaining sign-offs](frustrations/stress.md) cover source 58e65d6. The checks and digests below describe the earlier candidate.
 
-**On hold after the [first-use review](../../docs/verbs.md).** Verification reopened at [event 102](../../project.jsonl#L102). The earlier results below describe the original build and the checks available at that time.
+**Original hold after the [first-use review](../../docs/verbs.md).** Verification reopened at [event 102](../../project.jsonl#L102). The earlier results below describe the original build and the checks available at that time.
 
 **Verified locally on Linux x86-64. CLI publication remains open.** The [public manual](https://plomado.github.io/rattletassk/) is independently deployed. No CLI release tag or hosted asset was created.
 

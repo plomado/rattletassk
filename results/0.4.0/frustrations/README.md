@@ -1,6 +1,6 @@
 # Rattletassk against 100 software frustrations
 
-See the [latest correctness audit](durability.md) for the five open rules, interrupted writes and the newer package. The evidence below remains tied to its original build.
+Start with the [dirty restart, handoff and Orca checks](dirty-restart.md) for b44d0f0. See the [earlier audit](durability.md) for the previous package. The evidence below remains tied to its original build.
 
 **[Follow-up on all 33 outstanding checks](recheck.md)** · 28 passed within the tested scope. Five still require people or hardware. The tables below preserve the earlier judgments.
 
