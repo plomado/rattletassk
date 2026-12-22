@@ -1,0 +1,30 @@
+#![dialect(Rattle)]
+// Small executable contracts shared by the append and replay paths.
+#[total]
+pub fn next(head: u64) -> u64
+    ensures { head < 18446744073709551615 → result ≡ head + 1 }
+    ensures { head ≡ 18446744073709551615 → result ≡ 0 }
+{
+    if head == u64::MAX { 0 } else { head + 1 }
+}
+
+#[total]
+pub fn may_claim(done: bool, owned: bool) -> bool
+    ensures { result ≡ true ↔ (done ≡ false × owned ≡ false) }
+{
+    if done { false } else { !owned }
+}
+
+#[total]
+pub fn accepts(same_head: bool, duplicate: bool) -> bool
+    ensures { result ≡ true ↔ (same_head ≡ true × duplicate ≡ false) }
+{
+    if duplicate { false } else { same_head }
+}
+
+#[total]
+pub fn may_complete(done: bool, owned: bool, same_actor: bool) -> bool
+    ensures { result ≡ true ↔ (done ≡ false × owned ≡ true × same_actor ≡ true) }
+{
+    if done { false } else if owned { same_actor } else { false }
+}

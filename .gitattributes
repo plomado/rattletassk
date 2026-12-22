@@ -1,0 +1,4 @@
+project.jsonl -text -merge
+results/*.jsonl -text
+*.rt text eol=lf
+*.sh text eol=lf

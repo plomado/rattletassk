@@ -1,0 +1,14 @@
+{"binary": "rattletassk", "writers": 2, "total_ms": 6.22}
+{"binary": "rattletassk-rust", "writers": 2, "total_ms": 9.27}
+{"binary": "rattletassk", "writers": 10, "total_ms": 324.37}
+{"binary": "rattletassk-rust", "writers": 10, "total_ms": 49.93}
+{"binary": "rattletassk", "writers": 50, "total_ms": 159.9}
+{"binary": "rattletassk-rust", "writers": 50, "total_ms": 239.23}
+{"binary": "rattletassk", "bytes": 331808, "events": 1000, "log_bytes": 275019, "first_verify_ms": 2.38, "warm_verify_ms": 2.054, "peak_kib": 768, "first_append_ms": 3.694, "warm_append_ms": 4.477}
+{"binary": "rattletassk-rust", "bytes": 4586000, "events": 1000, "log_bytes": 275019, "first_verify_ms": 3.811, "warm_verify_ms": 3.695, "peak_kib": 2432, "first_append_ms": 4.458, "warm_append_ms": 3.863}
+{"binary": "rattletassk", "bytes": 331808, "events": 10000, "log_bytes": 2780622, "first_verify_ms": 21.157, "warm_verify_ms": 15.575, "peak_kib": 4224, "first_append_ms": 17.533, "warm_append_ms": 15.705}
+{"binary": "rattletassk-rust", "bytes": 4586000, "events": 10000, "log_bytes": 2780622, "first_verify_ms": 27.54, "warm_verify_ms": 24.582, "peak_kib": 5888, "first_append_ms": 26.002, "warm_append_ms": 39.868}
+{"binary": "rattletassk", "bytes": 331808, "events": 100000, "log_bytes": 28106625, "first_verify_ms": 169.198, "warm_verify_ms": 174.11, "peak_kib": 35828, "first_append_ms": 162.204, "warm_append_ms": 155.516}
+{"binary": "rattletassk-rust", "bytes": 4586000, "events": 100000, "log_bytes": 28106625, "first_verify_ms": 250.535, "warm_verify_ms": 302.322, "peak_kib": 38972, "first_append_ms": 276.655, "warm_append_ms": 270.49}
+{"binary": "rattletassk", "bytes": 331808, "events": 1000000, "log_bytes": 284066628, "first_verify_ms": 2165.299, "warm_verify_ms": 2021.038, "peak_kib": 367068, "first_append_ms": 2219.866, "warm_append_ms": 1995.811}
+{"binary": "rattletassk-rust", "bytes": 4586000, "events": 1000000, "log_bytes": 284066628, "first_verify_ms": 2990.883, "warm_verify_ms": 2877.963, "peak_kib": 412188, "first_append_ms": 3045.593, "warm_append_ms": 2832.348}
