@@ -1,4 +1,36 @@
-# Four ways to try rattletassk
+# Saved example projects
+
+Open any file below to read the full history on GitHub. Each folder is a separate project. The compiled CLI wrote these files using synthetic data and scripted worker identities.
+
+| Project file | What happened |
+| --- | --- |
+| [Photo import handoff](handoff/project.jsonl) | One worker spots a filename collision and releases the task. The next worker identifies the actual duplicate and checks all three originals. |
+| [Invoice export](evidence/project.jsonl) | A worker compares 1,002 invoice IDs and records the result. Only the accepted completion appears. |
+| [Changed requirements](conflict/project.jsonl) | A decision excludes four voided invoices. The task stays claimed with a question for the owner about how to reconcile the export. |
+| [Two workers on one machine](parallel/project.jsonl) | Two workers claim independent tasks. Only one gets the contested task. A project decision pauses both. |
+
+For a shorter view, run these read-only commands from the repository root after building. Change `handoff` to any of the other folder names.
+
+```bash
+rt="$PWD/bin/rattletassk"
+(
+  cd examples/handoff || exit 1
+  "$rt" verify
+  "$rt" story
+  "$rt" list --json
+)
+```
+
+To try a write, copy a project into a new directory first.
+
+```bash
+rt="$PWD/bin/rattletassk"
+scratch=$(mktemp -d) || exit 1
+cp examples/handoff/project.jsonl "$scratch/" &&
+  (cd "$scratch" && "$rt" create "Review the duplicate pair before archiving")
+```
+
+## Run the scripts
 
 Run from the repository root after `bash build.sh rattle`. Python 3.10+ is only needed for the examples. Each uses a temporary project and deletes its own fixture on exit. To choose another executable, set the RATTLETASSK environment variable to its absolute path.
 

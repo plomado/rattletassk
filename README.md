@@ -6,9 +6,11 @@ rattletassk is intentionally headless. The agent claims work, records what it le
 
 Keeping the engine small keeps it fast. The compiled Rattle executable is **349 KiB**. In our [local test](#what-we-measured), a fresh process verified 1,000 events in **1.99 ms**. There’s no background service, embedded model or network request. Your agent runs the commands. The CLI itself doesn't schedule workers or send notifications.
 
-**0.2.0 · Experimental · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Runnable examples](examples/)  ·  [Manual releases](RELEASING.md)
+**0.2.0 · Experimental · x86-64 Linux**  ·  [Changelog](CHANGELOG.md)  ·  [Example projects](examples/)  ·  [Manual releases](RELEASING.md)
 
 ## One file for the next agent
+
+Open a saved project on GitHub to see a [photo import handoff](examples/handoff/project.jsonl), [verified CSV export](examples/evidence/project.jsonl), [change of scope](examples/conflict/project.jsonl) or [two workers sharing one file](examples/parallel/project.jsonl).
 
 Run `rattletassk` with no arguments to read [project.jsonl](project.jsonl) from the beginning. Every accepted change occupies one line. Use `story` to read the same chronology without the repeated hashes.
 
