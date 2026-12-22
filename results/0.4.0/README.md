@@ -14,6 +14,8 @@ The [previous correctness audit](frustrations/durability.md) covers 7a13895. The
 
 The [earlier rehearsal and remaining sign-offs](frustrations/stress.md) cover source 58e65d6. The checks and digests below describe the earlier candidate.
 
+[Post-release audit, corrected refusals and setup checks](frustrations/after-publication.md)
+
 ## Earlier rehearsals
 
 **Original hold after the [first-use review](../../docs/verbs.md).** Verification reopened at [event 102](../../project.jsonl#L102). The earlier results below describe the original build and the checks available at that time.
@@ -24,7 +26,7 @@ The [earlier rehearsal and remaining sign-offs](frustrations/stress.md) cover so
 
 See the [100-rule audit](frustrations/README.md) for the later retest of this candidate and the released CLI.
 
-## Evidence
+### Earlier evidence
 
 | Check | Observation |
 |---|---|
@@ -38,7 +40,7 @@ See the [100-rule audit](frustrations/README.md) for the later retest of this ca
 
 [Performance trace](performance.jsonl) covers the two candidate executables at 1,000 through 1,000,000 synthetic events. Warm median verification for Rattle was 1.969 ms at 1,000 and 1,704.869 ms at one million on this VM. The [paired tool comparison](../../bench/results/0.4.0/README.md) used a separate Rattle build. Its source, proofs, build script and VERSION matched the release stage byte for byte. The executable digests differ, so those measurements belong to the benchmark build.
 
-## SHA-256
+### SHA-256 for the earlier 69fea19 rehearsal
 
 | Artifact | Digest |
 |---|---|

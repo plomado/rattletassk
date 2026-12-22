@@ -120,6 +120,32 @@ def disconnect():
             p=sp.run([current,'session'],cwd=d,input=data,preexec_fn=offline,capture_output=True,timeout=10)
             assert p.returncode==0 and [json.loads(x)['code'] for x in p.stdout.splitlines()]==codes,p
             assert log.read_bytes()==before
+        # Wait for the worker to consume a partial next frame, then kill it
+        # with stdin still open. A fresh session must see only the durable prefix.
+        import fcntl, termios, array, signal, select
+        with sp.Popen([current,'session'],cwd=d,stdin=sp.PIPE,stdout=sp.PIPE,
+                      stderr=sp.PIPE,preexec_fn=offline) as child:
+            try:
+                child.stdin.write(b'["story"]\n["write","sam","H1","lost","note","half')
+                child.stdin.flush()
+                assert select.select([child.stdout],[],[],10)[0]
+                reply=child.stdout.readline()
+                assert json.loads(reply)['code']=='snapshot'
+                unread=array.array('i',[1])
+                deadline=time.monotonic()+10
+                while unread[0]:
+                    fcntl.ioctl(child.stdin,termios.FIONREAD,unread,True)
+                    if time.monotonic()>deadline:
+                        raise AssertionError('partial frame never consumed')
+                    if unread[0]:
+                        time.sleep(.01)
+            finally:
+                child.kill()
+                child.wait(timeout=10)
+            assert child.returncode==-signal.SIGKILL and child.stdout.read()==b''
+        fresh=sp.run([current,'session'],cwd=d,input=b'["story"]\n',preexec_fn=offline,
+                     capture_output=True,check=True,timeout=10)
+        assert fresh.stdout==reply and log.read_bytes()==before
         invoke(current,d,'--request','lost','note','Only the complete note belongs here.')
         assert log.read_bytes().startswith(before) and len(log.read_bytes().splitlines())==2
         print('PASS offline EOF and interrupted session left no queued write and released the project')

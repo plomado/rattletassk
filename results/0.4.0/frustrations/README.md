@@ -1,10 +1,10 @@
 # Rattletassk against 100 software frustrations
 
-Start with the [dirty restart, handoff and Orca checks](dirty-restart.md) for b44d0f0. See the [earlier audit](durability.md) for the previous package. The evidence below remains tied to its original build.
+Start with the [post-release audit](after-publication.md) and the [dirty restart, handoff and Orca checks](dirty-restart.md) for b44d0f0. See the [earlier audit](durability.md) for the previous package. The evidence below remains tied to its original build.
 
 **[Follow-up on all 33 outstanding checks](recheck.md)** · 28 passed within the tested scope. Five still require people or hardware. The tables below preserve the earlier judgments.
 
-**Original audit · 0.4.0 remains on hold.** In the builds originally tested, asking for help could save a task. Following a suggested handoff could miss a decision about whether to erase a disk. Both problems also reproduced with the 0.2.0 executable.
+**Original audit · 0.4.0 was on hold.** In the builds originally tested, asking for help could save a task. Following a suggested handoff could miss a decision about whether to erase a disk. Both problems also reproduced with the 0.2.0 executable.
 
 Reviewed December 22, 2026 against the [exact Gist revision](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712/3a02f86ccecefb6555cc16a72b543d96d88ad4d3) and [repository at review](https://github.com/plomado/rattletassk/tree/90aa4802498458f5c20220189aaaacb20a95c0ca). Each H number below refers to that revision. The original P numbers have different meanings.
 
