@@ -1,6 +1,6 @@
 # Manual release process
 
-Releases start manually. See the [0.4.1 publication receipts](results/0.4.1/README.md). The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
+Releases start manually. Track the [0.4.2 plan](project.jsonl#L545-L549). See the [0.4.1 publication receipts](results/0.4.1/README.md). The [0.4.1 plan](project.jsonl#L503-L507) follows the [0.4.0 plan](project.jsonl#L46-L50), [candidate evidence](results/0.4.0/README.md) and [previous candidate evidence](results/0.3.0/README.md).
 
 ## First-use checks
 
@@ -8,7 +8,7 @@ Packaging runs the first-use probe on each compiler output. Publication readines
 
 Read the [verb review](docs/verbs.md) before publishing. Run `python3 tests/probes/first_use.py bin/rattletassk`. The probe exercises help in empty and initialized directories, then copies a project to another worker. Inspect the actual instructions too. Repeat the handoff with a fresh reader. Keep verification open if help writes data or the suggested path hides a later decision. Check the general instructions on a personal project. They must make sense without a business relationship. A passing benchmark or a valid log does not satisfy these checks.
 
-For 0.4.1, keep the three [participant observations](project.jsonl#L424-L426) separate from the technical checks. Record what a new worker understood, what a returning worker did after a refusal and which instructions Orca spoke. A missing correction, a wrong owner or an inaccessible step reopens verification. Keep the field observations open until participants actually try the workflow. Publication still requires authorization.
+For 0.4.2, keep the three [participant observations](project.jsonl#L424-L426) separate from the technical checks. Record what a new worker understood, what a returning worker did after a refusal and which instructions Orca spoke. A missing correction, a wrong owner or an inaccessible step reopens verification. Keep the field observations open until participants actually try the workflow. Publication still requires authorization.
 
 From a fresh extraction, run `python3 tests/upgrade.py OLD_CLI NEW_CLI EXTRACTED/examples/checked-export.sh` in the source checkout. Check both storage formats and resume writes with the released CLI on the exported copy. A valid prefix can pass plain verification. Compare against a separately retained head before accepting an interrupted transfer.
 
@@ -18,12 +18,12 @@ The person claiming verification records the source commit, both compiler result
 
 | Procedure and source | Responsible role | Last checked | How to catch drift |
 | --- | --- | --- | --- |
-| First project in [the manual](manual/index.md) | CLI maintainer | 0.4.1 | Replay all five commands, reopen the project and compare the complete and short copies. Run the rename test below. |
-| [Help, errors and task ownership](README.md#commands) | CLI maintainer | 0.4.1 | Check literal flags, guarded recovery, competing writers and matching error text in the rendered reference. |
-| [Worker handoff](README.md#how-an-agent-should-work) and [sessions](docs/session.md) | Agent workflow maintainer | 0.4.1 | Run first use, queue, session and transcript checks. Read the copied story before claiming. |
-| [Improvement](docs/improvement.md) and [review](docs/review.md) | Review maintainer | 0.4.1 with H001–H100 | Replay old reviews, challenge an omitted risk and reject a malformed edition. |
-| Release planning, Linux packaging and rollback | Release maintainer | 0.4.1 | Run the release suite and clean candidate rehearsal below. Check the exact source and extracted files before signing off. |
-| [Manual build](manual/README.md), handoff and benchmark pages | Documentation maintainer | 0.4.1 | Build all seven pages, check navigation, example links and version captions. Measurements stay attached to the tested revision. |
+| First project in [the manual](manual/index.md) | CLI maintainer | 0.4.2 | Replay all five commands, reopen the project and compare the complete and short copies. Run the rename test below. |
+| [Help, errors and task ownership](README.md#commands) | CLI maintainer | 0.4.2 | Check literal flags, guarded recovery, competing writers and matching error text in the rendered reference. |
+| [Worker handoff](README.md#how-an-agent-should-work) and [sessions](docs/session.md) | Agent workflow maintainer | 0.4.2 | Run first use, queue, session and transcript checks. Read the copied story before claiming. |
+| [Improvement](docs/improvement.md) and [review](docs/review.md) | Review maintainer | 0.4.2 with H001–H100 | Replay old reviews, challenge an omitted risk and reject a malformed edition. |
+| Release planning, Linux packaging and rollback | Release maintainer | 0.4.2 | Run the release suite and clean candidate rehearsal below. Check the exact source and extracted files before signing off. |
+| [Manual build](manual/README.md), handoff and benchmark pages | Documentation maintainer | 0.4.2 | Build all seven pages, check navigation, example links and version captions. Measurements stay attached to the tested revision. |
 
 For a rename, search the old spelling in `README.md`, `manual/`, `docs/`, `examples/` and the archive instructions in `tools/candidate.sh`. Check screenshots visually. Run `python3 tests/manual_rename.py bin/rattletassk`. Its disposable command wrapper refuses `story`. The check must name the affected page and CLI maintainer, reject incorrect counts and pass the restored example. Run `python3 tools/quickstart.py bin/rattletassk` to catch swapped counts, broken reopen commands and failed temporary directories. Repeat with the comparison binary. Have a second reader follow the corrected instructions before clearing the finding. Rerun the manual build for changed pages. Keep verification open on any mismatch.
 
@@ -39,8 +39,8 @@ Run from the repository root with a trusted CLI. A previous v1-compatible binary
 export RATTLETASSK="$PWD/bin/rattletassk"
 "$RATTLETASSK" story
 # Supply the exact head from the history just reviewed.
-python3 tools/release.py plan 0.4.1 --agent release.lead --at "$reviewed_head"
-python3 tools/release.py status 0.4.1
+python3 tools/release.py plan 0.4.2 --agent release.lead --at "$reviewed_head"
+python3 tools/release.py status 0.4.2
 ```
 
 Use the absolute path above. The release helper looks up a bare name on PATH once, follows symlinks and uses that same target to test help in disposable folders. If it says `Cannot run`, check the path and execute permission before retrying. Keep the verified binary in place through the final check. Recheck its checksum before publication.
@@ -49,7 +49,7 @@ If you see `Release task conflict`, stop publication. Run `"$RATTLETASSK" read` 
 
 Rerunning the plan against a reviewed current head fills missing tasks without duplicating existing ones. If a concurrent write intervenes, review it first. For each task use the ordinary guarded `claim`, `update` and `complete` commands with a stable worker ID and distinct request keys. Record the checks performed, observed results and outstanding risks. Use `reopen` when a changed input invalidates earlier evidence. Commit and push each tested change separately.
 
-Run `python3 tools/release.py ready 0.4.1` with the candidate CLI. It checks that all five tasks exist, the first four are done, and both version strings match. It also rejects unfinished improvement work. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
+Run `python3 tools/release.py ready 0.4.2` with the candidate CLI. It checks that all five tasks exist, the first four are done, and both version strings match. It also rejects unfinished improvement work. It cannot judge the evidence. The publication task stays open until a maintainer verifies the remote tag and downloaded asset. Never move a tag to include a later receipt.
 
 ## Build and unpack a candidate
 

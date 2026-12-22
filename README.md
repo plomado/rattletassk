@@ -209,7 +209,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 
 **If the head moved**, run `rattletassk since OLD_ID`. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.
 
-**Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. Without `--by`, the CLI uses `USER`. If it is unset, writes use `local`. In 0.4.1 an undecodable login could also become `local`. Use an explicit worker ID on that release. Newer source refuses that write and accepts an explicit `--by NAME`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
+**Outside agent mode, if you omit `--at`**, the CLI evaluates the command against the current state under lock. It cannot tell what you previously saw. If a human omits `--request`, it generates a new key each time. For automation supply a head guard and a stable key. Without `--by`, the CLI uses `USER`. If it is unset, writes use `local`. In 0.4.1 an undecodable login could also become `local`. Use an explicit worker ID on that release. Version 0.4.2 refuses that write and accepts an explicit `--by NAME`. The engine trusts these labels. It does not authenticate the caller. Use full IDs in scripts. A human prefix needs at least three characters and exactly one matching task.
 
 ## Commands
 
@@ -247,7 +247,7 @@ The context view requires a UTF-8 directory name without control characters. It 
 
 ### Text limit
 
-The CLI expects UTF-8 arguments. In 0.4.1, a filename containing invalid bytes can abort the command before it runs. Newer source identifies the argument by position, starting at 1 after the executable. It counts flags and their values separately. For a filename that cannot be represented in UTF-8, record an unambiguous reference instead. Never replace bytes in a request key or task ID.
+The CLI expects UTF-8 arguments. In 0.4.1, a filename containing invalid bytes can abort the command before it runs. Version 0.4.2 identifies the argument by position, starting at 1 after the executable. It counts flags and their values separately. For a filename that cannot be represented in UTF-8, record an unambiguous reference instead. Never replace bytes in a request key or task ID.
 
 One event holds up to 65,536 bytes (64 KiB) of decoded UTF-8 text, including any labels and newlines added by coaching. Split a longer report into meaningful observations. The file can contain many such events.
 

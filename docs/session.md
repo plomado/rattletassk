@@ -32,7 +32,7 @@ The input is a restricted JSON array of up to eight strings. Send literal UTF-8 
 
 A cut inside a multibyte character ends the process with `session input must be UTF-8` on stderr. There is no JSON reply for that frame. Earlier complete requests may have committed. Restart with the same executable. Use the one-shot `read` command to check the worker, request key and full predecessor ID, then start a fresh session with `["story"]`. Never reuse a label from the closed session. Repeat an uncertain write only with its original guard and key.
 
-Version 0.4.1 rejects nonbreaking spaces and other non-JSON separators outside strings. For example, a pasted nonbreaking space after a comma can produce `Send one JSON array of UTF-8 strings per line.` Serialize the array again. Preserve the text inside each string. Released 0.4.0 can accept those malformed separators, so check the original request key first.
+Versions 0.4.1 and 0.4.2 reject nonbreaking spaces and other non-JSON separators outside strings. For example, a pasted nonbreaking space after a comma can produce `Send one JSON array of UTF-8 strings per line.` Serialize the array again. Preserve the text inside each string. Released 0.4.0 can accept those malformed separators, so check the original request key first.
 
 ## What to do with a reply
 

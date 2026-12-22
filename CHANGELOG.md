@@ -6,6 +6,10 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+## 0.4.2 · 2026-12-22
+
+Both 0.4.1 and 0.4.2 read v1 and compact v2 directly. Stop writers, save the head separately and compare a copy with both builds before switching. Keep the old binary for rollback. On 0.4.1 use an explicit worker name and UTF-8 arguments.
+
 - Invalid UTF-8 in a command argument now produces a refusal with its position. The CLI leaves the file alone and keeps the argument contents private.
 
 - A login containing invalid UTF-8 could complete work claimed by `local`. Implicit writes now stop before opening the log. Supply `--by NAME` to identify the worker. An unset login still defaults to `local`.
