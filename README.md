@@ -347,12 +347,12 @@ Before downloading the toolchain, run `bash tools/platform.sh` in the checkout. 
 
 Use x86-64-v3 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
 
-Before downloading, run this read-only check in Bash. If a tool is missing, ask the machine administrator to install it. If the temporary directory fails, set `TMPDIR` to an existing folder you can write to and enter. Repeat until you see `Ready to unpack`.
+Before downloading, run this read-only check in Bash. The Rattle wrapper uses both `sed` and `basename` even when you skip the Rust comparison. If a tool is missing, ask the machine administrator to install it. If the temporary directory fails, set `TMPDIR` to an existing folder you can write to and enter. Repeat until you see `Ready to unpack`.
 
 ```bash
 (
   missing=0
-  for tool in tar gzip sha256sum mktemp; do
+  for tool in tar gzip sha256sum mktemp bash uname cp mv mkdir rm cat dirname basename sed env chmod readlink find sort cut; do
     command -v "$tool" >/dev/null || { echo "Missing $tool"; missing=1; }
   done
   tmp=${TMPDIR:-/tmp}
@@ -377,13 +377,13 @@ Return to the checkout in the same shell. This temporary kit is for a rehearsal.
 
 ```bash
 uname -sm
-for tool in bash cp mv mkdir mktemp rm cat dirname env chmod readlink find sort sha256sum cut rattle-run; do
+for tool in bash uname cp mv mkdir mktemp rm cat dirname basename sed env chmod readlink find sort sha256sum cut rattle-run; do
   command -v "$tool" || echo "Missing $tool"
 done
 test -r VERSION && test -d src && test -d proofs && test -w . && test -w "${TMPDIR:-/tmp}" && test -w "${XDG_CACHE_HOME:-$HOME}" || echo "Check checkout and folder permissions"
 ```
 
-Stop on a missing requirement or an unexpected system. Check that any existing bin directory is writable. If you lack the base utilities or permission to run the toolchain, ask the machine administrator for a Linux build environment. The build and first project work without Python. Before running the Python tests, check `command -v python3` and `python3 --version` for 3.10 or newer. For the comparison and benchmark, also check `command -v rustc sed cc`.
+Stop on a missing requirement or an unexpected system. Check that any existing bin directory is writable. If you lack the base utilities or permission to run the toolchain, ask the machine administrator for a Linux build environment. The build and first project work without Python. Before running the Python tests, check `command -v python3` and `python3 --version` for 3.10 or newer. For the comparison and benchmark, also check `command -v rustc` and `command -v cc`.
 
 ```bash
 bash build.sh rattle

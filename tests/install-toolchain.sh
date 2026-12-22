@@ -15,7 +15,7 @@ bwrap --unshare-all --uid 1000 --gid 1000 --ro-bind "$base" / --proc /proc --dev
   --chdir /tmp -- /bin/bash -ec '
     test "$(id -u)" = 1000
     if command -v rattle-run || command -v python3; then exit 1; fi
-    for t in bash uname tar gzip cp mv mkdir mktemp rm cat dirname env chmod readlink find sort sha256sum cut; do
+    for t in bash uname tar gzip cp mv mkdir mktemp rm cat dirname basename sed env chmod readlink find sort sha256sum cut; do
       command -v "$t" >/dev/null || { echo "Missing $t"; exit 1; }
     done
     test -w . && test -w "$HOME" && test -w /tmp || exit 1
