@@ -18,8 +18,14 @@
 </nav>
 <main>
 <div class="eyebrow">X86-64 LINUX &nbsp; / &nbsp; Rattletassk 0.4.0 CANDIDATE</div>
-<h1 id="one-file-for-the-next-agent">One file for the next agent<a class="headerlink" href="#one-file-for-the-next-agent" title="Permanent link">&para;</a></h1>
-<p>Rattletassk is a headless task manager. A single <code>project.jsonl</code> records what the customer asked for, what changed, what failed and what still needs a decision. Each accepted event points to its predecessor.</p>
+<h1 id="where-did-i-leave-off">Where did I leave off?<a class="headerlink" href="#where-did-i-leave-off" title="Permanent link">&para;</a></h1>
+<p>You copied 240 photos to a new disk last week. Can you erase the old one?</p>
+<p>The file count matched. Two of the three photos you tried to restore opened. The third failed. You decided to keep the old disk until you had a second copy. The next job is to retry photo 183.</p>
+<p>If a note on the disk covers it, use a note. When several people or agents take turns, you may need to know who ran the check, which decision came later and whether someone already took the next job.</p>
+<p>Rattletassk keeps that history in one plain-text file, <code>project.jsonl</code>. Run <code>rattletassk story</code> to read it in order. The software records what people and agents report. It cannot check a backup for you.</p>
+<blockquote>
+<p>The 0.4.0 candidate is on hold. Use <code>rattletassk --help</code> for help. In this build, <code>create --help</code> creates a task. Start a handoff with <code>story</code> because task history alone omits project decisions. <a href="https://github.com/plomado/rattletassk/blob/main/docs/verbs.md">Read the first-use review</a>.</p>
+</blockquote>
 <h2 id="try-a-first-project">Try a first project<a class="headerlink" href="#try-a-first-project" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/plomado/rattletassk#build-and-test">Build the candidate</a> on Linux. Start in the checkout with the binary at <code>bin/rattletassk</code>. These commands create a disposable project.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">rt</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">/bin/rattletassk"</span>
