@@ -6,6 +6,14 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+## 0.4.3 · 2026-12-22
+
+Keep the 0.4.2 executable until you verify your copy. Both versions read v1 and compact v2 directly. Stop writers before switching. Use the checks above to go back. No migration is required.
+
+- In a source checkout the improvement helper now looks up a bare RATTLETASSK name on PATH just like release readiness. To choose a file in the current folder, include `./`. Prefer the absolute path of a verified executable.
+- A valid worker ID can use all 96 characters. Generate an independent key for each new proposal. Keep the same key when retrying a lost reply.
+- The starter explains how to compare an export against a saved head. Two branches can have the same number of events and different decisions.
+
 ## 0.4.2 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.2)
 
 Both 0.4.1 and 0.4.2 read v1 and compact v2 directly. Stop writers, save the head separately and compare a copy with both builds before switching. Keep the old binary for rollback. On 0.4.1 use an explicit worker name and UTF-8 arguments.

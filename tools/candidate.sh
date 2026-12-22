@@ -140,7 +140,13 @@ before each write command, replacing sam with your worker name.
 
 From a new empty folder run "\$rt" init "My project". Use "\$rt" in place
 of bare rattletassk in examples, even if another version is installed.
-Read session.md for agents. Version 0.2.0 needs v1 logs. Only use --compact
+Read session.md for agents. Run "\$rt" worker sky to generate a worker
+ID and "\$rt" worker take to generate a separate claim key. Save both.
+Use a new key for each new proposal. For a lost reply, retry with the
+original worker, key, guard and arguments. Check story for later events.
+A claim stays with its owner across restarts. It has no timeout.
+
+Version 0.2.0 needs v1 logs. Only use --compact
 when every reader supports v2. Preserve the source and compare both heads
 when exporting. Stop all writers first. Save the source verify result.
 Set script to the absolute path of examples/checked-export.sh in this
