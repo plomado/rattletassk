@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional `init NAME --compact` for new logs. The v2 storage codec preserves full IDs and explicit predecessors. Existing v1 logs keep their format. Older binaries need a v1 export.
+
 - Added the Afterlight website example and a repeatable local comparison with Backlog.md. The engine has no new runtime dependency.
 - Agent prompts ask for customer impact, reproduction steps, changed assumptions, evidence and remaining uncertainty. New agent writes can return `needs_detail` on broad requests and blanket assurances. Previously accepted retries still replay before these extra checks. No change to commands or the v1 log.
 

@@ -1,5 +1,6 @@
 #![dialect(Rust)]
 mod coach;
+mod compact;
 mod digest;
 mod event;
 mod rules;
@@ -16,7 +17,7 @@ const LOG: &str = "project.jsonl";
 const HELP: &str = "one local project.jsonl\n  rattletassk --version | worker LABEL
   rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] | story | history PREFIX]
   rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
-  init NAME | create TITLE | note TEXT | decision TEXT
+  init NAME [--compact] | create TITLE | note TEXT | decision TEXT
   claim PREFIX | release PREFIX | update PREFIX TEXT
   complete PREFIX EVIDENCE | reopen PREFIX REASON
   rattletassk --agent NAME [--at HEAD --request KEY] COMMAND
@@ -171,7 +172,9 @@ fn main() {
     let mut text = String::new();
     let mut json_list = false;
     let mut detail = None;
+    let new_compact = op == "init" && args.len() == 3 && args[2] == "--compact";
     match op {
+        "init" if new_compact => text = args[1].clone(),
         "read" if args.len() <= 2 => {
             if args.len() == 2 {
                 after = args[1].parse::<u64>().unwrap_or_else(|_| fail(HELP));
@@ -308,6 +311,22 @@ fn main() {
         .unwrap_or(0);
     let data = std::str::from_utf8(&bytes[..end])
         .unwrap_or_else(|_| fail("invalid UTF-8 in committed data"));
+    // Format is fixed by the first committed record under the same lock
+    // as replay. Recovery offsets always refer to the original file bytes.
+    let packed = data.starts_with("{\"v\":2,") || (end == 0 && new_compact);
+    if new_compact && !packed {
+        fail("cannot change an existing project's storage format");
+    }
+    let mut expanded = String::new();
+    if packed {
+        for (index, line) in data.split_terminator('\n').enumerate() {
+            let plain = compact::convert(line, false)
+                .unwrap_or_else(|| fail(&format!("invalid compact record at line {}", index + 1)));
+            expanded.push_str(&plain);
+            expanded.push('\n');
+        }
+    }
+    let data = if packed { expanded.as_str() } else { data };
     let mut state = State::new();
     let mut retry = None;
     // True only after finding the exact base in this chain and while every
@@ -535,7 +554,12 @@ fn main() {
             let (line, id) = e.encode();
             state.apply(&e, id).unwrap_or_else(|s| coach::reject("rejected",&state.head,&s,"Review list --json and the task history. Only the current owner can release or complete a claim."));
             check_path(&file);
-            let record = format!("{}\n", line);
+            let mut record = if packed {
+                compact::convert(&line, true).unwrap_or_else(|| fail("cannot encode compact record"))
+            } else {
+                line.clone()
+            };
+            record.push('\n');
             file.write_all(record.as_bytes())
                 .unwrap_or_else(|_| io_failure("append failed; verify and retry by request"));
             file.sync_all()

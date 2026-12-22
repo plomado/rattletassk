@@ -196,6 +196,7 @@ Wait for a successful claim before acting. Keep unrelated work outside the lock.
 | Command | Effect |
 | --- | --- |
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
+| `init NAME --compact` | Unreleased. Start a smaller v2 log. All writers and readers need the new build. |
 | `create TITLE` | Open a task. The receipt contains its permanent ID. |
 | `claim ID`, `release ID` | Take an open task or relinquish your own claim. |
 | `update ID TEXT` | Add an observation to an unfinished task. Other workers can contribute. |
@@ -215,6 +216,12 @@ Write options precede the command. Quote multiword arguments. Treat any nonzero 
 ## How the file works
 
 The file lives in the current working directory. Use a regular file with a single link. Symlinks, hard-linked logs and special files are refused. Newly created logs and recovery fragments request mode 0600. Readers capture bytes under a shared lock and release it before formatting or printing. Writers check file identity after waiting and around writes. External replacements cannot be made atomic by advisory locking. Each line is canonical UTF-8 JSON ending in LF. Inspect [our own log](project.jsonl) for a real example. A normal write locks the file, replays the history, checks the proposal, appends one record, syncs the file and returns the receipt. Independent agents can do the actual work concurrently.
+
+**Optional compact storage, available in source.** For a new project run `rattletassk init "Festival preview" --compact`. This keeps one readable JSONL file with explicit predecessors. Version 2 stores the same ID bytes using unpadded Base64url, with 43 characters per digest and 22 per task. The first committed event fixes the format. Old projects stay v1. Mixed records fail verification.
+
+**Compatibility.** The released 0.2.0 binary cannot read v2. The new build expands v2 before checking the original digests, which adds decoding work and a temporary in-memory copy. One-shot CLI commands use full hexadecimal IDs. `read`, `since`, `history` and write receipts emit canonical v1. To export, stop writers, keep the original and redirect `rattletassk read` into a new directory's empty `project.jsonl`. Verify both heads before using the copy. Never redirect into the active file.
+
+The following rules describe the canonical record.
 
 - `v` is 1. `seq` counts from 1. `prev` is `root` for the first event and the preceding event ID thereafter. `at` is Unix time in seconds.
 - `by` and `request` use 1–96 ASCII letters, digits or `-_.@`. The request namespace spans the project.
