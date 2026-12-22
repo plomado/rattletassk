@@ -38,14 +38,10 @@ def introduction():
     # Publish the entire guarded script. Never offer just the individual writes for copying.
     source=(ROOT/'manual/index.md').read_text()
     script=(ROOT/'examples/first-project.sh').read_text()
-    marker='```bash\n'
-    before, steps=source.split(marker,1)
-    body, after=steps.split('```',1)
-    # Bash cd "" can succeed. Check the assignment separately before changing directory.
-    body=body.replace('cd "$(mktemp -d)"','work=$(mktemp -d) || exit 1\ncd -- "${work:?}" || exit 1')
-    if script != '#!/usr/bin/env bash\n(\nset -eu\nunset CDPATH\n'+body+'pwd\n)\n':
+    if '```bash\n'+script+'```' not in source:
         raise ValueError('CLI maintainer must reconcile manual/index.md and examples/first-project.sh')
-    return before+marker+script+'```'+after
+    return source
+
 
 
 def build(out):

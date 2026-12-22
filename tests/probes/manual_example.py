@@ -16,9 +16,25 @@ def check():
     guide = (root/'manual/index.md').read_text()
     example = guide.split('## Try a first project')[1].split('## ')[0]
     steps = example.split('```bash\n')[1].split('```')[0].splitlines()
-    if steps[:2] != ['rt="$PWD/bin/rattletassk"', 'cd "$(mktemp -d)"']:
-        return 'Check the prerequisites and isolated destination.'
-    commands = [shlex.split(line) for line in steps[2:]]
+    # Pin the complete shell text before parsing the five argument lists.
+    # A re-quoted command can parse to the same tokens and run different shell code.
+    expected = '''#!/usr/bin/env bash
+(
+set -eu
+unset CDPATH
+rt="$PWD/bin/rattletassk"
+work=$(mktemp -d) || exit 1
+cd -- "${work:?}" || exit 1
+"$rt" init "Afterlight preview"
+"$rt" decision "The plan is a reminder. Only the box office can reserve seats."
+"$rt" create "Keep the Saturday screening available when Friday sells out"
+"$rt" story
+"$rt" verify
+pwd
+)'''
+    if steps != expected.splitlines():
+        return 'Check the guarded first-project script and its destination.'
+    commands = [shlex.split(line) for line in steps[7:-2]]
     if [c[:2] for c in commands] != [['$rt',op] for op in ('init','decision','create','story','verify')]:
         return 'Check the first-project commands for a rename.'
     with tempfile.TemporaryDirectory() as tmp:
@@ -35,7 +51,14 @@ def check():
         if not all(x in prose for x in ('OK 3','OK 2','project.jsonl',title,'reopen')):
             return 'Missing expected count, task, path or short-copy recovery.'
         version = call('--version').split()[-1]
-        if owner not in guide or 'verified with '+version not in guide:
+        full, reopen, short, credit = prose.strip().split('\n\n')
+        if not (full.startswith('Expect `OK 3` followed by a 64-character head ID.')
+                and '`project.jsonl`' in full and title in reopen
+                and 'Return to the printed folder and run `"$rt" story` and `"$rt" verify` again.' in reopen
+                and 'same head' in reopen
+                and short.startswith('If you see `OK 2`, the first two records can be intact while the task is missing.')):
+            return 'Check the count, reopen commands and short-copy recovery.'
+        if credit != f'Procedure owner — {owner}. Last verified with {version}.':
             return 'Missing owner or stale version. Check the instructions against '+version
         log = Path(tmp)/'project.jsonl'
         log.write_bytes(b''.join(log.read_bytes().splitlines(True)[:2]))

@@ -14,16 +14,23 @@ Rattletassk keeps that history in one plain-text file, `project.jsonl`. Run `rat
 
 [Build the candidate](https://github.com/plomado/rattletassk#build-and-test) on Linux. Start in the checkout with the binary at `bin/rattletassk`. Run `bash examples/first-project.sh`. It creates a disposable project, stops on the first error and prints the folder on its last line. If setup fails, fix the temporary directory and rerun the script from the checkout.
 
-The following steps are for review. Use the script above with its error handling. Pasting just the body into an interactive shell could write to your starting folder if setup fails.
+The same script is shown here in full. Keep the setup checks if you copy it.
 
 ```bash
+#!/usr/bin/env bash
+(
+set -eu
+unset CDPATH
 rt="$PWD/bin/rattletassk"
-cd "$(mktemp -d)"
+work=$(mktemp -d) || exit 1
+cd -- "${work:?}" || exit 1
 "$rt" init "Afterlight preview"
 "$rt" decision "The plan is a reminder. Only the box office can reserve seats."
 "$rt" create "Keep the Saturday screening available when Friday sells out"
 "$rt" story
 "$rt" verify
+pwd
+)
 ```
 
 Expect `OK 3` followed by a 64-character head ID. The three events are the project name, the box office decision and one open task. The file is `project.jsonl` in the temporary folder. Save the path printed on the last line. Keep the head ID for comparison.

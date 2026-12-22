@@ -48,15 +48,31 @@ def run(cli):
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp).resolve()
         (home/'bin').mkdir()
-        (home/'bin/rattletassk').symlink_to(cli)
         original = home/'project.jsonl'
-        failed = sp.run(['bash',SCRIPT],cwd=home,capture_output=True,text=True,timeout=30,
-                        env=dict(os.environ,TMPDIR=str(home/'missing')))
-        if failed.returncode==0 or failed.stdout or original.exists():
-            raise ValueError('Failed setup started a project in an empty checkout')
-        sp.run([cli,'init','Preserve the starting folder'],cwd=home,check=True,
-               stdout=sp.DEVNULL,timeout=10)
-        before = original.read_bytes()
+        launcher = home/'bin/rattletassk'
+        launcher.write_text('#!/bin/sh\ntouch "$MARKER"\nexit 1\n')
+        launcher.chmod(0o700)
+        marker = home/'called'
+        shim = home/'bin/mktemp'
+        shim.write_text('#!/bin/sh\nprintf "%s\\n" "$TMPDIR/missing"\n')
+        shim.chmod(0o700)
+        for initialized in (False, True):
+            if initialized:
+                sp.run([cli,'init','Preserve the starting folder'],cwd=home,check=True,
+                       stdout=sp.DEVNULL,timeout=10)
+            before = original.read_bytes() if initialized else None
+            for fake in (False,True):
+                env = dict(os.environ,TMPDIR=str(home if fake else home/'missing'),MARKER=str(marker))
+                if fake:
+                    # Simulate successful directory creation followed by failed cd.
+                    env['PATH'] = str(home/'bin')+os.pathsep+env['PATH']
+                failed = sp.run(['bash',SCRIPT],cwd=home,capture_output=True,text=True,
+                                timeout=30,env=env)
+                after = original.read_bytes() if original.exists() else None
+                if failed.returncode==0 or failed.stdout or marker.exists() or before!=after:
+                    raise ValueError('The CLI ran after setup failed')
+        launcher.unlink()
+        launcher.symlink_to(cli)
         for dest in (home/'missing',home):
             result = sp.run(['bash',SCRIPT],cwd=home,capture_output=True,text=True,timeout=30,
                             env=dict(os.environ,TMPDIR=str(dest)))

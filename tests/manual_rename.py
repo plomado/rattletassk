@@ -29,7 +29,17 @@ exec "$TEST_CLI" "$@"
             assert 'FAIL manual/index.md — CLI maintainer' in result.stdout, result
     check(wrapper,1)
     text = guide.read_text()
-    for old,new in [('"$rt" story','"$rt" timeline'),('OK 3','OK 4'),('OK 2','OK 1')]:
+    version = sp.check_output([cli,'--version'],text=True,timeout=10).split()[-1]
+    swapped = text.replace('OK 3','TEMP').replace('OK 2','OK 3').replace('TEMP','OK 2')
+    guide.write_text(swapped)
+    check(cli,1)
+    for old,new in [
+            ('"$rt" story','"$rt" timeline'), ('OK 3','OK 4'), ('OK 2','OK 1'),
+            ('OK 3','OK 30'), ('OK 2','OK 20'), ('`"$rt" verify`','`"$rt" obsolete`'),
+            ('`"$rt" story`','`"$rt" timeline`'), ('pwd\n)','pwd'),
+            ('work=$(mktemp -d) || exit 1', 'cd "$(mktemp -d)"'),
+            ('CLI maintainer','Former CLI maintainer'), ('verified with '+version+'.', 'verified with '+version+'1.')]:
+        assert old in text, old
         guide.write_text(text.replace(old,new))
         check(cli,1)
     guide.write_text(text)
