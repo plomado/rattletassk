@@ -42,6 +42,8 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   export RATTLETASSK="$cli"
   python3 tests/literal.py "$cli"
   python3 tests/probes/help.py "$cli"
+  python3 tests/probes/errors.py "$cli"
+  python3 tests/claim_race.py "$cli"
   python3 tests/probes/first_use.py "$cli"
   python3 tests/probes/release_plan.py "$cli"
   if [[ $previous == 'rattletassk 0.2.0' ]]; then

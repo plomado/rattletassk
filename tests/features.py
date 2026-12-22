@@ -101,6 +101,23 @@ def available(exe):
         replies,_,_=exchange(exe,d,[['receipts',m] for m in modes])
         return [m for m,r in zip(modes,replies) if r.get('receipts')==m]
 
+# Only these four accepted messages may differ from the original session.
+# Compare every other byte and keep the original transcript digest below.
+OPEN = (
+    'Claim T1 before working. If the brief lacks a test, record the customer goal, constraints and a concrete pass condition in an update.',
+    'Read story before claiming T1. If the brief lacks a test, record the goal, constraints and a concrete pass condition in an update.')
+TAKE = (
+    'Run history T1. Before changing anything, explain the customer impact and the acceptance test. As you work, record what failed, which assumption changed, why you chose the fix and how someone else can reproduce it.',
+    'Read story for decisions, then history T1. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.')
+GUIDANCE = [(2,OPEN),(3,TAKE),(7,TAKE),(12,OPEN)]
+
+def original(rows):
+    result=rows.copy()
+    for index,(old,new) in GUIDANCE:
+        if rows[index]['next']==new:
+            result[index]=dict(rows[index],next=old)
+    return result
+
 def compare(old,new,modes=()):
     before=views(old)
     after=views(new)
@@ -110,7 +127,12 @@ def compare(old,new,modes=()):
         base=journey(old,compact=compact)
         for mode in [None,*modes]:
             current=journey(new,mode,compact)
-            for i,(a,b) in enumerate(zip(base,current)):
+            for index,(_,expected) in GUIDANCE:
+                same(f'personal guidance at receipt {index+1}',expected,current[index]['next'])
+            if mode is None:
+                inline=current
+            same("expanded coaching",inline,current)
+            for i,(a,b) in enumerate(zip(original(base),original(current))):
                 same(f'{mode or "default"} receipt {i+1}',a,b)
     return before,base
 
@@ -136,7 +158,7 @@ def pinned(outputs,rows):
     same('retained CLI outputs','7381879a166c29ce53bd11d7cad6fccaff3e4d9ae249acc9bed370da806be493',
          h.hexdigest())
     same('retained session transcript','97b572f8367214b64bba00e70be45a96967e52ab5d6f4e1ce29a924ba281f672',
-         hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest())
+         hashlib.sha256(json.dumps(original(rows),sort_keys=True).encode()).hexdigest())
 
 if __name__=='__main__':
     old,new=map(lambda p:Path(p).resolve(),sys.argv[1:3])
