@@ -92,8 +92,80 @@ fn check_path(file: &File) {
     }
 }
 
+// One-shot arguments only. A session frame already distinguishes data from commands.
+fn command_help(argv: &mut Vec<String>) -> bool {
+    let mut i = 0;
+    let agent = coach::active();
+    while i < argv.len() && matches!(argv[i].as_str(), "--by" | "--agent" | "--request" | "--at" | "--task-at") {
+        if i + 1 >= argv.len() {
+            return false;
+        }
+        // A worker or request key may itself be "-h" or "--help".
+        if i + 2 == argv.len() && matches!(argv[i + 1].as_str(), "-h" | "--help") {
+            send(HELP.as_bytes());
+            send(b"\n");
+            flush();
+            return true;
+        }
+        i += 2;
+    }
+    if i >= argv.len() {
+        return false;
+    }
+    if !argv[i..].iter().any(|s| s == "--help" || s == "-h") {
+        return false;
+    }
+    if i + 2 < argv.len() && argv[i + 1] == "--" && !argv[i].starts_with("-") {
+        argv.remove(i + 1);
+        return false;
+    }
+    let usage = match argv[i].as_str() {
+        "init" => "init NAME [--compact]",
+        "create" if agent => "create TITLE [ACCEPTANCE]",
+        "create" => "create TITLE",
+        "note" => "note TEXT",
+        "decision" if agent => "decision CHOICE WHY",
+        "decision" => "decision TEXT",
+        "claim" => "claim ID",
+        "release" => "release ID",
+        "update" if agent => "update ID OBSERVATION [NEXT]",
+        "update" => "update ID TEXT",
+        "complete" if agent => "complete ID CHECK RESULT",
+        "complete" => "complete ID EVIDENCE",
+        "reopen" if agent => "reopen ID EXPECTED ACTUAL",
+        "reopen" => "reopen ID REASON",
+        "repair-tail" => "repair-tail --at LAST_VALID_HEAD (human command only, back up the project first)",
+        "read" => "read [AFTER_SEQ]",
+        "list" => "list [--json]",
+        "history" => "history ID",
+        "since" => "since HEAD",
+        "worker" => "worker LABEL",
+        "story" => "story",
+        "session" => "session",
+        "verify" => "verify",
+        _ => "",
+    };
+    if usage.is_empty() {
+        send(format!("rattletassk {}  |  {}\n",version::VERSION,HELP).as_bytes());
+    } else {
+        send(format!("Usage: rattletassk {}\n",usage).as_bytes());
+        if argv[i] == "repair-tail" {
+            send(b"Use the last valid head from verify. Do not supply --agent or --by.\\n");
+        } else if agent {
+            send(b"Put --agent NAME first. For writes add --at HEAD --request KEY before the command. Use descriptive text, not a flag alone.\\n");
+        } else if matches!(argv[i].as_str(), "note" | "init" | "create" | "decision" | "update" | "complete" | "reopen") {
+            send(b"For literal help flags put -- immediately after the command, as in note -- --help.\\n");
+        }
+    }
+    flush();
+    true
+}
+
 fn main() {
-    let argv: Vec<String> = env::args().skip(1).collect();
+    let mut argv: Vec<String> = env::args().skip(1).collect();
+    if command_help(&mut argv) {
+        return;
+    }
     if argv.len() == 1 && argv[0] == "session" {
         session::run();
         return;
