@@ -80,6 +80,24 @@ bash tests/clean.sh "$extracted_toolchain"
 bash tests/install-toolchain.sh "$base" "$compiler_archive"
 ```
 
+### Can the next worker trust an interrupted handoff?
+
+From the repository root, set `old` to the absolute path of the verified 0.2.0 executable. Use Python 3.10 or later with assertions enabled. The lock test requires Linux x86-64, `cc`, access to the test processes in `/proc` and permission to trace a child process. All damage and repairs happen in temporary directories.
+
+```bash
+set -eu
+unset PYTHONOPTIMIZE
+for cli in bin/rattletassk bin/rattletassk-rust; do
+  python3 tests/history462.py "$cli" "$old" project.jsonl
+  python3 tests/waiting.py "$cli"
+  for probe in badrows frames story_lines refusals; do
+    python3 "tests/probes/$probe.py" "$cli"
+  done
+done
+```
+
+Expect 70 task histories for each encoding of the first 462 events. The stored digest pins the original prefix. Later entries are allowed. A clean rollback to a shorter log can pass plain `verify`. Use `--at` with the head you saved separately to detect that loss. After a killed writer, five other processes must see either the complete claim or an unfinished tail. Only the latter needs repair. A retry with the original arguments and key must leave exactly one claim.
+
 ## Candidate checklist
 
 1. Choose a version. Use a patch for compatible fixes and a minor for new capabilities. During 0.x, flag breaking changes in a new minor with explicit migration and rollback instructions. A file schema revision is a separate decision.

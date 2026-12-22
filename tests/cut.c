@@ -50,13 +50,18 @@ int main(int argc, char **argv) {
             nr=info.entry.nr;
             fd=info.entry.args[0];
         } else if (info.op==PTRACE_SYSCALL_INFO_EXIT && !info.exit.is_error) {
-            if ((nr==SYS_write || nr==SYS_writev) && fd>2 && strcmp(point,"write")==0) {
+            if ((nr==SYS_write || nr==SYS_writev) && fd>2 && (strcmp(point,"write")==0 || strcmp(point,"hold-write")==0)) {
                 require(part ? info.exit.rval==part : info.exit.rval>0,"write length");
                 break;
             }
             if (nr==SYS_fsync && ++syncs==atoi(point)) break;
             if (nr==SYS_ftruncate && strcmp(point,"truncate")==0) break;
         }
+    }
+    if (strcmp(point,"hold-write")==0) {
+        // The parent launches competing CLIs while this child still owns flock.
+        fprintf(stderr, "locked %d\n", (int)child);
+        require(getchar()=='K',"release test barrier");
     }
     require(kill(child,SIGKILL)==0,"SIGKILL");
     require(waitpid(child,&status,0)==child && WIFSIGNALED(status) && WTERMSIG(status)==SIGKILL,"kill outcome");

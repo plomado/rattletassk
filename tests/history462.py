@@ -1,0 +1,137 @@
+"""Replay the original 462 events with an independent model. Mutate only temp files."""
+import base64, collections, hashlib, json, random, subprocess as sp, sys, tempfile
+from pathlib import Path
+
+cli, old, log = [Path(x).resolve() for x in sys.argv[1:4]]
+with log.open('rb') as source:
+    lines=[source.readline() for _ in range(462)]
+raw=b''.join(lines)
+assert hashlib.sha256(raw).hexdigest()=='5629231ef2b2fa934a532a846a26acfc7d312f74e30e55f9e54170a6f575af4d'
+seen=set()
+tasks={}
+bytask=collections.defaultdict(list)
+packed=[]
+head='root'
+rows=[]
+def encode(row):
+    return json.dumps(row,ensure_ascii=False,separators=(',',':')).encode()
+for n,line in enumerate(lines,1):
+    row=json.loads(line)
+    assert list(row)==['v','seq','prev','at','by','request','event','task','text','id']
+    assert line==encode(row)+b'\n'
+    assert row['seq']==n and row['v']==1 and row['prev']==head
+    assert (n==1)==(row['event']=='init')
+    assert row['request'] not in seen
+    seen.add(row['request'])
+    head=hashlib.sha256(line.rsplit(b',"id":"',1)[0]).hexdigest()
+    assert row['id']==head
+    key,op,actor,text=[row[k] for k in ('task','event','by','text')]
+    if not key:
+        assert op in ('init','decision','note')
+    else:
+        bytask[key].append(line)
+        if op=='create':
+            assert key not in tasks
+            tasks[key]=dict(task=key,status='open',owner='',title=text,created=n,last=n)
+        else:
+            t=tasks[key]
+            if op=='claim':
+                assert t['status']=='open' and not text
+                t.update(status='claimed',owner=actor)
+            elif op in ('complete','release'):
+                assert t['status']=='claimed' and actor==t['owner']
+                t.update(status='done' if op=='complete' else 'open',owner='')
+            elif op=='reopen':
+                assert t['status']=='done'
+                t.update(status='open')
+            else:
+                assert op=='update' and t['status']!='done'
+            t['last']=n
+    rows.append(row)
+    compact=dict(row,v=2)
+    for name in ('task','prev','id'):
+        if compact[name] not in ('','root'):
+            compact[name]=base64.urlsafe_b64encode(bytes.fromhex(row[name])).decode().rstrip('=')
+    packed.append(encode(compact)+b'\n')
+
+def call(*args,exe=cli,ok=True,data=None):
+    p=sp.run([exe,*args],input=data,cwd=folder,capture_output=True,timeout=20)
+    assert p.returncode==(0 if ok else 1),(args,p.returncode,p.stderr[:160])
+    if not ok:
+        assert not p.stdout and p.stderr
+    return p.stdout
+
+def check(current):
+    assert call('read')==raw
+    assert call('verify').split()==[b'OK',b'462',head.encode()]
+    view=json.loads(call('list','--json'))
+    assert view['head']==head and view['total']==len(tasks)
+    assert view['tasks']==[tasks[k] for k in sorted(tasks)]
+    for tid,events in bytask.items():
+        assert call('history',tid)==b''.join(events)
+    snapshot=json.loads(call('session',data=b'["story"]\n'))
+    labels={}
+    for e,entry in zip(rows,snapshot['events'],strict=True):
+        label=labels.setdefault(e['task'],'T'+str(len(labels)+1)) if e['task'] else ''
+        assert entry==[e['seq'],e['by'],e['event'],label,e['text']]
+    assert path.read_bytes()==current
+
+with tempfile.TemporaryDirectory() as tmp:
+    folder=Path(tmp)
+    path=folder/'project.jsonl'
+    path.write_bytes(raw)
+    assert call('read',exe=old)==raw
+    baseline=call('story')
+    assert len(baseline.decode().splitlines())==463
+    for version,records in enumerate((lines,packed),1):
+        complete=b''.join(records)
+        path.write_bytes(complete)
+        check(complete)
+        assert call('story')==baseline
+        if version==2:
+            call('verify',exe=old,ok=False)
+            call('note','Do not downgrade in place.',exe=old,ok=False)
+            assert path.read_bytes()==complete
+        # Each possible clean rollback has a valid internal chain, yet is stale.
+        with path.open('wb') as stream:
+            for i,record in enumerate(records[:-1]):
+                stream.write(record)
+                stream.flush()
+                if i%23==0 or i==460:
+                    assert call('verify').split()[2]==rows[i]['id'].encode()
+                call('--at',head,'verify',ok=False)
+        assert path.read_bytes()==b''.join(records[:-1])
+        rng=random.Random(462)
+        for i,record in enumerate(records):
+            # Delete, duplicate, swap, insert a foreign schema or flip a bit.
+            n=rng.randrange(len(record)-1)
+            corrupt=record[:n]+bytes([record[n]^(1<<rng.randrange(8))])+record[n+1:]
+            changed=records.copy()
+            case=i%5
+            if case==0:
+                changed[i]=corrupt
+            elif case==1:
+                changed.insert(i,record)
+            elif case==2:
+                changed[i]=(lines if version==2 else packed)[i]
+            elif case==3:
+                del changed[i]
+            else:
+                changed[i-1],changed[i]=changed[i],changed[i-1]
+            damaged=b''.join(changed)
+            path.write_bytes(damaged)
+            cmd=[('story',),('verify',),('read',),('list','--json'),('note','Never append.'),('session',)][i%6]
+            call(*cmd,ok=False,data=b'["story"]\n' if cmd==('session',) else None)
+            assert path.read_bytes()==damaged
+        for i in (0,1,8,14,45,47,99,287,423,441,461):
+            prefix=b''.join(records[:i])
+            fragment=records[i][:-1]
+            path.write_bytes(prefix+fragment)
+            last=rows[i-1]['id'] if i else 'root'
+            call('repair-tail','--at',head,ok=False)
+            assert path.read_bytes()==prefix+fragment
+            call('repair-tail','--at',last)
+            backup,=folder.glob('project.jsonl.tail-*')
+            assert backup.read_bytes()==fragment and path.read_bytes()==prefix
+            backup.unlink()
+        print('PASS',version,len(seen),'events',len(tasks),'histories, 461 stale prefixes, 462 mutations and 11 exact fragments')

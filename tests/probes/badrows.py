@@ -4,16 +4,17 @@ from pathlib import Path
 
 cli=Path(sys.argv[1]).resolve()
 alphabet=b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-def wire(fields,compact):
+def wire(fields,compact,extra=b''):
     def dump(row):
         return json.dumps(row,separators=(',',':'),ensure_ascii=False).encode()
     row=fields.copy()
-    row['id']=hashlib.sha256(dump(row)[:-1]).hexdigest()
+    row['id']=hashlib.sha256(dump(row)[:-1]+extra).hexdigest()
     if compact:
         row['v']=2
         for field in ('task','prev','id'):
             row[field]=base64.urlsafe_b64encode(bytes.fromhex(row[field])).rstrip(b'=').decode()
-    return dump(row)+b'\n'
+    body,tail=dump(row).rsplit(b',"id":',1)
+    return body+extra+b',"id":'+tail+b'\n'
 
 for fmt in ([],['--compact']):
     with tempfile.TemporaryDirectory() as tmp:
@@ -48,6 +49,16 @@ for fmt in ([],['--compact']):
             dict(prev=head),dict(seq=2**64),dict(at=-1),dict(event='reopen'),
             dict(task=('1' if tid[0]=='0' else '0')*32),dict(event='create'),dict(extra=0),dict(text='é'*32769),
             dict(text='\u007f'),dict(request='bad token'),dict(event='clear')]]
+        # Duplicate fields retain correct outer digests. A permissive parser
+        # might otherwise use the last value and silently change the operation.
+        for name,value in [('v',1),('seq',4),('at',0),('prev','root'),('by','lee'),
+                           ('request','other'),('event','release'),('task',''),('text','Erase'),('id','')]:
+            extra=(',"'+name+'":'+json.dumps(value)).encode()
+            bad.append(wire(row,fmt,extra))
+        bad += [wire(dict(row,**change),fmt) for change in (
+            dict(seq=5),dict(at=2**64),dict(event='init',task=''),dict(event='claim',text=''),
+            dict(event='release',by='lee',text=''),dict(event='decision'),
+            dict(by=''),dict(request=''),dict(text=' \t\n'),dict(event='note',task=tid))]
         bad.extend([line[:-1]+b'\r\n',line.replace(b'4,',b'04,',1),line.replace(b'test',b'\xff')])
         if fmt:
             # The final two unused bits must be zero even if the decoded ID matches.
@@ -55,7 +66,7 @@ for fmt in ([],['--compact']):
         for index,broken in enumerate(bad):
             data=valid+broken+b'{"partial":'
             for cmd in [('verify',),('story',),('read',),('history',tid),('list','--json'),
-                        ('session',),init,('note','add'),('repair-tail','--at',row['prev'])]:
+                        ('session',),init,('--by','sam','--request','mine','claim',tid),('note','add'),('repair-tail','--at',row['prev'])]:
                 # Exercise normal replay without the extra fragment as well.
                 log.write_bytes(data if cmd[0]=='repair-tail' else valid+broken)
                 before=log.read_bytes()
