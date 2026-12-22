@@ -61,6 +61,7 @@ for cli in "$PWD/bin/rattletassk" "$PWD/bin/rattletassk-rust"; do
   python3 tests/probes/story_lines.py "$cli"
   python3 tests/claim_race.py "$cli"
   python3 tests/probes/replay_gap.py "$cli"
+  python3 tests/probes/session_receipts.py "$cli"
   # Exact metadata. A substring could match a former owner or 0.4.01.
   if [[ $(grep '^Procedure owner' manual/index.md) != "Procedure owner — CLI maintainer. Last verified with $version." ]]; then
     echo 'FAIL manual/index.md — CLI maintainer must verify this version' >&2
@@ -183,6 +184,7 @@ tar -xzf "$tmp/$asset" -C "$tmp/extracted"
 )
 python3 tests/probes/export.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/examples/checked-export.sh"
 python3 tools/check_start.py "$tmp/extracted/rattletassk"
+python3 tests/probes/session_receipts.py "$tmp/extracted/rattletassk/rattletassk" "$tmp/extracted/rattletassk/session.md"
 python3 tests/probes/unpack.py "$rt" "$tmp/extracted/rattletassk"
 for suite in session compact afterlight; do
   python3 "tests/$suite.py" "$tmp/extracted/rattletassk/rattletassk"

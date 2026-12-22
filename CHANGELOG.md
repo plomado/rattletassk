@@ -6,6 +6,7 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- The Python session example now rejects malformed success receipts before returning them to the caller. The wire format is unchanged.
 - Help for `worker` and `session` now shows how to run them without one-shot options.
 - Retrying a task-scoped write after intervening work now points back to the supplied base. Keep the original guard and key. The event and its receipt stay unchanged.
 

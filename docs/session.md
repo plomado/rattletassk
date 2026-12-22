@@ -54,18 +54,54 @@ Send `["receipts","rows"]` and wait for `{"receipts":"rows"}`. Each ordinary suc
 
 Use `["receipts","guides"]` only when the client can keep the returned guidance in context. The acknowledgement contains `"receipts":"guides"` and a `guides` object keyed by operation. Keep that object for this process. For example, `["accepted","H3","T1","claim"]` means to follow the claim instruction for T1. It tells the worker to read story for project decisions before task history, explain why the change matters and how to test it, and record discoveries and reproducible evidence.
 
-A client can restore the exact instruction locally with this decoder. Pass all object replies through unchanged, including any `reviewSince`. Use the acknowledged mode. An unknown key or malformed response means stop and reconcile against the project before retrying.
+This Python example checks the shape of success receipts. Start with `ack = {"receipts": "inline"}` in a new process. After negotiation use the acknowledgement from that session. A head is H followed by a positive decimal number. A task is T followed by a positive decimal number, or an empty string for a project event. Use the labels the session returns.
+
+In rows and guides modes, an accepted object needs a distinct review cursor and a task. Replays stay objects even without a gap. The sample expects printable, single-line coaching with at least one ASCII letter, as emitted by this CLI. The decoder passes other objects through. Handle snapshots and errors separately. A well-formed label alone cannot prove which request succeeded. Check the response against the pending request. If a reply is malformed or unexpected, stop and reconcile against the log before retrying.
 
 ```python
+import re
+
 def decode(reply, ack):
-    if isinstance(reply, dict):
-        return reply
-    code, head, task, instruction = reply
-    if code != "accepted" or ack["receipts"] not in ("rows", "guides"):
-        raise ValueError("Unexpected receipt")
-    if ack["receipts"] == "guides":
-        instruction = ack["guides"][instruction].replace("{task}", task)
-    return dict(code=code, head=head, task=task, next=instruction)
+    mode = ack.get("receipts") if isinstance(ack, dict) else None
+    if mode not in ("inline", "rows", "guides"):
+        raise ValueError("Unknown receipt mode")
+    project_ops = ("init", "decision", "note")
+    task_ops = ("create", "claim", "update", "release", "complete", "reopen")
+    if (isinstance(reply, dict) and reply.get("code") == "accepted"
+            and mode != "inline" and "reviewSince" not in reply):
+        raise ValueError("Expected a row or a review cursor")
+    if isinstance(reply, list):
+        if len(reply) != 4 or reply[0] != "accepted" or mode == "inline":
+            raise ValueError("Unexpected row")
+        code, head, task, instruction = reply
+        if mode == "guides":
+            guides = ack.get("guides")
+            if (instruction not in project_ops + task_ops
+                    or not isinstance(guides, dict) or not isinstance(task, str)
+                    or bool(task) != (instruction in task_ops)):
+                raise ValueError("Invalid guide or task")
+            template = guides.get(instruction)
+            if not isinstance(template, str):
+                raise ValueError("Missing guide")
+            instruction = template.replace("{task}", task)
+        reply = dict(code=code, head=head, task=task, next=instruction)
+    if not isinstance(reply, dict):
+        raise ValueError("Expected a reply object")
+    if reply.get("code") in ("accepted", "replayed"):
+        for field, pattern in (("head", r"H[1-9][0-9]*"), ("task", r"(?:T[1-9][0-9]*)?"),
+                               ("reviewSince", r"H[1-9][0-9]*")):
+            if field == "reviewSince" and field not in reply:
+                continue
+            value = reply.get(field)
+            if not isinstance(value, str) or not re.fullmatch(pattern, value):
+                raise ValueError("Invalid " + field)
+        if "reviewSince" in reply and (not reply["task"] or reply["reviewSince"] == reply["head"]):
+            raise ValueError("Invalid task review cursor")
+        hint = reply.get("next")
+        if (not isinstance(hint, str) or not hint.isprintable()
+                or not re.search("[A-Za-z]", hint) or hint.strip() in project_ops + task_ops):
+            raise ValueError("Expected an expanded instruction")
+    return reply
 ```
 
 Never substitute inside project text. Reissue the handshake if the table drops out of context. Switch to rows or inline when each instruction needs to be self-contained. Expanding every reply before putting it in a model prompt costs the repeated text again. The [measurement](../bench/tokens.md#reusing-the-coaching) counts what crosses the session interface.
