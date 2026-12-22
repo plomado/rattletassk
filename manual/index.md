@@ -1,6 +1,6 @@
 # Where did I leave off?
 
-Two people are checking a backup. Can the next person erase the old disk? Open the folder containing `project.jsonl` and run `rattletassk story` to read the checks and decisions in order. If you built from source, use the absolute path to `bin/rattletassk` in place of the bare command.
+Two people are checking a backup. Can the next person erase the old disk? On a new machine, check x86-64-v3 Linux support first with `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the check fails. Open the folder containing `project.jsonl` and run `rattletassk story` to read the checks and decisions in order. If you built from source, use the absolute path to `bin/rattletassk` in place of the bare command.
 
 All 240 files copied, but photo 183 failed to open. The last decision was to keep the old disk until a second copy restores. Retry that photo. The log records what someone reported. It cannot check the backup.
 

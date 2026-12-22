@@ -2,9 +2,12 @@
 
 ### Before switching builds
 
-Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
+On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.sh` in the verified archive. Stop if the x86-64-v3 check fails. Keep the old executable. On a separate copy run `rattletassk verify` and `rattletassk story` with both compatible builds. Expect the same event count, head and decisions. Use 0.2.0 only with v1. The new `list --context` adds the project name and location. It leaves the file unchanged. If the heads differ, stop and check the copy and working directory. Two 0.4.0 builds share a version number. Use top-level `--help` unless you know the revision.
 
 ## Unreleased
+
+- New writes and retries sync both the file and its directory before returning a receipt. If a sync fails, stop and inspect the log before reusing the original request key.
+- The release checker uses the selected executable for the help test. Both practice projects now write as `demo`. The build and archive starter check for a compatible processor before launching Rattle.
 
 - Storage and output errors now distinguish full destinations from broken pipes. After a missing receipt, inspect the log before repeating any write.
 

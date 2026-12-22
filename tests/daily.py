@@ -3,6 +3,9 @@ import ctypes as c
 import errno, json, os, subprocess as sp, sys, tempfile, time
 from pathlib import Path
 
+workflow_only=sys.argv[1:2]==['--workflow']
+if workflow_only:
+    del sys.argv[1]
 released, prior, current = [Path(p).resolve() for p in sys.argv[1:]]
 assert [sp.check_output([p,'--version'],text=True).strip() for p in (released,current)] == ['rattletassk 0.2.0','rattletassk 0.4.0']
 def invoke(cli, cwd, *args, fail=False):
@@ -104,5 +107,25 @@ def profile():
                     if p.poll() is None:
                         p.kill()
                         p.wait()
+def disconnect():
+    # A partial frame at EOF must never become a write or survive for a new client.
+    with tempfile.TemporaryDirectory() as d:
+        control=sp.run([sys.executable,'-c','import socket;socket.socket()'],preexec_fn=offline,capture_output=True)
+        assert b'Network is down' in control.stderr
+        invoke(current,d,'init','Offline restore')
+        log=Path(d)/'project.jsonl'
+        before=log.read_bytes()
+        for data,codes in [(b'',[]),(b'["story"]\n',['snapshot']),
+                           (b'["story"]\n["write","sam","H1","lost","note","half',['snapshot','invalid'])]:
+            p=sp.run([current,'session'],cwd=d,input=data,preexec_fn=offline,capture_output=True,timeout=10)
+            assert p.returncode==0 and [json.loads(x)['code'] for x in p.stdout.splitlines()]==codes,p
+            assert log.read_bytes()==before
+        invoke(current,d,'--request','lost','note','Only the complete note belongs here.')
+        assert log.read_bytes().startswith(before) and len(log.read_bytes().splitlines())==2
+        print('PASS offline EOF and interrupted session left no queued write and released the project')
+
 daily()
-profile()
+if workflow_only:
+    disconnect()
+else:
+    profile()
