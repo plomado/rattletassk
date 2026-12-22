@@ -199,7 +199,7 @@ agent history "$task"
 
 Wait for a successful claim before acting. Keep unrelated work outside the lock. Give a returning worker its last known ID only if it still has the context from that read. For a fresh worker use a full read.
 
-**If the reply gets lost**, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. Reusing the key for a different action fails.
+**If the reply gets lost**, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. Reusing the key for a different action fails. A short prefix can become ambiguous after another task arrives. Check the original create event and supply its full task ID with the same worker, key, guard and arguments.
 
 **If the head moved**, run `rattletassk since OLD_ID`. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.
 
@@ -259,6 +259,7 @@ These examples use the revised 0.4.0 source. Earlier builds may report `invalid 
 
 - **No space left on device** during append or sync means storage for the log may be full. Pause writers. Save the exact proposed command, evidence, actor, original head and request key. Free space elsewhere. Keep the original log and any incomplete tail. Run `rattletassk verify` and inspect `read` for the request key before retrying.
 - **Broken pipe** during stdout means the receiving program closed the stream. **No space left on device** during stdout can also mean only the receipt destination filled. Restore the receiver or use a writable destination. The project may already contain the event. A session ends on fatal I/O. Restart it, read the log and recover full IDs before acting.
+- Drain stdout and stderr together. If either stream fails, check the log even when the process returned an error. An `io_error` during `open project directory` can occur after init has written the first event. Restore access, verify and retry with the original request key. For repair, inspect the log and any `project.jsonl.tail-` fragments before acting.
 - After verification, retry only the identical proposal with the same request key and original guard. An accepted request returns its original receipt. A stale head calls for review. If you never supplied a key, compare the project history and evidence before deciding whether another write is necessary.
 
 ### Export a checked copy

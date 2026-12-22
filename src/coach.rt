@@ -1,26 +1,32 @@
 #![dialect(Rust)]
 // Deterministic guidance. No model calls, transcript storage or shell evaluation.
 use crate::event::escape;
+use std::io::Write;
 
 pub fn active() -> bool {
     std::env::args().nth(1).as_deref() == Some("--agent")
 }
 
 pub fn emit(code: &str, head: &str, message: &str, next: &str) {
-    eprintln!(
-        "{{\"code\":\"{}\",\"head\":\"{}\",\"message\":\"{}\",\"next\":\"{}\"}}",
+    let line = format!(
+        "{{\"code\":\"{}\",\"head\":\"{}\",\"message\":\"{}\",\"next\":\"{}\"}}\n",
         code,
         escape(head),
         escape(message),
         escape(next)
     );
+    if std::io::stderr().write_all(line.as_bytes()).is_err() {
+        // The event may already be durable. Do not panic or write another reply.
+        std::process::exit(1);
+    }
 }
 
 pub fn reject(code: &str, head: &str, message: &str, next: &str) -> ! {
     if active() {
         emit(code, head, message, next);
     } else {
-        eprintln!("rattletassk: {}", message);
+        let line = format!("rattletassk: {}\n", message);
+        let _ = std::io::stderr().write_all(line.as_bytes());
     }
     std::process::exit(1)
 }
@@ -127,12 +133,12 @@ fn vague(s: &str) -> bool {
 
 // A conservative check for blanket assurances. Run only on new writes so
 // tightening the coaching never invalidates a saved receipt.
-pub fn review(op: &str, text: &str, head: &str) -> Result<(),String> {
+pub fn needs_detail(op: &str, text: &str) -> bool {
     let body = match op {
         "complete" => text.split_once("\nObserved: ").map(|p| p.1).unwrap_or(""),
         "create" if !text.contains("\nAcceptance: ") => text,
         "update" => text.split_once("\nNext: ").map(|p| p.0).unwrap_or(text),
-        _ => return Ok(()),
+        _ => return false,
     };
     let lower = body.split_whitespace().collect::<Vec<_>>().join(" ").to_ascii_lowercase();
     let line = lower.trim_end_matches(|c: char| matches!(c, '.' | '!' | '?'));
@@ -147,11 +153,7 @@ pub fn review(op: &str, text: &str, head: &str) -> Result<(),String> {
     let qualified = line.chars().any(|c| c.is_ascii_digit() || matches!(c, '/' | '`' | '"')) ||
         [" but ", " except ", " still ", " blocked ", " failed ", " however", " remains "]
         .iter().any(|phrase| line.contains(*phrase));
-    if empty_action || broad_request || (op != "create" && assurance && !qualified) {
-        let (question, hint) = prompt(op);
-        return Err(refusal("needs_detail", head, question, hint));
-    }
-    Ok(())
+    empty_action || broad_request || (op != "create" && assurance && !qualified)
 }
 
 // A second field is required only where the distinction is important.
