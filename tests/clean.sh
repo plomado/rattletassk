@@ -5,6 +5,39 @@ tool=$(realpath "$1")
 testroot=$(mktemp -d)
 trap 'rm -rf -- "$testroot"' EXIT
 git archive HEAD |tar xf - -C "$testroot"
+# Check the literal pre-download instructions. Execute only this trusted copy.
+cat > "$testroot/unpack-checks" <<'CHECK'
+(
+  missing=0
+  for tool in tar gzip sha256sum mktemp; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool"; missing=1; }
+  done
+  tmp=${TMPDIR:-/tmp}
+  if ! test -d "$tmp" || ! test -w "$tmp" || ! test -x "$tmp"; then
+    echo "Choose a writable temporary directory for TMPDIR"
+    missing=1
+  fi
+  if test "$missing" = 0; then echo "Ready to unpack"; else exit 1; fi
+)
+CHECK
+sed -n '/^($/,/^)$/{ p; /^)$/q; }' "$testroot/README.md" | cmp "$testroot/unpack-checks" -
+(
+  cd "$testroot"
+  mkdir path
+  for cmd in tar gzip sha256sum mktemp; do
+    ln -s "$(command -v "$cmd")" "path/$cmd"
+  done
+  for cmd in tar gzip sha256sum mktemp; do
+    mv "path/$cmd" held
+    if result=$(PATH="$PWD/path" TMPDIR="$PWD" /bin/bash unpack-checks); then exit 1; fi
+    [[ $result == "Missing $cmd" ]]
+    mv held "path/$cmd"
+  done
+  if result=$(TMPDIR="$PWD/VERSION" /bin/bash unpack-checks); then exit 1; fi
+  [[ $result == 'Choose a writable temporary directory for TMPDIR' ]]
+  [[ $(TMPDIR="$PWD" /bin/bash unpack-checks) == 'Ready to unpack' ]]
+  echo 'PASS each missing extraction tool, invalid TMPDIR and valid prerequisites'
+)
 # The checklist comes from this reviewed script, never execute Markdown.
 cat > "$testroot/checks" <<'CHECK'
 uname -sm

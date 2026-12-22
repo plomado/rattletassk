@@ -347,7 +347,24 @@ Before downloading the toolchain, run `bash tools/platform.sh` in the checkout. 
 
 Use x86-64-v3 Linux with the [Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) toolchain and the [rattleup](https://github.com/mikamika06/rattleup/releases/tag/rattle-3237c1496) distribution's `rattle-run` wrapper on PATH. The wrapper is separate from the upstream compiler. Tested compiler SHA-256 `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0`, wrapper distribution revision `9e70ea861f8a2b66454066be57b3694263019a1a`. The Rust comparison uses rustc 1.100.1 with edition 2024, Bash and sed. Tests use Python 3.10+ and the benchmark also needs cc.
 
-For the tested distribution use `rattle-x86_64-linux.tar.gz` from the linked release. Check `command -v tar gzip sha256sum` for all three paths. Have the administrator supply any missing tools. Run the following in the download directory. Stop on any failure.
+Before downloading, run this read-only check in Bash. If a tool is missing, ask the machine administrator to install it. If the temporary directory fails, set `TMPDIR` to an existing folder you can write to and enter. Repeat until you see `Ready to unpack`.
+
+```bash
+(
+  missing=0
+  for tool in tar gzip sha256sum mktemp; do
+    command -v "$tool" >/dev/null || { echo "Missing $tool"; missing=1; }
+  done
+  tmp=${TMPDIR:-/tmp}
+  if ! test -d "$tmp" || ! test -w "$tmp" || ! test -x "$tmp"; then
+    echo "Choose a writable temporary directory for TMPDIR"
+    missing=1
+  fi
+  if test "$missing" = 0; then echo "Ready to unpack"; else exit 1; fi
+)
+```
+
+Download `rattle-x86_64-linux.tar.gz` from the linked rattleup release. In the download directory, verify the checksum before extracting anything. Stop on any failure.
 
 ```bash
 echo 'fd8940895869c128ae6f43b01366ef292168f139a247633582601b729179fcca  rattle-x86_64-linux.tar.gz' | sha256sum -c - &&
