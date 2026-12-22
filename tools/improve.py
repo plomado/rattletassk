@@ -76,10 +76,11 @@ def main():
                    'probe','change','revision','role','runner','issue','disposition']:
         p.add_argument('--'+option)
     p.add_argument('--baseline',type=Path)
-    p.add_argument('--pain')
+    p.add_argument('--pain',action='append',default=[])
     p.add_argument('--risk',nargs=2,action='append',default=[],metavar=('ID','REASON'))
     a=p.parse_args()
     frustrations.rules()
+    require(not a.pain or a.action=='research','Choose --pain during research only.')
     require(not a.risk or a.action in ('research','answer'),'Add risks during research or when answering a finding.')
     events=list(map(json.loads,run('read').rstrip('\n').split('\n')))
     head=events[-1]['id']
@@ -124,7 +125,8 @@ def main():
             require(value and '\n' not in value and '\r' not in value and len(value.strip())>=12,f'Explain --{field} in one line')
         url=urlsplit(a.source)
         require(url.scheme=='https' and url.hostname and not url.username and not url.password,'Cite the primary source you consulted over HTTPS')
-        scope=frustrations.proposal(a.pain,a.risk)
+        require(len(a.pain)==1,'Choose exactly one --pain ID')
+        scope=frustrations.proposal(a.pain[0],a.risk)
         stamp=binding()
         require(len({a.finding,a.alternative,a.rollback,a.goal})==4,'Give distinct findings, alternatives, rollback and acceptance criteria')
         passed,observed=guard.probe(a.probe,a.baseline.resolve())

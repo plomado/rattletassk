@@ -64,14 +64,14 @@ with tempfile.TemporaryDirectory() as d:
     write('start',ok=False)
     write('research',ok=False)
     assert head()==before
-    write('research','--pain','P18','--risk','P14','An interrupted release may no longer resume.','--title','Document the failed release rehearsal','--source','https://example.org/manual',
+    write('research','--pain','H077','--risk','H012','An interrupted release may no longer resume.','--title','Document the failed release rehearsal','--source','https://example.org/manual',
           '--finding','The fourth step allows the plan through.','--alternative','Blocking all releases prevents the happy path.',
           '--goal','Refuse incomplete plans and allow the repaired plan.','--rollback','Restore the previous check and suspend packaging.')
     write('start',ok=False)
     call('review','sample','--agent','peer','--at',head(),'--role','design',
          data=json.dumps(dict(checks={
-             'P18':dict(test='Remove the final task from the plan.',observation='The incomplete plan still reports ready.',verdict='pass'),
-             'P14':dict(test='Resume after an interrupted plan.',observation='All preexisting task IDs must survive.',verdict='pass')},
+             'H077':dict(test='Remove the final task from the plan.',observation='The incomplete plan still reports ready.',verdict='pass'),
+             'H012':dict(test='Resume after an interrupted plan.',observation='All preexisting task IDs must survive.',verdict='pass')},
              target=head(),role='design',verdict='pass',
              challenge='Interrupted planning after the fourth insertion.',
              observation='Incomplete plan went through before the fix.',
@@ -98,5 +98,6 @@ with tempfile.TemporaryDirectory() as d:
     sp.check_output([cli,'--by','worker','complete',task,'Attempt to bypass the checked completion'],cwd=d)
     call('gate',ok=False)
     assert 'unverified' in call('status')
+sp.run([sys.executable,root/'tests/probes/edition.py',cli],check=True,timeout=30)
 sp.run([sys.executable,root/'tests/probes/missing_risk.py',cli],check=True,timeout=60)
 print('PASS missing research, stale head, changed source, changed test, unverified completion and six cost limits')

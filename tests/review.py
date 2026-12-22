@@ -41,29 +41,29 @@ def vote(role,verdict='pass',who=None,ok=True,at=None,wrong=False,defect=None):
                 challenge=f'{role} tried an expired cursor after a second agent claimed the task.',
                 observation=f'{role} compared the history before and after reopening the file.')
     if role in ('design','user'):
-        assert 'P25' in packet['rules'] and packet['scope']['pain']=='P09'
-        expected={'P09','P17'} if role=='design' else {'P09','P17','P10','P12'}
+        assert 'H100' in packet['rules'] and packet['scope']['pain']=='H001'
+        expected={'H001','H100'} if role=='design' else {'H001','H100','H043','H064'}
         assert set(packet['report']['checks'])==expected
         if verdict=='pass':
             report['checks']=checks={
-                'P09':dict(test='Claim with the old head after a decision.',observation='The stale write left both histories intact.',verdict='pass'),
-                'P17':dict(test='Resume with a second worker on a copy.',observation='Pat found the decision before claiming.',verdict='pass')}
+                'H001':dict(test='Claim with the old head after a decision.',observation='The stale write left both histories intact.',verdict='pass'),
+                'H100':dict(test='Resume with a second worker on a copy.',observation='Pat found the decision before claiming.',verdict='pass')}
             if role=='user':
-                assert packet['report']['checks']['P10']['test']=='Rehearsed the proposed failure for P10'
-                assert packet['report']['checks']['P12']['test']=='Move the project to another disk and compare all records.'
+                assert packet['report']['checks']['H043']['test']=='Rehearsed the proposed failure for H043'
+                assert packet['report']['checks']['H064']['test']=='Move the project to another disk and compare all records.'
                 for key,case in packet['report']['checks'].items():
                     checks.setdefault(key,dict(observation='The copied file retained the evidence for '+key,verdict='pass'))
                     checks[key]['test']=case['test']
-            if defect=='substitute': checks['P17']['test']='Read just the title and ignore the late decision.'
-            if defect=='omitted': del checks['P10']
-            if defect=='missing': del checks['P17']
-            if defect=='failed': checks['P17']['verdict']='fail'
-            if defect=='unknown': checks['P99']=checks.pop('P17')
-            if defect=='generic': checks['P17']=checks['P09']
-            if defect=='empty': checks['P09']['observation']=''
+            if defect=='substitute': checks['H100']['test']='Read just the title and ignore the late decision.'
+            if defect=='omitted': del checks['H043']
+            if defect=='missing': del checks['H100']
+            if defect=='failed': checks['H100']['verdict']='fail'
+            if defect=='unknown': checks['H101']=checks.pop('H100')
+            if defect=='generic': checks['H100']=checks['H001']
+            if defect=='empty': checks['H001']['observation']=''
             if defect=='absent': del report['checks']
-            if defect=='reused': checks['P17']['observation']='The baseline demonstrated the risk for P17'
-            if role=='user' and not defect: checks['P09']['observation']+='\u2028Verified after restart.'
+            if defect=='reused': checks['H100']['observation']='The baseline demonstrated the risk for H100'
+            if role=='user' and not defect: checks['H001']['observation']+='\u2028Verified after restart.'
     data=json.dumps(report)
     if defect=='duplicate':
         data=data.replace('"verdict": "pass"}', '"verdict": "fail", "verdict": "pass"}')
@@ -93,11 +93,11 @@ raise SystemExit(0 if changed else 1)
     research=('--title','Retain a claim across a restart','--source','https://example.org/design',
          '--finding','The current recovery drops a live claim.','--alternative','A file per task destroys chronology.',
          '--goal','Stale writes fail without losing the current claim.','--rollback','Switch to the retained reader on a copy.')
-    risk=('--risk','P17','Dropping decisions could make a stale claim look safe.\u2028')
-    for bad in [(),('--pain','P09'),('--pain','P00',*risk),('--pain','P17',*risk),
-                ('--pain','P09',*risk,*risk),('--pain','P09','--risk','P17','ok')]:
+    risk=('--risk','H100','The next reader may hit the same missing recovery instruction.\u2028')
+    for bad in [(),('--pain','P01','--pain','H001',*risk),('--pain','H001','--pain','H001',*risk),('--pain','H001'),('--pain','P00',*risk),('--pain','H100',*risk),
+                ('--pain','H001',*risk,*risk),('--pain','H001','--risk','H100','ok')]:
         call('research',*research,*bad,ok=False)
-    call('research',*research,'--pain','P09',*risk)
+    call('research',*research,'--pain','H001',*risk)
     call('start',ok=False)
     vote('design',defect='missing',ok=False)
     vote('design',who='builder',ok=False)
@@ -105,8 +105,9 @@ raise SystemExit(0 if changed else 1)
     vote('design','block')
     call('start',ok=False)
     answer=('answer','--issue','3','--disposition','fixed','--change','Revised design preserves the cursor after reopening.')
-    call(*answer,'--risk','P17','Replace the prior case with an easier one.',ok=False)
-    call(*answer,'--risk','P10','Restart after a crash could lose accepted work.')
+    call(*answer,'--pain','P01','--risk','H043','Another writer could erase the restored work.',ok=False)
+    call(*answer,'--risk','H100','Replace the prior case with an easier one.',ok=False)
+    call(*answer,'--risk','H043','Another writer could overwrite the recovered claim.')
     call('start',ok=False)
     with tempfile.TemporaryDirectory() as adapters:
         runner=Path(adapters)/'reviewer'
@@ -141,7 +142,7 @@ print(json.dumps(dict(p['report'],verdict='pass',challenge='Simulated a cursor h
     vote('tests','block')
     issue=str(json.loads(log.read_bytes().splitlines()[-1])['seq'])
     call('answer','--issue',issue,'--disposition','fixed','--change','Added the missing check for the error path and verified the failure.',
-         '--risk','P12','Move the project to another disk and compare all records.')
+         '--risk','H064','Move the project to another disk and compare all records.')
     call('check',*change,ok=False)
     (d/'VERSION').write_text('repaired')
     final=commit('test the error path')
@@ -164,17 +165,25 @@ print(json.dumps(dict(p['report'],verdict='pass',challenge='Simulated a cursor h
     sys.path.insert(0,str(root/'tools'))
     import improve, frustrations
     events=list(map(json.loads,log.read_bytes().splitlines()))
+    # Convert synthetic review data only, never a real project or receipt.
+    legacy=json.dumps(events).replace(frustrations.CURRENT,frustrations.LEGACY)
+    for new,previous in [('H001','P09'),('H100','P17'),('H043','P10'),('H064','P12')]:
+        legacy=legacy.replace(new,previous)
+    prior=json.loads(legacy)
+    assert improve.phase(prior[1:])[0]=='done'
+    assert improve.phase(prior[1:-1])[0]=='unverified'
+    assert improve.phase(json.loads(legacy.replace('P17','H100'))[1:])[0]=='unverified'
     old=frustrations.CURRENT
     frustrations.CURRENT='f'*64
-    frustrations.EDITIONS[frustrations.CURRENT]=26
+    frustrations.EDITIONS[frustrations.CURRENT]=101
     assert improve.phase(events[1:])[0]=='done'
     assert improve.phase(events[1:-1])[0]=='unverified'
     frustrations.CURRENT=old
     user=next(e for e in reversed(events) if 'user review pass' in e['text'])
-    user['text']=user['text'].replace('"P17"', '"P99"')
+    user['text']=user['text'].replace('"H100"', '"H101"')
     assert improve.blockers(events)==['case']
     checklist=d/'what-people-hate-about-software.md'
-    checklist.write_text(checklist.read_text().replace('P17','P99'))
+    checklist.write_text(checklist.read_text().replace('H100','H101'))
     run(sys.executable,'tools/improve.py','gate',ok=False)
     checklist.unlink()
     run(sys.executable,'tools/improve.py','gate',ok=False)

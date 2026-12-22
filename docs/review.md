@@ -30,8 +30,8 @@ For example, here is the extra field for a hypothetical speed change that risks 
 ```json
 {
   "checks": {
-    "P13": {"test": "Time ten reads of the same 1,000-item queue on both builds.", "observation": "Median time fell from 85 ms to 62 ms and both lists contained 1,000 items.", "verdict": "pass"},
-    "P17": {"test": "Give a fresh agent the copied project after the recovery decision.", "observation": "The agent found decision 5 and kept the old disk pending a second copy.", "verdict": "pass"}
+    "H039": {"test": "Time ten reads of the same 1,000-item queue on both builds.", "observation": "Median time fell from 85 ms to 62 ms and both lists contained 1,000 items.", "verdict": "pass"},
+    "H068": {"test": "Give a fresh agent the copied project after the recovery decision.", "observation": "The agent found decision 5 and kept the old disk pending a second copy.", "verdict": "pass"}
   }
 }
 ```
@@ -65,7 +65,7 @@ python3 tools/improve.py answer "$name" --agent "$owner" --at "$head" \
   --issue "$event_number" --disposition dispute --change "$counterevidence"
 ```
 
-If a reviewer finds an overlooked risk, use `--disposition fixed --risk P17 "Copy the project and find the last decision before claiming."` on the answer, with the issue number and an explanation in `--change`. During design the next design review sets the test. After implementation the new risk text becomes the additional test, so give an exact procedure. A code fix requires a new commit and fresh reviews. Older tests remain mandatory. An owner cannot replace them by adding the same ID again.
+If a reviewer finds an overlooked risk, use `--disposition fixed --risk H068 "Copy the project and find the last decision before claiming."` on the answer, with the issue number and an explanation in `--change`. During design the next design review sets the test. After implementation the new risk text becomes the additional test, so give an exact procedure. A code fix requires a new commit and fresh reviews. Older tests remain mandatory. An owner cannot replace them by adding the same ID again.
 
 A dispute reopens that role for independent judgment. A design fix requires a new design assessment. For a code fix use `--disposition fixed`, commit the repair and rerun the checked experiment. All five reviewers must assess the revised change. Repeated disagreement calls for a smaller reproduction or an explicit design decision. The owner cannot vote away a finding. A failed, missing or malformed adapter result never counts as approval.
 

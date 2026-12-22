@@ -4,7 +4,7 @@ Releases run manually without CI/CD. See the [0.4.0 plan](project.jsonl#L46-L50)
 
 ## First-use checks
 
-Packaging runs the first-use probe on each compiler output. Publication readiness repeats it on the selected CLI after the release tasks pass. Both require the reviewed [Plomado list](what-people-hate-about-software.md). P08 covers accidental writes and P17 covers handoffs. A successful release-plan rehearsal on synthetic inputs cannot clear these holds.
+Packaging runs the first-use probe on each compiler output. Publication readiness repeats it on the selected CLI after the release tasks pass. Both require the reviewed [Plomado list](what-people-hate-about-software.md). H015 covers accidental writes and H068 covers handoffs. A successful release-plan rehearsal on synthetic inputs cannot clear these holds.
 
 Read the [verb review](docs/verbs.md) before publishing. Run `python3 tests/probes/first_use.py bin/rattletassk`. The probe exercises help in empty and initialized directories, then copies a project to another worker. Inspect the actual instructions too. Repeat the handoff with a fresh reader. Keep verification open if help writes data or the suggested path hides a later decision. Check the general instructions on a personal project. They must make sense without a business relationship. A passing benchmark or a valid log does not satisfy these checks.
 

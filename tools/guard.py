@@ -77,7 +77,7 @@ def costs(cli,folder):
 def first_use(cli):
     passed, observation = probe('first_use', cli)
     if not passed:
-        raise ValueError('Plomado P08/P17 first use blocked. '+observation)
+        raise ValueError('Plomado H015/H068 first use blocked. '+observation)
     return observation
 
 def first_use_losses(old,new):
