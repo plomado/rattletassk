@@ -6,6 +6,9 @@ On a new host, run `bash tools/platform.sh` in the checkout or `bash ./platform.
 
 ## Unreleased
 
+- Help for `worker` and `session` now shows how to run them without one-shot options.
+- Retrying a task-scoped write after intervening work now points back to the supplied base. Keep the original guard and key. The event and its receipt stay unchanged.
+
 ## 0.4.3 · 2026-12-22 · [Released](https://github.com/plomado/rattletassk/releases/tag/v0.4.3)
 
 Keep the 0.4.2 executable until you verify your copy. Both versions read v1 and compact v2 directly. Stop writers before switching. Use the checks above to go back. No migration is required.

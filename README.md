@@ -208,7 +208,7 @@ agent history "$task"
 
 Wait for a successful claim before acting. Keep unrelated work outside the lock. Give a returning worker its last known ID only if it still has the context from that read. For a fresh worker use a full read.
 
-**If the reply gets lost**, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. Reusing the key for a different action fails. A short prefix can become ambiguous after another task arrives. Check the original create event and supply its full task ID with the same worker, key, guard and arguments.
+**If the reply gets lost**, repeat the identical command with the same request key. An accepted retry returns its original event, even if other writes followed. Its ID may no longer be the current head. For a task-scoped retry, run `since` from the original `--task-at` base you saved. Starting at the receipt can miss intervening work on other tasks, even when the 0.4.3 hint recommends it. Reusing the key for a different action fails. A short prefix can become ambiguous after another task arrives. Check the original create event and supply its full task ID with the same worker, key, guard and arguments.
 
 **If the head moved**, run `rattletassk since OLD_ID`. Read those events before proposing a new change. Two agents can both read event 90. At 91 a human may cancel the entire approach. Automatically pasting 91 into the rejected command would defeat the safeguard. An unknown cursor can mean a fork, a restored backup or the wrong directory.
 

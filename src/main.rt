@@ -678,12 +678,12 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         send(b"\n");
         flush();
         if agent {
-            coach::emit(
-                "replayed",
-                &state.head,
-                "Already accepted. Returned the original receipt.",
-                "Use since with the receipt ID to review later events before acting.",
-            );
+            let next = if task_scope && expected != old.prev {
+                format!("Run since {} to review intervening and later events before acting.", expected)
+            } else {
+                "Use since with the receipt ID to review later events before acting.".to_string()
+            };
+            coach::emit("replayed", &state.head, "Already accepted. Returned the original receipt.", &next);
         }
         return Ok(String::new());
     }

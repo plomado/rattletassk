@@ -103,13 +103,15 @@ impl Session {
             return format!("[\"accepted\",\"{}\",\"{}\",\"{}\"]",head,task,escape(&hint));
         }
         let code = if replay { "replayed" } else { "accepted" };
+        let review = if base != event.prev { Some(self.heads.bind("H",base)) } else { None };
         let next = if replay {
-            format!("Original receipt. Run since {} before further work.",head)
+            // The receipt identifies the write. Catch up from the last reviewed snapshot.
+            format!("Original receipt. Run since {} before further work.",review.as_ref().unwrap_or(&head))
         } else {
             crate::coach::guidance(&event.op,&task)
         };
-        let gap = if base != event.prev {
-            format!(",\"reviewSince\":\"{}\"",self.heads.bind("H",base))
+        let gap = if let Some(label) = review {
+            format!(",\"reviewSince\":\"{}\"",label)
         } else { String::new() };
         format!("{{\"code\":\"{}\",\"head\":\"{}\",\"task\":\"{}\",\"next\":\"{}\"{}}}",
             code,head,task,escape(&next),gap)
