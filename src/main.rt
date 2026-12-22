@@ -837,7 +837,8 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             let (line, id) = e.encode();
             if let Err(reason) = state.apply(&e,id) {
                 drop(file);
-                if !agent && reason == "invalid transition or different owner" {
+                let transition = reason == "invalid transition or different owner";
+                if !agent && transition {
                     if let Some(t) = state.tasks.get(&e.task) {
                         // A story number helps with spoken navigation. Only the ID targets a write.
                         let label = format!("{} refused for task #{}.", op, t.created);
@@ -864,7 +865,12 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
                         fail(&format!("{} Only the current owner can {} this task. Nothing changed. Ask {} to finish or release it. {}", label, op, t.owner, review));
                     }
                 }
-                return Err(coach::refusal("rejected",&state.head,&reason,"Review list --json and the task history. Only the current owner can release or complete a claim."));
+                let next = if transition {
+                    "Read story for decisions, then history for this task. Only the current owner can release or complete a claim."
+                } else {
+                    "Nothing was saved. Correct the proposal before retrying."
+                };
+                return Err(coach::refusal("rejected",&state.head,&reason,next));
             }
             check_path(&file);
             let mut record = if packed {

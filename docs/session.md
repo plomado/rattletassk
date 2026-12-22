@@ -42,7 +42,7 @@ Versions 0.4.1 through 0.4.4 reject nonbreaking spaces and other non-JSON separa
 
 - **accepted** carries the new head, a task label when applicable and coaching in `next`. The full event is saved once. If `reviewSince` appears, read from that older label to see the intervening events.
 - **stale** leaves the log unchanged. Run `since` with the original label. Review the new facts before deciding whether to proceed. A missing cursor can indicate another branch.
-- **needs_detail**, **usage**, **invalid_scope**, **invalid** and **rejected** require correction. A failed proposal does not reserve a new request key.
+- **needs_detail**, **usage**, **invalid_scope**, **invalid** and **rejected** require correction. A failed proposal does not reserve a new request key. After an ownership refusal send `["story"]` for decisions and then `["history","T1"]` with your actual task label for the latest claim. The 0.4.4 hint suggests `list --json`, which is a one-shot command. Task history alone omits project decisions.
 - **replayed** returns the original receipt head. If the reply includes `reviewSince`, run `since` from that label. Otherwise use the receipt head. This covers both intervening changes and later work. On 0.4.3 the replay hint can skip the intervening changes. Prefer `reviewSince` even if the hint names a newer label.
 - A fatal I/O or verification error may end the session. If a receipt was lost, inspect the verified log for the request key before attempting another write. Within a live session, retry the same proposal and key. After restart recover full IDs from the one-shot CLI and verify the original base before retrying.
 

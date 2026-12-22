@@ -101,7 +101,7 @@ def available(exe):
         replies,_,_=exchange(exe,d,[['receipts',m] for m in modes])
         return [m for m,r in zip(modes,replies) if r.get('receipts')==m]
 
-# Only these four accepted messages may differ from the original session.
+# Only these four acceptances and one refusal may differ from the original session.
 # Compare every other byte and keep the original transcript digest below.
 OPEN = (
     'Claim T1 before working. If the brief lacks a test, record the customer goal, constraints and a concrete pass condition in an update.',
@@ -109,7 +109,10 @@ OPEN = (
 TAKE = (
     'Run history T1. Before changing anything, explain the customer impact and the acceptance test. As you work, record what failed, which assumption changed, why you chose the fix and how someone else can reproduce it.',
     'Read story for decisions, then history T1. Explain who is affected and how to test the result. Record what failed, which assumption changed, why you chose the fix and how to reproduce it.')
-GUIDANCE = [(2,OPEN),(3,TAKE),(7,TAKE),(12,OPEN)]
+REFUSAL = (
+    'Review list --json and the task history. Only the current owner can release or complete a claim.',
+    'Read story for decisions, then history for this task. Only the current owner can release or complete a claim.')
+GUIDANCE = [(2,OPEN),(3,TAKE),(7,TAKE),(8,REFUSAL),(12,OPEN)]
 
 def original(rows):
     result=rows.copy()
