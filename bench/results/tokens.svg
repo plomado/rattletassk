@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title desc">
 <title id="title">Afterlight agent token comparison</title>
-<desc id="desc">Read all 317 tasks. Rattletassk  /  raw JSONL 179,186, Rattletassk  /  story 62,015, Backlog.md  /  task files 140,941. Send 974 writes and read the replies. Rattletassk  /  agent mode 387,635, Rattletassk  /  prototype 119,643, Backlog.md  /  CLI 81,803. Run all 993 calls, including 13 full JSON lists. Rattletassk  /  agent mode 877,121, Backlog.md  /  CLI 938,643.</desc>
+<desc id="desc">Read all 317 tasks. Rattletassk  /  raw JSONL 179,186, Rattletassk  /  story 62,015, Backlog.md  /  task files 140,941. Send 974 writes and read the replies  /  native session trial. Rattletassk  /  agent mode 388,630, Rattletassk  /  session 113,163, Backlog.md  /  CLI 81,803. Run all 993 calls, including 13 full JSON lists. Rattletassk  /  agent mode 877,121, Backlog.md  /  CLI 938,643.</desc>
 <rect x="0" y="0" width="1200" height="880" fill="#f3f1ea"/>
 <text x="48" y="52" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" fill="#096b61" text-anchor="start">AFTERLIGHT    /    AGENT TOKEN BENCHMARK</text>
 <text x="46" y="110" font-family="DejaVu Sans, sans-serif" font-size="42" font-weight="700" fill="#172b32" text-anchor="start">How many tokens does an agent use?</text>
-<text x="48" y="150" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Visible text in o200k_base tokens   ·   One paired run   ·   Each group has its own scale</text>
+<text x="48" y="150" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Visible text in o200k_base tokens   ·   Each group has its own scale</text>
 <rect x="46" y="180" width="1108" height="205" fill="#ffffff"/>
 <text x="70" y="220" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#172b32" text-anchor="start">Read all 317 tasks</text>
 <text x="70" y="262" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Rattletassk  /  raw JSONL</text>
@@ -20,18 +20,18 @@
 <rect x="409" y="329" width="440.48" height="17" fill="#ad472a"/>
 <text x="1128" y="346" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#ad472a" text-anchor="end">140,941</text>
 <rect x="46" y="399" width="1108" height="205" fill="#ffffff"/>
-<text x="70" y="439" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#172b32" text-anchor="start">Send 974 writes and read the replies</text>
+<text x="70" y="439" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#172b32" text-anchor="start">Send 974 writes and read the replies  /  native session trial</text>
 <text x="70" y="481" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Rattletassk  /  agent mode</text>
 <rect x="409" y="464" width="560" height="17" fill="#f0f0eb"/>
 <rect x="409" y="464" width="560.0" height="17" fill="#096b61"/>
-<text x="1128" y="481" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#096b61" text-anchor="end">387,635</text>
-<text x="70" y="523" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Rattletassk  /  prototype</text>
+<text x="1128" y="481" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#096b61" text-anchor="end">388,630</text>
+<text x="70" y="523" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Rattletassk  /  session</text>
 <rect x="409" y="506" width="560" height="17" fill="#f0f0eb"/>
-<rect x="409" y="506" width="172.84" height="17" fill="#335b9c"/>
-<text x="1128" y="523" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#335b9c" text-anchor="end">119,643</text>
+<rect x="409" y="506" width="163.06" height="17" fill="#335b9c"/>
+<text x="1128" y="523" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#335b9c" text-anchor="end">113,163</text>
 <text x="70" y="565" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#172b32" text-anchor="start">Backlog.md  /  CLI</text>
 <rect x="409" y="548" width="560" height="17" fill="#f0f0eb"/>
-<rect x="409" y="548" width="118.18" height="17" fill="#ad472a"/>
+<rect x="409" y="548" width="117.87" height="17" fill="#ad472a"/>
 <text x="1128" y="565" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#ad472a" text-anchor="end">81,803</text>
 <rect x="46" y="618" width="1108" height="163" fill="#ffffff"/>
 <text x="70" y="658" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" fill="#172b32" text-anchor="start">Run all 993 calls, including 13 full JSON lists</text>
@@ -43,6 +43,6 @@
 <rect x="409" y="725" width="560" height="17" fill="#f0f0eb"/>
 <rect x="409" y="725" width="560.0" height="17" fill="#ad472a"/>
 <text x="1128" y="742" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#ad472a" text-anchor="end">938,643</text>
-<text x="48" y="823" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172b32" text-anchor="start">The prototype keeps full IDs locally and returns coaching without echoing the event.</text>
+<text x="48" y="823" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="400" fill="#172b32" text-anchor="start">The middle group uses a separate paired run with the compiled session command.</text>
 <text x="48" y="852" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="400" fill="#172b32" text-anchor="start">The full run uses standard CLI output. Token counts exclude model reasoning and chat history.</text>
 </svg>

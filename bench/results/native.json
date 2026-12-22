@@ -1,0 +1,75 @@
+{
+  "encoding": "o200k_base",
+  "fixture": "af6e44bda3afced0a3b101ec2d9aa7158ecf5964b98749d479bc514bb7077c4f",
+  "binary": "723c37ac5237698a913ba5f5a3974fde469788c8e191b74151864884fa79b84f",
+  "v1": {
+    "bytes": 510591,
+    "expandedBytes": 510591,
+    "writes": {
+      "calls": 974,
+      "command": 63602,
+      "reply": 49561,
+      "total": 113163
+    },
+    "chronology": {
+      "calls": 13,
+      "command": 75,
+      "reply": 60145,
+      "total": 60220
+    },
+    "history": {
+      "calls": 6,
+      "command": 36,
+      "reply": 1262,
+      "total": 1298
+    },
+    "total": {
+      "calls": 993,
+      "command": 63713,
+      "reply": 110968,
+      "total": 174681
+    }
+  },
+  "compact": {
+    "bytes": 459974,
+    "expandedBytes": 510591,
+    "writes": {
+      "calls": 974,
+      "command": 63605,
+      "reply": 49561,
+      "total": 113166
+    },
+    "chronology": {
+      "calls": 13,
+      "command": 75,
+      "reply": 60145,
+      "total": 60220
+    },
+    "history": {
+      "calls": 6,
+      "command": 36,
+      "reply": 1262,
+      "total": 1298
+    },
+    "total": {
+      "calls": 993,
+      "command": 63716,
+      "reply": 110968,
+      "total": 174684
+    }
+  },
+  "standard": {
+    "calls": 974,
+    "command": 113634,
+    "stdout": 179653,
+    "stderr": 95343,
+    "total": 388630
+  },
+  "backlog": {
+    "calls": 974,
+    "command": 63618,
+    "stdout": 18185,
+    "stderr": 0,
+    "total": 81803
+  }
+}

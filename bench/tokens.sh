@@ -16,7 +16,12 @@ b="$temp/node_modules/backlog.md-linux-x64/backlog"
 python3 bench/capture.py "$rt" "$b" "$temp/captured"
 python3 bench/session.py "$rt" "$temp/captured"
 NODE_PATH="$temp/node_modules" node bench/tokens.cjs "$temp/captured" > "$temp/tokens.json"
+if "$rt" --help | grep -q 'rattletassk session'; then
+  python3 bench/native.py "$rt" "$temp/captured"
+  NODE_PATH="$temp/node_modules" node bench/native.cjs "$temp/captured" "$temp/tokens.json" > "$temp/native.json"
+fi
 mkdir -p "$(dirname "$out")"
 mkdir "$out"
 cp "$temp/tokens.json" "$out/"
+if [[ -f "$temp/native.json" ]]; then cp "$temp/native.json" "$out/"; fi
 python3 bench/token_chart.py "$out"

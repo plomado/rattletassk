@@ -21,6 +21,15 @@ rows = [
         ('Rattletassk  /  agent mode',r['all']['total'],green),
         ('Backlog.md  /  CLI',b['all']['total'],orange)])
 ]
+note = 'The prototype keeps full IDs locally and returns coaching without echoing the event.'
+if (folder/'native.json').is_file():
+    native = json.loads((folder/'native.json').read_text())
+    assert native['fixture'] == data['fixture'] and native['encoding'] == data['encoding']
+    rows[1] = ('Send 974 writes and read the replies  /  native session trial', [
+        ('Rattletassk  /  agent mode',native['standard']['total'],green),
+        ('Rattletassk  /  session',native['v1']['writes']['total'],blue),
+        ('Backlog.md  /  CLI',native['backlog']['total'],orange)])
+    note = 'The middle group uses a separate paired run with the compiled session command.'
 desc = ' '.join(title + '. ' + ', '.join(f'{name} {n:,}' for name,n,_ in pairs) + '.'
                 for title,pairs in rows)
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-labelledby="title desc">',
@@ -33,7 +42,7 @@ def label(x,y,s,size,weight=400,color='#172b32',anchor='start'):
 rect(0,0,1200,880,'#f3f1ea')
 label(48,52,'AFTERLIGHT    /    AGENT TOKEN BENCHMARK',18,700,green)
 label(46,110,'How many tokens does an agent use?',42,700)
-label(48,150,'Visible text in o200k_base tokens   ·   One paired run   ·   Each group has its own scale',21)
+label(48,150,'Visible text in o200k_base tokens   ·   Each group has its own scale',21)
 y = 180
 for title, pairs in rows:
     peak = max(n for _,n,_ in pairs)
@@ -47,6 +56,6 @@ for title, pairs in rows:
         rect(409,baseline-17,round(560*n/peak,2),17,color)
         label(1128,baseline,f'{n:,}',22,700,color,'end')
     y += height + 14
-label(48,823,'The prototype keeps full IDs locally and returns coaching without echoing the event.',19)
+label(48,823,note,19)
 label(48,852,'The full run uses standard CLI output. Token counts exclude model reasoning and chat history.',18)
 (folder/'tokens.svg').write_text('\n'.join(svg+['</svg>','']))

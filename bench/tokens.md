@@ -6,6 +6,25 @@ On Afterlight, **the fastest way to waste tokens was asking for the whole board 
 
 [Exact counts by operation](results/tokens.json) · [Workload and equivalence checks](README.md) · [Source project](../examples/afterlight/project.jsonl)
 
+## Native session results
+
+The compiled [session command](../docs/session.md) cut the visible text for **974 writes by 70.9%** in a new paired run. Backlog.md still returned fewer tokens for writes. The ordinary Rattletassk CLI keeps the full receipt and coaching. Session mode keeps the coaching, sends short references and omits the copy of the event.
+
+| Same 974 writes | Sent | Received | Total tokens | Project bytes |
+|---|---:|---:|---:|---:|
+| Regular agent commands | 113,634 | 274,996 | 388,630 | 510,591 |
+| Native session, v1 file | 63,602 | 49,561 | 113,163 | 510,591 |
+| Native session, compact file | 63,605 | 49,561 | 113,166 | 459,974 |
+| Backlog.md 2.0.5 | 63,618 | 18,185 | 81,803 | 482,208 |
+
+Compact storage saves **50,617 bytes** on the replay. Its only extra command text is the flag on init. It changes the on-disk encoding and leaves the agent's view alone. Compact storage also performs extra decoding during replay. The earlier timing and memory chart used the original v1 build.
+
+The native driver separately tested reading the entire story at the first checkpoint, then using `since` at the next 12. All 974 events appeared once in order. Those requests and replies used 60,220 tokens. Six individual task histories added 1,298, making **174,681 tokens** across the v1 session. These chronological reads provide different information from repeated JSON board snapshots. We only compare the matched write workload across tools.
+
+[Native measurements and binary digest](results/native.json) · [Compiled replay driver](native.py) · [Token counter](native.cjs)
+
+The following sections document the original run with the Python prototype. The same fixture was used in both runs. Generated IDs and timestamps vary.
+
 ## Taking over the project
 
 | Text delivered to the agent | Rattletassk | Backlog.md |
@@ -50,7 +69,7 @@ A 32-byte event digest occupies 64 hexadecimal characters. A random 16-byte task
 | Encode event IDs and explicit predecessors | 482,403 | 169,105 |
 | Also encode task IDs | 472,643 | 166,022 |
 
-The last option saves **51,697 bytes (9.9%)**. In the paired replay it would move Rattletassk from 510,591 to 459,974 bytes, versus 482,208 for the actual Backlog.md project. Both experiments round-trip each project to identical v1 bytes. The alternate text is case-sensitive and requires a decoder before v1 verification. The current parser only accepts v1. No project files or runtime formats were converted.
+The last option saves **51,697 bytes (9.9%)**. In the paired replay it would move Rattletassk from 510,591 to 459,974 bytes, versus 482,208 for the actual Backlog.md project. Both experiments round-trip each project to identical v1 bytes. The alternate text is case-sensitive and requires a decoder before v1 verification. The original benchmark build only accepted v1. The newer compiled build supports this encoding for fresh v2 projects via `init NAME --compact`. Existing projects keep their original format.
 
 Concurrency depends on locking and checking the exact observed version. An independent digest also lets replay detect a modified record. The inexpensive change is to keep these checks and give agents shorter references. A sequence alone cannot distinguish equal-length forks. A project-wide guard must never silently advance to the latest head.
 
@@ -63,6 +82,6 @@ bash bench/tokens.sh bin/rattletassk /tmp/afterlight-tokens
 python3 bench/token_chart.py /tmp/afterlight-tokens
 ```
 
-The first command needs a new output path and generates both JSON and SVG. The second redraws the chart. [capture.py](capture.py) records a separate paired run of the [existing driver](compare.py). [tokens.cjs](tokens.cjs) applies o200k_base to each shell-quoted command, stdout and stderr separately. It counts raw loads per file and preserves line endings. Random IDs and timestamps cause small variations. The timer's own output is excluded.
+The first command needs a new output path and generates both JSON and SVG. When the executable supports sessions, it also produces `native.json` by replaying the same operations on two new projects. Each session request and response is tokenized as its own JSON line including the newline. Process startup, model reasoning and tool framing are excluded. The second redraws the chart. [capture.py](capture.py) records a separate paired run of the [existing driver](compare.py). [tokens.cjs](tokens.cjs) applies o200k_base to each shell-quoted command, stdout and stderr separately. It counts raw loads per file and preserves line endings. Random IDs and timestamps cause small variations. The timer's own output is excluded.
 
 These are counts of text crossing an agent interface. They cannot establish how much context a particular model needs to understand the work. No model completed the project during this measurement. Billing also depends on the surrounding prompts, tool wrappers, cached context, repeated conversation history and model output. A script can hide many of these calls from a model entirely.

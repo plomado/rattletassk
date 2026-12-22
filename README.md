@@ -20,7 +20,7 @@ On this Linux workload Rattletassk kept one project file. Backlog.md kept 318. *
 
 ![Measured file counts, changes, wall time, CPU, memory and bytes for Afterlight](bench/results/comparison.svg)
 
-On the original 999-event day, `story` puts the complete narrative in **63,635 tokens** versus **183,280** for raw JSONL. Backlog.md used fewer tokens for routine writes. A [benchmark prototype](bench/tokens.md) cut Rattletassk write traffic by 69% while keeping the full log and coaching.
+On the original 999-event day, `story` puts the complete narrative in **63,635 tokens** versus **183,280** for raw JSONL. Backlog.md used fewer tokens for routine writes. The [compiled session](bench/tokens.md#native-session-results) cut Rattletassk write traffic by 70.9% while keeping the full log and coaching. Optional compact storage reduced the paired project from 510,591 to 459,974 bytes.
 
 ## One file for the next agent
 
