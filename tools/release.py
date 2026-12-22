@@ -73,6 +73,8 @@ def main():
         unresolved = blockers(events)
         if unresolved:
             raise SystemExit('Unverified improvements: '+', '.join(unresolved))
+        if 'publish' not in tasks:
+            raise SystemExit('Missing publish task. Review the current head and resume plan before publication.')
         if pending:
             raise SystemExit('Pending before publication: '+', '.join(pending))
         if (ROOT/'VERSION').read_text().strip()!=version or run(cli,'--version').strip()!=f'rattletassk {version}':
