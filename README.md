@@ -54,10 +54,13 @@ The 0.4.0 [session command](docs/session.md) keeps full identifiers in memory. S
 
 Processes can share a login and a single local file. Create one worker ID per agent and retain it for that worker's entire assignment. A session restart must recover the same ID to release or complete its claim. Labels alone are not authentication.
 
+Use a separate request key for each proposed change. Appending `.take` to a worker name can exceed the 96-character limit or repeat a key on the next task. Save the worker ID, key, head and task ID before sending the claim. If the reply is lost, repeat only the last line with the original values.
+
 ```bash
 sky=$(rattletassk worker sky)
+take_key=$(rattletassk worker take)
 # After reading the project, use the exact head and full task ID from that snapshot.
-rattletassk --agent "$sky" --task-at "$head" --request "$sky.take" claim "$task"
+rattletassk --agent "$sky" --task-at "$head" --request "$take_key" claim "$task"
 ```
 
 | Guard | When to use it |
@@ -221,6 +224,7 @@ On source builds from [6592a25](https://github.com/plomado/rattletassk/commit/65
 
 | Command | Effect |
 | --- | --- |
+| `worker LABEL` | Print a fresh ID without opening a project. Supply 1–63 ASCII letters, digits, dots, dashes or underscores. The ID includes a random suffix. Use a new ID for each worker and keep it across restarts. |
 | `session` | Since 0.4.0. Exchange JSON lines with short labels and compact receipts. |
 | `init NAME` | Start a new history. Refuse to replace an initialized project. |
 | `init NAME --compact` | Since 0.4.0. Start a smaller v2 log. All writers and readers need the new build. |

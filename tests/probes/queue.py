@@ -71,3 +71,29 @@ for mode in (None,'rows','guides'):
             ['write','pat','H1','b','create',title,test],['task','pat','H2','c','claim','T1']],mode)
         require([x.get('next') for x in rows[1:]]==[OPEN[1],TAKE[1]],'unexpected personal session advice')
 print('PASS distinct copies, empty, open, owned, unavailable, done, reopened and three session modes')
+
+# A valid worker can already fill the request field. Keep retry keys independent.
+with tempfile.TemporaryDirectory() as d:
+    folder=Path(d)
+    owner=run(folder,'worker','a'*63).stdout.strip()
+    require(len(owner)==96,'maximum worker label did not round-trip')
+    run(folder,'worker','a'*64,status=1)
+    key=run(folder,'worker','take').stdout.strip()
+    require(not (folder/'project.jsonl').exists(),'worker generation started a log')
+    run(folder,'init','Card recovery')
+    event=json.loads(run(folder,'create','Keep the old card until two copies restore').stdout)
+    def take(request,status=0):
+        return run(folder,'--agent',owner,'--task-at',event['id'],'--request',request,
+                   'claim',event['task'],status=status)
+    take(owner+'.take',status=1)
+    claim=take(key)
+    require(json.loads(claim.stdout)['by']==owner,'wrong claimant')
+    run(folder,'decision','Check both copies before releasing this card.')
+    before=(folder/'project.jsonl').read_bytes()
+    retry=take(key)
+    require(retry.stdout==claim.stdout and json.loads(retry.stderr)['code']=='replayed'
+            and (folder/'project.jsonl').read_bytes()==before,'retry changed the log')
+guide=(Path(__file__).resolve().parents[2]/'README.md').read_text()
+require('take_key=$(rattletassk worker take)' in guide and '--request "$take_key" claim "$task"' in guide
+        and '"$sky.take"' not in guide and '| `worker LABEL` |' in guide,'unsafe shared-worker instructions')
+print('PASS independent request key with maximum worker name and intervening decision')
