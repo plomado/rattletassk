@@ -42,7 +42,9 @@ The Rattle Tasks intent work began when Daniel adopted **Sift Development** and 
 
 Daniel had both Sift Development and Reeves-Life CLI adopt themselves into Rattle Projects (`rattleproject 0.5.0`). Sift's setup held together; Reeves linked `projects-knowledge-and-systems/2026-12-22-reeves-life-cli` to its `human-ux` log, though its brief fell behind its work and its earlier runs had used only synthetic fixtures.
 
-Daniel then asked whether Sift's real purpose was written down anywhere—a file-agnostic index keyed on content and meaning (SHA-256, metadata, OCR, visual embeddings, optional audio transcription, and future voiceprints) rather than paths, where paths are just occurrences and an AI can still know a file existed and where it was last seen even if a drive is unplugged or the file is lost. He asked: *"how do we make sure that SIFT is always marching towards that end conclusion?"* Grok Bot added `docs/INTENT.md` to `sift`, linked it from `AGENTS.md` and `README.md`, committed `8224e37`, and pushed it to `plomado/sift`.
+Earlier the same evening, at 7:54 PM CT, Daniel set the management rule for those two chats: each time they run a goal, that goal should also test real-life usage of the app. If you improve a program and never try it out to see how it feels, you would not know whether the goals themselves need to change. The end goal, he said, is to make the best applications through a hundred loops, but the job is to steer them toward great features that actually help a life management system and a document indexing system, not only toward technical strength. He later rejected describing Reeves itself as a software program of a hundred loops. The usage requirement is about judging whether a goal helped, which is the same problem the intent gate was later meant to police.
+
+Daniel then asked whether Sift's real purpose was written down anywhere—a file-agnostic index keyed on content and meaning (SHA-256, metadata, OCR, visual embeddings, optional audio transcription, and future voiceprints) rather than paths, where paths are just occurrences and an AI can still know a file existed and where it was last seen even if a drive is unplugged or the file is lost. In the same stretch he asked: *"You're not gonna get changed later?"* Grok Bot answered that whatever it wrote down as the intent is just text in a file he can read and correct, not something baked into its weights that shifts on its own. He then asked: *"how do we make sure that SIFT is always marching towards that end conclusion?"* He also asked why Grok Bot would not simply add the intents to the repo so Antigravity can read them, said *"Do it now."*, and later said *"Push it."* That is why Sift's intent was committed and pushed. Grok Bot added `docs/INTENT.md` to `sift`, linked it from `AGENTS.md` and `README.md`, committed `8224e37`, and pushed it to `plomado/sift`.
 
 ### 3.2 Reeves's Intent: Rejecting Technical Drafts and "A Hundred Loops"
 
@@ -102,15 +104,19 @@ Research confirmed the gate must live in **Rattle Tasks** (`rattletassk`):
 
 ### 4.3 Planner/Builder Separation, Subagents, and Direct Log Edits
 
-Daniel said: *"I think we need a planning agent. I don't think Rattle Tasks and Rattle Projects should be managed by the same agent that's building things."* He then clarified how that fits Antigravity:
+Daniel said: *"I think we need a planning agent. I don't think Rattle Tasks and Rattle Projects should be managed by the same agent that's building things."* He then asked: *"The question I have is whether all that can be built into Rattle Tasks."* Grok Bot started treating that as whether the planner role itself should live inside the Rattle Tasks CLI. Daniel immediately corrected that reading:
 
-> "What I meant is if I open up a single chat in AnyGravity, you could technically have the planner and the builder be the same because AnyGravity features sub-agents itself. So go research how AnyGravity works with sub-agents and it'll probably make more sense."
+> "What, no, no, no, sorry. That's not what I meant. What I meant is if I open up a single chat in AnyGravity, you could technically have the planner and the builder be the same because AnyGravity features sub-agents itself. So go research how AnyGravity works with sub-agents and it'll probably make more sense."
 
 Research confirmed one Antigravity chat can run both roles via subagents (Reeves already had 16 child conversations, Sift had 29). **Critical catch:** subagents share the same working copy on disk by default, so a separate conversation is **not** separate authority. A builder subagent can still write files or invoke the CLI. Therefore, Rattle Tasks itself must enforce the split: the planner writes goals from logged intent, challenges plans adversarially, and judges outcomes; the builder executes and reports evidence, and cannot rewrite goals or mark them complete.
 
 Separately, Daniel raised a second bypass risk while the Rattle Tasks chat was running:
 
 > "What I meant is when an agent is using Rattle Tasks, it may not know about all the process that it has to follow. It may just try to write to the file directly."
+
+That remark followed a narrower question. At 9:31 PM CT Daniel asked: *"Is the agent instructed to use the Rattle Tasks CLI?"* and *"To ensure that it knows all the tools?"* Grok Bot checked the bootstrap prompt and answered no: the prompt told the chat to work in the Rattle Tasks repo and to build the intent gate into Rattle Tasks, but it never told it to use the Rattle Tasks CLI, to track its own work through that CLI, or to avoid editing the log by hand. Daniel then said that was not what he meant. His concern was not whether this one chat had been handed a command list. It was that any agent using Rattle Tasks may not know the process and may write the file directly.
+
+After Grok Bot agreed with that diagnosis, Daniel said *"Agree."* The voice relay treated that as an order to send a correction, and announced *"Sending that correction."* Grok Bot did not send it. It told Daniel: *"I haven't sent a correction. You said agree, and the chat still has only the first prompt."* It offered to send the direct-write warning only if he said so. No such follow-up instruction was sent.
 
 Grok Bot confirmed that the workspace standard (`STD-004`) tells agents to use the CLI and never hand-edit `project.jsonl`, but that is an instruction, not a lock. A direct write can skip claiming, review, and goal checks (`verify` detects a broken hash chain afterward, but does not prevent the write).
 
@@ -308,3 +314,149 @@ Earlier tonight, Daniel approved two non-`HAVE/WANT/DON'T WANT` intent files tha
 - **Reeves-Life CLI (`reeves-life-cli/docs/INTENT.md`, `f77455a`, pushed):** Purely problem-focused ("What Reeves is for", "How to tell the work helped", "Limits"): Reeves as Daniel's chief of staff for his administrative life, measured by whether his life problems get solved rather than whether a tool gets more complete.
 
 Rattle Tasks is the project where Daniel is specifically pushing to get the three-part `HAVE / WANT / DON'T WANT` format right.
+
+---
+
+## 12. Earlier `docs/INTENT.md` Versions in Full
+
+The current file is quoted in section 8. These are the three earlier versions, exactly as committed, so the rejected wording is not lost in a summary.
+
+### Version 1, commit `0b747ab`, written by Grok Bot
+
+```markdown
+# Rattle Tasks intent
+
+Read this before changing goals, behavior, or the Rattle project brief. If a goal conflicts with it, follow this.
+
+## HAVE
+
+Rattle Tasks is my chief of staff for my work. It tracks my projects, my goals, and my next actions so I don't have to carry them in my head.
+
+A plan I send becomes a tracked task. It doesn't vanish into a note.
+
+It tells me what's waiting on me, what agents can do, what's coming, and what's slipping.
+
+## WANT
+
+A goal does not close until it passes the human intent. Passing means the outcome actually serves that intent. Mentioning this file is not passing.
+
+Once a human intent is logged, it stays true. It changes only when I explicitly approve the change, and that approval has a logged reason. Until I approve it, goals are still checked against the intent that is already logged. I don't have to be the one who edits it. The change still needs my approval before it takes effect.
+
+The approval gate lives in Rattle Tasks. Not in Rattle Projects. Rattle Projects hands writes down, and a check that lives only up there can be skipped.
+
+Agents use the CLI. They do not hand-edit the log.
+
+The planner and the builder are not the same role. The planner verifies the builder's output against the intent before anything closes. The builder reports evidence. The builder does not rewrite the goal and does not mark it complete.
+
+A captured note like "Dentist Thursday 2pm" becomes a follow-up task. It does not sit there as a plain note.
+
+## DON'T WANT
+
+Don't describe the machine. Schemas, commits, plugins, and loops are not the point. The relief is.
+
+Don't let literal agents build the wrong thing fast.
+
+Don't let planning happen with no critic inside it.
+
+Don't mark a goal complete when it doesn't serve the intent.
+
+Don't quietly rewrite an intent.
+
+No human authority key. No Ed25519 pinning. No bootstrap step. The gate works immediately.
+
+Don't hand-edit the log file.
+
+Don't leave plain notes that should have been tasks.
+```
+
+### Version 2, commit `c8666ad`, after removing chief of staff
+
+```markdown
+# Rattle Tasks intent
+
+Read this before changing goals, behavior, or the Rattle project brief. If a goal conflicts with it, follow this.
+
+## HAVE
+
+Rattle Tasks tracks my projects, my goals, and my next actions so I don't have to carry them in my head.
+
+A plan I send becomes a tracked task. It doesn't vanish into a note.
+
+It tells me what's waiting on me, what agents can do, what's coming, and what's slipping.
+
+## WANT
+
+A goal does not close until it passes the human intent. Passing means the outcome actually serves that intent. Mentioning this file is not passing.
+
+Once a human intent is logged, it stays true. It changes only when I explicitly approve the change, and that approval has a logged reason. Until I approve it, goals are still checked against the intent that is already logged. I don't have to be the one who edits it. The change still needs my approval before it takes effect.
+
+The approval gate lives in Rattle Tasks. Not in Rattle Projects. Rattle Projects hands writes down, and a check that lives only up there can be skipped.
+
+Agents use the CLI. They do not hand-edit the log.
+
+The planner and the builder are not the same role. The planner verifies the builder's output against the intent before anything closes. The builder reports evidence. The builder does not rewrite the goal and does not mark it complete.
+
+A captured note like "Dentist Thursday 2pm" becomes a follow-up task. It does not sit there as a plain note.
+
+## DON'T WANT
+
+Don't describe the machine. Schemas, commits, plugins, and loops are not the point. The relief is.
+
+Don't let literal agents build the wrong thing fast.
+
+Don't let planning happen with no critic inside it.
+
+Don't mark a goal complete when it doesn't serve the intent.
+
+Don't quietly rewrite an intent.
+
+No human authority key. No Ed25519 pinning. No bootstrap step. The gate works immediately.
+
+Don't hand-edit the log file.
+
+Don't leave plain notes that should have been tasks.
+```
+
+### Version 3, commit `3c297ac`, the literal infrastructure rewrite
+
+```markdown
+# Rattle Tasks intent
+
+Read this cold before changing goals, behavior, or plans. Use what we HAVE to reach what we WANT without doing what we DON'T WANT.
+
+## HAVE
+
+- One local append-only `project.jsonl` per project (canonical v1 JSONL and compact v2) with a SHA-256 hash chain and advisory `flock` locking.
+- Zero-dependency `rattletassk` CLI in Rattle/Rust (`src/*.rt` and proved contracts in `src/rules.rt`) with one-shot commands and JSONL `session` mode — no daemon, database, or network service.
+- Built-in log primitives: tasks, claims, releases, handoffs, dependencies (`needs`/`unneed`), holds (`block`/`unblock`), priorities, decisions, notes, goals, milestones, named-reviewer submissions (`require`/`submit`/`approve`/`return`), `brief`/`resume`/`story`/`find`/`event`, and pure Ed25519 intent/role signing (`authority`, `planner`, `intent`, `intent-propose`, `intent-approve`, `intent-reject`, `intent-check`, `--trust`).
+- `rattleproject` layered one-way on top of `rattletassk` for multi-project discovery, rollups, and `rattleproject run` passthrough directly to `rattletassk`.
+- Local machines (MacBook Pro and Mac Mini), local Git checkouts, and multiple AI coding agents/subagents sharing working copies on disk.
+- Local regression test suite (`tests/`), Plomado rule checker (`.github/plomado/check.py`), and offline copy of [What people hate about software](../what-people-hate-about-software.md).
+
+## WANT
+
+- **Hand off work and trust "done".** I want to point agents at a project, walk away, and come back to finished work that actually serves what I asked for—not a checked box or a plausible summary. A tool helps because chats scroll away and agents drift toward whatever is easiest to close; holding standing intent next to the work keeps "done" honest.
+- **Carry nothing in my head.** I want one place to look and immediately know what is waiting on my judgment, what agents can move on their own, what is stuck, and what actually changed while I was away—without rereading old chats or re-explaining decisions I already made.
+- **Keep what I decided true until I say otherwise.** Once I log an intent, I want it to stay true across sessions, shifts, and agents. Anyone can suggest changing it, but nothing takes effect until I explicitly approve the change with a logged reason.
+- **Separate building from judging.** I want builders to do the work and report real evidence, and a separate planning/reviewing role to challenge the plan and outcome against the bigger picture of what I actually want—so the builder cannot move the goalposts or mark its own goal complete.
+- **Track real commitments through to closure.** When a concrete follow-up or plan arrives, I want it to become tracked work with a real outcome instead of vanishing into a forgotten note or chat thread.
+- **Own a durable, portable history.** I want project history to survive changing models, agents, editors, and machines—one readable local file I own and can inspect offline with zero lock-in.
+
+## DON'T WANT
+
+- **The recurring list of software bullshit:** [What people hate about software (H001–H100)](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712) (local copy: [what-people-hate-about-software.md](../what-people-hate-about-software.md)). All 100 apply by default—especially:
+  - `H002` It said it worked. It didn't.
+  - `H005` A simple job takes far too many steps.
+  - `H025` It waits until the end to tell me the rules.
+  - `H043` My coworker's save erased mine.
+  - `H064` An update made my old files useless.
+  - `H068` I can't hand this off without a meeting.
+  - `H073` The AI is almost right, which makes it hard to trust.
+  - `H077` It says "finished" when it only tried.
+  - `H078` I already corrected it yesterday.
+- **No setup ceremony just to turn the guard on.** Don't force a multi-step key ceremony, credential pinning, or bootstrap wall for an everyday project before basic intent protection works.
+- **No heavy extra infrastructure.** Don't add background daemons, hosted servers, external databases, SaaS dependencies, or third-party crates when local files and the CLI can do the job.
+- **No safety theater.** Mentioning an intent file is not passing it, trusting `--by` actor labels is not authority, and enforcing rules only in an upper wrapper (`rattleproject`) that `run` bypasses is not enforcement.
+- **No hand-editing the log.** Agents read and write through the CLI rather than editing `project.jsonl` directly.
+- **No second source of truth or tracker bloat.** No mandatory sprints, story points, diverging dashboards, or per-task markdown sprawl.
+```
