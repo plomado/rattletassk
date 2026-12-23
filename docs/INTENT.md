@@ -1,43 +1,39 @@
 # Rattle Tasks intent
 
-Read this before changing goals, behavior, or the Rattle project brief. If a goal conflicts with it, follow this.
+Read this cold before changing goals, behavior, or plans. Use what we HAVE to reach what we WANT without doing what we DON'T WANT.
 
 ## HAVE
 
-Rattle Tasks tracks my projects, my goals, and my next actions so I don't have to carry them in my head.
-
-A plan I send becomes a tracked task. It doesn't vanish into a note.
-
-It tells me what's waiting on me, what agents can do, what's coming, and what's slipping.
+- One local append-only `project.jsonl` per project (canonical v1 JSONL and compact v2) with a SHA-256 hash chain and advisory `flock` locking.
+- Zero-dependency `rattletassk` CLI in Rattle/Rust (`src/*.rt` and proved contracts in `src/rules.rt`) with one-shot commands and JSONL `session` mode — no daemon, database, or network service.
+- Built-in log primitives: tasks, claims, releases, handoffs, dependencies (`needs`/`unneed`), holds (`block`/`unblock`), priorities, decisions, notes, goals, milestones, named-reviewer submissions (`require`/`submit`/`approve`/`return`), `brief`/`resume`/`story`/`find`/`event`, and pure Ed25519 intent/role signing (`authority`, `planner`, `intent`, `intent-propose`, `intent-approve`, `intent-reject`, `intent-check`, `--trust`).
+- `rattleproject` layered one-way on top of `rattletassk` for multi-project discovery, rollups, and `rattleproject run` passthrough directly to `rattletassk`.
+- Local machines (MacBook Pro and Mac Mini), local Git checkouts, and multiple AI coding agents/subagents sharing working copies on disk.
+- Local regression test suite (`tests/`), Plomado rule checker (`.github/plomado/check.py`), and offline copy of [What people hate about software](../what-people-hate-about-software.md).
 
 ## WANT
 
-A goal does not close until it passes the human intent. Passing means the outcome actually serves that intent. Mentioning this file is not passing.
-
-Once a human intent is logged, it stays true. It changes only when I explicitly approve the change, and that approval has a logged reason. Until I approve it, goals are still checked against the intent that is already logged. I don't have to be the one who edits it. The change still needs my approval before it takes effect.
-
-The approval gate lives in Rattle Tasks. Not in Rattle Projects. Rattle Projects hands writes down, and a check that lives only up there can be skipped.
-
-Agents use the CLI. They do not hand-edit the log.
-
-The planner and the builder are not the same role. The planner verifies the builder's output against the intent before anything closes. The builder reports evidence. The builder does not rewrite the goal and does not mark it complete.
-
-A captured note like "Dentist Thursday 2pm" becomes a follow-up task. It does not sit there as a plain note.
+- **Hand off work and trust "done".** I want to point agents at a project, walk away, and come back to finished work that actually serves what I asked for—not a checked box or a plausible summary. A tool helps because chats scroll away and agents drift toward whatever is easiest to close; holding standing intent next to the work keeps "done" honest.
+- **Carry nothing in my head.** I want one place to look and immediately know what is waiting on my judgment, what agents can move on their own, what is stuck, and what actually changed while I was away—without rereading old chats or re-explaining decisions I already made.
+- **Keep what I decided true until I say otherwise.** Once I log an intent, I want it to stay true across sessions, shifts, and agents. Anyone can suggest changing it, but nothing takes effect until I explicitly approve the change with a logged reason.
+- **Separate building from judging.** I want builders to do the work and report real evidence, and a separate planning/reviewing role to challenge the plan and outcome against the bigger picture of what I actually want—so the builder cannot move the goalposts or mark its own goal complete.
+- **Track real commitments through to closure.** When a concrete follow-up or plan arrives, I want it to become tracked work with a real outcome instead of vanishing into a forgotten note or chat thread.
+- **Own a durable, portable history.** I want project history to survive changing models, agents, editors, and machines—one readable local file I own and can inspect offline with zero lock-in.
 
 ## DON'T WANT
 
-Don't describe the machine. Schemas, commits, plugins, and loops are not the point. The relief is.
-
-Don't let literal agents build the wrong thing fast.
-
-Don't let planning happen with no critic inside it.
-
-Don't mark a goal complete when it doesn't serve the intent.
-
-Don't quietly rewrite an intent.
-
-No human authority key. No Ed25519 pinning. No bootstrap step. The gate works immediately.
-
-Don't hand-edit the log file.
-
-Don't leave plain notes that should have been tasks.
+- **The recurring list of software bullshit:** [What people hate about software (H001–H100)](https://gist.github.com/dshanklin-bv/376f2c20ceb041602b1288a1ccf18712) (local copy: [what-people-hate-about-software.md](../what-people-hate-about-software.md)). All 100 apply by default—especially:
+  - `H002` It said it worked. It didn't.
+  - `H005` A simple job takes far too many steps.
+  - `H025` It waits until the end to tell me the rules.
+  - `H043` My coworker's save erased mine.
+  - `H064` An update made my old files useless.
+  - `H068` I can't hand this off without a meeting.
+  - `H073` The AI is almost right, which makes it hard to trust.
+  - `H077` It says "finished" when it only tried.
+  - `H078` I already corrected it yesterday.
+- **No setup ceremony just to turn the guard on.** Don't force a multi-step key ceremony, credential pinning, or bootstrap wall for an everyday project before basic intent protection works.
+- **No heavy extra infrastructure.** Don't add background daemons, hosted servers, external databases, SaaS dependencies, or third-party crates when local files and the CLI can do the job.
+- **No safety theater.** Mentioning an intent file is not passing it, trusting `--by` actor labels is not authority, and enforcing rules only in an upper wrapper (`rattleproject`) that `run` bypasses is not enforcement.
+- **No hand-editing the log.** Agents read and write through the CLI rather than editing `project.jsonl` directly.
+- **No second source of truth or tracker bloat.** No mandatory sprints, story points, diverging dashboards, or per-task markdown sprawl.
