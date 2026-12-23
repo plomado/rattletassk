@@ -4,7 +4,7 @@ Read this before changing goals, behavior, or the Rattle project brief. If a goa
 
 ## HAVE
 
-Rattle Tasks is my chief of staff for my work. It tracks my projects, my goals, and my next actions so I don't have to carry them in my head.
+Rattle Tasks tracks my projects, my goals, and my next actions so I don't have to carry them in my head.
 
 A plan I send becomes a tracked task. It doesn't vanish into a note.
 
