@@ -16,19 +16,126 @@ pub fn evidence(e: &crate::event::Event, json: bool) -> String {
     }
 }
 
+pub fn intents(state: &State, json: bool) -> String {
+    let mut active_rows = Vec::new();
+    let mut retired_rows = Vec::new();
+    let mut pending_total = 0usize;
+    for (id, intent) in &state.intents {
+        pending_total += intent.pending.len();
+        if json {
+            let mut props = Vec::new();
+            for p in &intent.pending {
+                props.push(format!(
+                    "{{\"seq\":{},\"by\":\"{}\",\"action\":\"{}\",\"proposed\":\"{}\",\"reason\":\"{}\"}}",
+                    p.seq,
+                    p.by,
+                    if p.retire { "retire" } else { "update" },
+                    escape(&p.proposed),
+                    escape(&p.reason)
+                ));
+            }
+            let row = format!(
+                "{{\"id\":\"{}\",\"created\":{},\"activeSeq\":{},\"active\":{},\"statement\":\"{}\",\"pending\":[{}]}}",
+                id,
+                intent.created,
+                intent.active_seq,
+                intent.active,
+                escape(&intent.statement),
+                props.join(",")
+            );
+            if intent.active { active_rows.push(row); } else { retired_rows.push(row); }
+        } else {
+            let mut block = format!(
+                "#{} [{}] {} (active@{})\n  Statement  {}",
+                intent.created,
+                id,
+                if intent.active { "active" } else { "retired" },
+                intent.active_seq,
+                visible_text(&intent.statement)
+            );
+            for p in &intent.pending {
+                if p.retire {
+                    block.push_str(&format!(
+                        "\n  Pending #{} by {}  PROPOSE RETIRE  Reason: {}",
+                        p.seq, p.by, visible_text(&p.reason)
+                    ));
+                } else {
+                    block.push_str(&format!(
+                        "\n  Pending #{} by {}  PROPOSE UPDATE: {}  Reason: {}",
+                        p.seq, p.by, visible_text(&p.proposed), visible_text(&p.reason)
+                    ));
+                }
+            }
+            if intent.active { active_rows.push(block); } else { retired_rows.push(block); }
+        }
+    }
+    if json {
+        let mut planners = Vec::new();
+        for (pk, label) in &state.planners {
+            planners.push(format!("{{\"pubkey\":\"{}\",\"label\":\"{}\"}}", pk, escape(label)));
+        }
+        return format!(
+            "{{\"head\":\"{}\",\"governed\":{},\"authority\":{{\"pubkey\":\"{}\",\"label\":\"{}\",\"seq\":{}}},\"planners\":[{}],\"pendingProposals\":{},\"intents\":[{}],\"retired\":[{}]}}\n",
+            state.head,
+            state.intent_governed(),
+            state.human_key,
+            escape(&state.human_label),
+            state.human_at,
+            planners.join(","),
+            pending_total,
+            active_rows.join(","),
+            retired_rows.join(",")
+        );
+    }
+    if !state.intent_governed() {
+        return format!("No human authority configured. Run authority PUBKEY LABEL to enable signed intent gating.\nhead {}\n", state.head);
+    }
+    let mut out = format!(
+        "Human authority  {}  [{}] (#{})\nPlanners  {}\n",
+        visible_text(&state.human_label),
+        state.human_key,
+        state.human_at,
+        state.planners.len()
+    );
+    for (pk, label) in &state.planners {
+        out.push_str(&format!("  {}  [{}]\n", visible_text(label), pk));
+    }
+    out.push_str(&format!(
+        "Active intents  {}   Pending proposals  {}\n",
+        active_rows.len(),
+        pending_total
+    ));
+    if !active_rows.is_empty() {
+        out.push_str(&format!("{}\n", active_rows.join("\n")));
+    }
+    if !retired_rows.is_empty() {
+        out.push_str(&format!("Retired intents  {}\n{}\n", retired_rows.len(), retired_rows.join("\n")));
+    }
+    out.push_str(&format!(
+        "Goals stay checked against active intents until human-signed intent-approve.\nhead {}\n",
+        state.head
+    ));
+    out
+}
+
 pub fn reviews(state: &State, json: bool) -> String {
     let mut rows = Vec::new();
     for (id,t) in &state.tasks {
         if t.submitted == 0 {
             continue;
         }
+        let reviewer_display = if t.reviewer.is_empty() && state.intent_governed() && t.milestone {
+            "authorized planner"
+        } else {
+            t.reviewer.as_str()
+        };
         if json {
             rows.push(format!(
                 "{{\"task\":\"{}\",\"created\":{},\"title\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"submitted\":{},\"submission\":\"{}\"}}",
                 id,t.created,escape(&t.title),t.owner,t.reviewer,t.submitted,escape(&t.submission)));
         } else {
             rows.push(format!("#{} {}  [{}]\n  {} submitted #{} for {}  {}",
-                t.created,visible_text(&t.title),id,t.owner,t.submitted,t.reviewer,visible_text(&t.submission)));
+                t.created,visible_text(&t.title),id,t.owner,t.submitted,reviewer_display,visible_text(&t.submission)));
         }
     }
     if json {
@@ -51,9 +158,22 @@ fn task_json(state: &State, id: &str, t: &Task, action: &str) -> String {
     for key in &t.needs {
         needs.push(format!("\"{}\"",key));
     }
-    format!("{{\"task\":\"{}\",\"created\":{},\"last\":{},\"title\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"milestone\":{},\"needs\":[{}],\"invalidatedBy\":{},\"action\":\"{}\",\"priority\":\"{}\",\"hold\":\"{}\",\"handoff\":\"{}\",\"progress\":\"{}\",\"submitted\":{},\"submission\":\"{}\"}}",
+    let extra = if state.intent_governed() && t.milestone {
+        let mut checks = Vec::new();
+        for (iid, v) in &t.intent_checks {
+            checks.push(format!(
+                "{{\"intent\":\"{}\",\"seq\":{},\"intentSeq\":{},\"passed\":{},\"by\":\"{}\",\"signer\":\"{}\",\"outcome\":\"{}\",\"detail\":\"{}\",\"challenge\":\"{}\"}}",
+                iid, v.seq, v.intent_seq, v.passed, v.by, v.signer_pubkey,
+                escape(&v.outcome), escape(&v.detail), escape(&v.challenge)
+            ));
+        }
+        format!(",\"intentsPassed\":{},\"intentChecks\":[{}]", state.all_intents_passed(t), checks.join(","))
+    } else {
+        String::new()
+    };
+    format!("{{\"task\":\"{}\",\"created\":{},\"last\":{},\"title\":\"{}\",\"status\":\"{}\",\"owner\":\"{}\",\"reviewer\":\"{}\",\"milestone\":{},\"needs\":[{}],\"invalidatedBy\":{},\"action\":\"{}\",\"priority\":\"{}\",\"hold\":\"{}\",\"handoff\":\"{}\",\"progress\":\"{}\",\"submitted\":{},\"submission\":\"{}\"{}}}",
         id,t.created,t.last,escape(&t.title),status(state,t),t.owner,t.reviewer,t.milestone,needs.join(","),t.invalidated,
-        action,t.priority,escape(&t.hold),escape(&t.handoff),escape(&t.progress),t.submitted,escape(&t.submission))
+        action,t.priority,escape(&t.hold),escape(&t.handoff),escape(&t.progress),t.submitted,escape(&t.submission),extra)
 }
 
 fn card(state: &State, id: &str, t: &Task, action: &str) -> String {
@@ -80,6 +200,36 @@ fn card(state: &State, id: &str, t: &Task, action: &str) -> String {
         let dep = state.tasks.get(key).unwrap();
         body.push_str(&format!("\n  Needs #{}  {}  {}  [{}]",dep.created,status(state,dep),visible_text(&dep.title),key));
     }
+    if state.intent_governed() && t.milestone {
+        let active_count = state.intents.values().filter(|i| i.active).count();
+        let missing = state.missing_intents(t);
+        if active_count > 0 {
+            if missing.is_empty() {
+                body.push_str(&format!("\n  Intents  all {} active passed", active_count));
+            } else {
+                body.push_str(&format!("\n  Intents  {} of {} need check/pass: {}", missing.len(), active_count, missing.join(", ")));
+            }
+            for (iid, intent) in &state.intents {
+                if !intent.active {
+                    continue;
+                }
+                match t.intent_checks.get(iid) {
+                    Some(v) if v.passed && v.intent_seq == intent.active_seq => {
+                        body.push_str(&format!("\n  Intent #{} [{}]  pass@{}  {}", intent.created, &iid[..8], v.intent_seq, visible_text(&v.detail)));
+                    }
+                    Some(v) if !v.passed => {
+                        body.push_str(&format!("\n  Intent #{} [{}]  FAIL@{}  {}", intent.created, &iid[..8], v.intent_seq, visible_text(&v.detail)));
+                    }
+                    Some(_) => {
+                        body.push_str(&format!("\n  Intent #{} [{}]  stale-revision (active@{})", intent.created, &iid[..8], intent.active_seq));
+                    }
+                    None => {
+                        body.push_str(&format!("\n  Intent #{} [{}]  unchecked (active@{})", intent.created, &iid[..8], intent.active_seq));
+                    }
+                }
+            }
+        }
+    }
     body
 }
 
@@ -91,12 +241,29 @@ pub fn milestones(state: &State, json: bool) -> String {
         }
     }
     if json {
+        if state.intent_governed() {
+            let mut active = Vec::new();
+            for (iid, intent) in &state.intents {
+                if intent.active {
+                    active.push(format!("{{\"id\":\"{}\",\"activeSeq\":{},\"statement\":\"{}\"}}", iid, intent.active_seq, escape(&intent.statement)));
+                }
+            }
+            return format!("{{\"head\":\"{}\",\"goal\":\"{}\",\"goalAt\":{},\"governed\":true,\"intents\":[{}],\"tasks\":[{}]}}\n",
+                state.head,escape(&state.goal),state.goal_at,active.join(","),rows.join(","));
+        }
         return format!("{{\"head\":\"{}\",\"goal\":\"{}\",\"goalAt\":{},\"tasks\":[{}]}}\n",
             state.head,escape(&state.goal),state.goal_at,rows.join(","));
     }
     let goal = if state.goal_at == 0 { "No explicit goal recorded".to_string() }
         else { format!("Goal #{}  {}",state.goal_at,visible_text(&state.goal)) };
-    format!("{}\nMilestones  {}\n{}\nhead {}\n",goal,rows.len(),rows.join("\n"),state.head)
+    let intent_note = if state.intent_governed() {
+        let active = state.intents.values().filter(|i| i.active).count();
+        let pending: usize = state.intents.values().map(|i| i.pending.len()).sum();
+        format!("\nHuman intents  {} active   {} pending proposal(s). Run intents for details.", active, pending)
+    } else {
+        String::new()
+    };
+    format!("{}{}\nMilestones  {}\n{}\nhead {}\n",goal,intent_note,rows.len(),rows.join("\n"),state.head)
 }
 
 fn action_for(state: &State, actor: &str, t: &Task) -> &'static str {
@@ -248,6 +415,22 @@ impl Report {
             state.count,counts[4],counts[0],counts[1],counts[2],counts[3]));
         if gates > 0 {
             text.push_str(&format!("Milestones  {} of {} complete. Run milestones for criteria.\n",passed,gates));
+        }
+        if state.intent_governed() {
+            let active: Vec<_> = state.intents.values().filter(|i| i.active).collect();
+            let pending: usize = state.intents.values().map(|i| i.pending.len()).sum();
+            text.push_str(&format!(
+                "Human intents  {} active   {} pending proposal(s). Run intents for full details.\n",
+                active.len(),
+                pending
+            ));
+            for intent in active {
+                text.push_str(&format!("  Intent #{} [{}]  {}\n", intent.created, &intent.id[..8], visible_text(&intent.statement)));
+                for p in &intent.pending {
+                    let act = if p.retire { "RETIRE" } else { "UPDATE" };
+                    text.push_str(&format!("    Pending #{} by {}  {} (not active until human-signed intent-approve)\n", p.seq, p.by, act));
+                }
+            }
         }
         if n+d+c > 0 {
             text.push_str(&format!("Omitted  {} older note(s), {} older decision(s), {} older wording match(es).\n",n,d,c));

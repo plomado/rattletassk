@@ -37,3 +37,23 @@ pub fn still_current(was_current: bool, at_base: bool, barrier: bool) -> bool
 {
     if at_base { true } else if barrier { false } else { was_current }
 }
+
+// A governed goal may close only with signed planner/human authority and all active intents passed.
+#[total]
+pub fn may_close_goal(governed: bool, signed_authority: bool, intents_passed: bool) -> bool
+    ensures { result ≡ true ↔ (governed ≡ false ⊎ (signed_authority ≡ true × intents_passed ≡ true)) }
+{
+    if governed {
+        if signed_authority { intents_passed } else { false }
+    } else {
+        true
+    }
+}
+
+// A logged human intent changes only when an existing proposal carries a valid human signature.
+#[total]
+pub fn may_apply_intent_change(human_signed: bool, proposal_exists: bool) -> bool
+    ensures { result ≡ true ↔ (human_signed ≡ true × proposal_exists ≡ true) }
+{
+    if human_signed { proposal_exists } else { false }
+}

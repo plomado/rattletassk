@@ -83,3 +83,32 @@ Run `--by jo next` or `--agent jo next --json`. Without a name, next uses the us
 - Use `--by jo handoff ID "Open photo 183 on the replacement disk"` to leave instructions and release Jo’s claim in one event. The next worker must claim it again. A handoff preserves any hold. Use `update` instead to keep the claim.
 
 Any collaborator can set priority or change a hold on unfinished work outside review. One hold can be active per task. Use separate prerequisites for independent checks. Only the current owner can hand off. A pending submission stays frozen. Use the head you reviewed and a stable request key. If a competing write wins, inspect it before proposing a new change.
+
+## Human intents and cryptographic authority
+
+Worker names passed with `--by` are cooperative labels, not authentication. When you want hard enforcement of human intent and planner/builder separation inside `project.jsonl`, pin a human Ed25519 public key with `authority` and keep private keys outside the project directory.
+
+- **Human key** (`authority`, `planner grant`/`revoke`, `intent`, `intent-approve`, `intent-reject`): owns logged human intents. Anyone can propose an edit or retirement with `intent-propose`, but the logged intent remains active until the human key signs `intent-approve`.
+- **Planner key** (`goal`, `milestone`, `needs`/`unneed`/`unblock`/`require` on milestones, `intent-check`, `return`, `approve`, `complete` on milestones): plans goals from active intents, challenges outcomes, and decides whether a goal passes each active intent.
+- **Builder** (no key): works on child tasks, claims and submits milestone evidence, and can propose intent changes. Builders cannot rewrite goals, check intents, approve intent changes, or mark a goal complete—even by passing `--by planner` or `--by daniel`.
+
+Passing `intent-check` requires substantive evidence (`outcome`, how it `serves` the intent, and an adversarial `challenge`) and rejects mention-only or boilerplate claims. Goals cannot close until every active human intent has a passing check against its current `activeSeq` revision. Approving an intent change clears unfinished checks for that intent so goals are re-evaluated against the new wording. Reopening a prerequisite clears dependent milestone checks.
+
+```bash
+"$rt" keygen /secure/keys/daniel.key   # prints public key; keep seed file outside repo
+"$rt" keygen /secure/keys/planner.key
+"$rt" --key /secure/keys/daniel.key --at HEAD authority 'Daniel'
+"$rt" --key /secure/keys/daniel.key --at HEAD planner grant "$PLANNER_PUB" 'Lead planner'
+"$rt" --key /secure/keys/daniel.key --at HEAD intent 'Exported reports exclude all voided invoices regardless of casing.'
+"$rt" --key /secure/keys/planner.key --at HEAD milestone 'Verified export' 'Zero voided rows in output'
+"$rt" --by builder --at HEAD claim "$GOAL"
+"$rt" --by builder --at HEAD submit "$GOAL" 'Filtered all void statuses in export.py'
+"$rt" --key /secure/keys/planner.key --at HEAD intent-check "$GOAL" "$INTENT" pass \
+  'Exported 12 active rows and 0 voided rows' \
+  'Every void, VOID, and Void invoice was dropped before writing customer output' \
+  'Tested mixed-case void rows and checked row totals against source CSV'
+"$rt" --key /secure/keys/planner.key --at HEAD approve "$GOAL" 'Verified against active human intents'
+"$rt" --trust "$DANIEL_PUB" verify
+```
+
+Keep the human public key outside the repository and pass `--trust "$DANIEL_PUB"` on `verify` and reads to catch full-file replacement by an attacker who controls the directory. Projects without `authority` keep the existing lightweight workflow unchanged.

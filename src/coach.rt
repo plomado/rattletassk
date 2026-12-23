@@ -84,7 +84,7 @@ pub fn prompt(op: &str) -> (&'static str, &'static str) {
     }
 }
 
-fn vague(s: &str) -> bool {
+pub fn vague(s: &str) -> bool {
     let normalized = s
         .trim()
         .trim_end_matches(|c: char| matches!(c, '.' | '!' | '?' | ' '))
@@ -188,6 +188,13 @@ pub fn accepted(op: &str, head: &str, task: &str) {
 pub fn guidance(op: &str, task: &str) -> String {
     match op {
         "handoff" => "Stop acting on the released claim. The next owner can read your handoff.".to_string(),
+        "authority" => "Pin the public key outside the project with --trust PUBKEY on future verify calls.".to_string(),
+        "planner" => "Keep the human key separate from the planner key. Builders must not hold either key.".to_string(),
+        "intent" => "Run intents to verify the active human intent. Changes now require intent-propose and human-signed intent-approve.".to_string(),
+        "intent-propose" => "Proposal logged as pending only. Goals stay checked against the active intent until human-signed intent-approve.".to_string(),
+        "intent-approve" => "Active intent updated. Prior unfinished intent checks for this intent were cleared and must be re-run.".to_string(),
+        "intent-reject" => "Proposal rejected. The logged human intent remains unchanged.".to_string(),
+        "intent-check" => "Run milestones to see remaining intent checks before approving or completing the goal.".to_string(),
         "needs" | "unneed" | "block" | "unblock" | "priority" => "Run blocked and next to check remaining holds and eligible work.".to_string(),
         "goal" | "milestone" => "Run milestones to verify the outcome and its checks.".to_string(),
         "require" => "Check ownership first. The owner must differ from the reviewer and submit evidence.".to_string(),

@@ -1,6 +1,7 @@
 #![dialect(Rust)]
 mod coach;
 mod compact;
+mod ed25519;
 mod session;
 mod digest;
 mod event;
@@ -20,14 +21,19 @@ const LOG: &str = "project.jsonl";
 const HELP: &str = "one local project.jsonl\n  Start here: brief for goals, decisions and unfinished work
   Evidence: event NUMBER [--json] | find TEXT [--json]
   Returning: --by NAME resume [HEAD] | --agent NAME resume [HEAD] --json
-  rattletassk --version | worker LABEL
-  rattletassk [read [AFTER_SEQ] | since HEAD | verify | list [--json] [--context] | story | history PREFIX]
-  rattletassk [--by NAME] [--at HEAD] [--request KEY] COMMAND
+  rattletassk --version | worker LABEL | keygen PATH | pubkey KEY_FILE
+  rattletassk --key KEY_FILE sign SEQ PREV OP TASK_OR_DASH BODY
+  rattletassk [--trust PUBKEY] [read [AFTER_SEQ] | since HEAD | verify | list [--json] [--context] | story | history PREFIX | intents [--json]]
+  rattletassk [--by NAME] [--key KEY_FILE | --sig PUBKEY:SIG] [--trust PUBKEY] [--at HEAD] [--request KEY] COMMAND
   rattletassk session    (JSON arrays on stdin, one reply per line)
   [--by NAME] next [--json] | blocked [--json]
   priority ID high|normal|low | handoff ID NEXT
   block ID REASON | --at HEAD unblock ID RESOLUTION
   goal OUTCOME | milestone TITLE CRITERIA | milestones [--json]
+  authority [PUBKEY] LABEL | planner grant PUBKEY LABEL | planner revoke PUBKEY REASON
+  intent STATEMENT | intent-propose INTENT_ID (PROPOSED | --retire) REASON
+  intent-approve INTENT_ID PROPOSAL_SEQ REASON | intent-reject INTENT_ID PROPOSAL_SEQ REASON
+  intent-check GOAL_ID INTENT_ID pass|fail OUTCOME SERVES_OR_GAP CHALLENGE
   needs ID PREREQUISITE_ID | --at HEAD unneed ID PREREQUISITE_ID
   require ID REVIEWER | submit ID EVIDENCE | review [--json]
   --at HEAD approve ID EVIDENCE | --at HEAD return ID REASON
@@ -102,11 +108,35 @@ fn output(bytes: &[u8], hint: &str) {
         .unwrap_or_else(|err| delivery_failure("stdout", err, hint));
 }
 
+fn random_bytes() -> Result<[u8; 32], &'static str> {
+    let mut bytes = [0u8; 32];
+    let mut f = File::open("/dev/urandom").map_err(|_| "random device")?;
+    f.read_exact(&mut bytes).map_err(|_| "random bytes")?;
+    Ok(bytes)
+}
+
 fn random_id() -> Result<String, &'static str> {
     let mut bytes = [0u8; 16];
     let mut f = File::open("/dev/urandom").map_err(|_| "random device")?;
     f.read_exact(&mut bytes).map_err(|_| "random bytes")?;
     Ok(digest::hex(&bytes))
+}
+
+fn read_key_file(path: &str) -> Result<[u8; 32], String> {
+    let raw = std::fs::read_to_string(path)
+        .map_err(|_| format!("Cannot read key file {}.", path))?;
+    ed25519::decode_hex(raw.trim())
+        .ok_or_else(|| "Key file must contain 64 lowercase hexadecimal characters (32-byte Ed25519 seed).".to_string())
+}
+
+fn parse_sig_opt(raw: &str) -> Result<(String, String), String> {
+    let (pk_hex, sig_hex) = raw
+        .split_once(':')
+        .ok_or("Expected --sig PUBKEY:SIG with 64-hex pubkey and 128-hex signature.".to_string())?;
+    if !event::is_hex_lower(pk_hex, 64) || !event::is_hex_lower(sig_hex, 128) {
+        return Err("Expected --sig PUBKEY:SIG with 64-hex pubkey and 128-hex signature.".to_string());
+    }
+    Ok((pk_hex.to_string(), sig_hex.to_string()))
 }
 
 // Diagnostics can block just like stdout. Even fatal paths must leave the
@@ -163,7 +193,7 @@ fn check_path(file: &File) {
 fn command_help(argv: &mut Vec<String>) -> bool {
     let mut i = 0;
     let agent = coach::active();
-    while i < argv.len() && matches!(argv[i].as_str(), "--by" | "--agent" | "--request" | "--at" | "--task-at") {
+    while i < argv.len() && matches!(argv[i].as_str(), "--by" | "--agent" | "--request" | "--at" | "--task-at" | "--key" | "--sig" | "--trust") {
         if i + 1 >= argv.len() {
             return false;
         }
@@ -208,6 +238,17 @@ fn command_help(argv: &mut Vec<String>) -> bool {
         "goal" => "goal OUTCOME",
         "milestone" => "milestone TITLE CRITERIA",
         "milestones" => "milestones [--json]",
+        "intents" => "intents [--json]",
+        "authority" => "--at HEAD authority [PUBKEY] LABEL",
+        "planner" => "--key HUMAN_KEY --at HEAD planner (grant PUBKEY LABEL | revoke PUBKEY REASON)",
+        "intent" => "--key HUMAN_KEY --at HEAD intent STATEMENT",
+        "intent-propose" => "--at HEAD intent-propose INTENT_ID (PROPOSED | --retire) REASON",
+        "intent-approve" => "--key HUMAN_KEY --at HEAD intent-approve INTENT_ID PROPOSAL_SEQ REASON",
+        "intent-reject" => "--key HUMAN_KEY --at HEAD intent-reject INTENT_ID PROPOSAL_SEQ REASON",
+        "intent-check" => "--key PLANNER_KEY --at HEAD intent-check GOAL_ID INTENT_ID pass|fail OUTCOME SERVES_OR_GAP CHALLENGE",
+        "keygen" => "keygen PATH",
+        "pubkey" => "pubkey KEY_FILE",
+        "sign" => "--key KEY_FILE sign SEQ PREV OP TASK_OR_DASH BODY",
         "needs" => "needs ID PREREQUISITE_ID",
         "unneed" => "--at HEAD unneed ID PREREQUISITE_ID",
         "require" => "require ID REVIEWER",
@@ -305,6 +346,40 @@ fn main() {
         send(format!("{}.{}\n", label, random_id().unwrap_or_else(|stage| io_failure(stage))).as_bytes());
         return;
     }
+    if argv.len() == 2 && argv[0] == "keygen" {
+        let path = &argv[1];
+        if path.is_empty() || path.ends_with("/project.jsonl") || path == "project.jsonl" {
+            fail("Store signing keys outside project.jsonl at a new file path.");
+        }
+        let seed = random_bytes().unwrap_or_else(|stage| io_failure(stage));
+        let pk = ed25519::public_key(&seed);
+        let mut f = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(path)
+            .unwrap_or_else(|e| fail(&format!("Cannot create key file {} ({:?}). Choose a new path.", path, e)));
+        let line = format!("{}\n", digest::hex(&seed));
+        f.write_all(line.as_bytes()).unwrap_or_else(|_| io_failure("write key file"));
+        f.sync_all().unwrap_or_else(|_| io_failure("sync key file"));
+        send(format!("{}\n", digest::hex(&pk)).as_bytes());
+        return;
+    }
+    if argv.len() == 2 && argv[0] == "pubkey" {
+        let seed = read_key_file(&argv[1]).unwrap_or_else(|e| fail(&e));
+        send(format!("{}\n", digest::hex(&ed25519::public_key(&seed))).as_bytes());
+        return;
+    }
+    if argv.len() == 8 && argv[0] == "--key" && argv[2] == "sign" {
+        let seed = read_key_file(&argv[1]).unwrap_or_else(|e| fail(&e));
+        let seq = argv[3].parse::<u64>().unwrap_or_else(|_| fail("Invalid sequence number for sign."));
+        let task = if argv[6] == "-" { "" } else { argv[6].as_str() };
+        let msg = ed25519::payload(seq, &argv[4], &argv[5], task, &argv[7]);
+        let pk = ed25519::public_key(&seed);
+        let sig = ed25519::sign(&seed, &msg);
+        send(format!("{}:{}\n", digest::hex(&pk), digest::hex(&sig)).as_bytes());
+        return;
+    }
     if let Err(message) = execute(argv,None) {
         fail(&message);
     }
@@ -318,6 +393,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let mut actor = String::new();
     let mut expected = String::new();
     let mut key = String::new();
+    let mut sign_key_path = String::new();
+    let mut pre_sig = String::new();
+    let mut trust_key = String::new();
     while i < argv.len() && argv[i].starts_with("--") {
         if argv[i] == "--help" {
             send(format!("rattletassk {}  |  ", version::VERSION).as_bytes());
@@ -343,13 +421,29 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             }
             "--at" if expected.is_empty() => expected = argv[i + 1].clone(),
             "--request" if key.is_empty() => key = argv[i + 1].clone(),
-            "--by" | "--at" | "--task-at" | "--request" | "--agent" => {
-                fail("duplicate option or misplaced --agent")
+            "--key" if sign_key_path.is_empty() && pre_sig.is_empty() => sign_key_path = argv[i + 1].clone(),
+            "--sig" if pre_sig.is_empty() && sign_key_path.is_empty() => pre_sig = argv[i + 1].clone(),
+            "--trust" if trust_key.is_empty() => trust_key = argv[i + 1].clone(),
+            "--by" | "--at" | "--task-at" | "--request" | "--agent" | "--key" | "--sig" | "--trust" => {
+                fail("duplicate option, conflicting --key/--sig, or misplaced --agent")
             }
             _ => fail(HELP),
         }
         i += 2;
     }
+    if !trust_key.is_empty() && !event::is_hex_lower(&trust_key, 64) {
+        fail("expected a 64-character lowercase hex Ed25519 public key for --trust");
+    }
+    let loaded_seed = if !sign_key_path.is_empty() {
+        Some(read_key_file(&sign_key_path)?)
+    } else {
+        None
+    };
+    let loaded_sig = if !pre_sig.is_empty() {
+        Some(parse_sig_opt(&pre_sig)?)
+    } else {
+        None
+    };
     if !expected.is_empty()
         && expected != "root"
         && (expected.len() != 64
@@ -375,7 +469,70 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let mut queue_hint = "No open tasks. Read story for unresolved decisions before assuming the work is finished.";
     let mut detail = None;
     let new_compact = op == "init" && args.len() == 3 && args[2] == "--compact";
+    let mut intent_target = String::new();
+    let mut intent_stmt_raw = String::new();
+    let mut prop_retire = false;
+    let mut prop_proposed = String::new();
+    let mut prop_reason = String::new();
+    let mut prop_seq_num = 0u64;
+    let mut check_verdict = String::new();
+    let mut check_outcome = String::new();
+    let mut check_detail = String::new();
+    let mut check_challenge = String::new();
     match op {
+        "intents" if args.len() == 1 || (args.len() == 2 && args[1] == "--json") => {
+            json_list = args.len() == 2;
+        }
+        "authority" if args.len() == 2 || args.len() == 3 => {
+            if args.len() == 2 {
+                let seed = loaded_seed.as_ref().unwrap_or_else(|| fail("Provide --key KEY_FILE or supply an explicit PUBKEY before LABEL."));
+                let pk_hex = digest::hex(&ed25519::public_key(seed));
+                text = format!("human {}\nLabel: {}", pk_hex, args[1]);
+            } else {
+                text = format!("human {}\nLabel: {}", args[1], args[2]);
+            }
+        }
+        "planner" if args.len() == 4 && matches!(args[1].as_str(), "grant" | "revoke") => {
+            let field = if args[1] == "grant" { "Label" } else { "Reason" };
+            text = format!("{} {}\n{}: {}", args[1], args[2], field, args[3]);
+        }
+        "intent" if args.len() == 2 => {
+            if args[1].trim().is_empty() {
+                fail("Provide a human intent statement.");
+            }
+            intent_stmt_raw = args[1].clone();
+            text = args[1].clone();
+        }
+        "intent-propose" if args.len() == 4 => {
+            intent_target = args[1].clone();
+            prop_reason = args[3].clone();
+            if args[2] == "--retire" {
+                prop_retire = true;
+            } else {
+                prop_proposed = args[2].clone();
+            }
+        }
+        "intent-approve" | "intent-reject" if args.len() == 4 => {
+            intent_target = args[1].clone();
+            prop_seq_num = args[2].parse::<u64>().unwrap_or_else(|_| fail("Provide a valid proposal event sequence number."));
+            prop_reason = args[3].clone();
+        }
+        "intent-check" if args.len() == 7 => {
+            target = args[1].clone();
+            intent_target = args[2].clone();
+            check_verdict = args[3].clone();
+            if !matches!(check_verdict.as_str(), "pass" | "fail") {
+                fail("intent-check verdict must be pass or fail.");
+            }
+            for field in [&args[4], &args[5], &args[6]] {
+                if field.contains('\n') || field.contains('\r') {
+                    fail("Keep outcome, serves/gap, and challenge single-line in intent-check.");
+                }
+            }
+            check_outcome = args[4].clone();
+            check_detail = args[5].clone();
+            check_challenge = args[6].clone();
+        }
         "event" | "find" if args.len() == 2 || (args.len() == 3 && args[2] == "--json") => {
             json_list = args.len() == 3;
             if op == "event" {
@@ -469,7 +626,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     let reporting = matches!(op,"brief" | "resume");
     let writing = !matches!(
         op,
-        "event" | "find" | "brief" | "resume" | "next" | "blocked" | "milestones" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
+        "event" | "find" | "brief" | "resume" | "next" | "blocked" | "milestones" | "intents" | "review" | "verify" | "read" | "history" | "list" | "since" | "story"
     );
     // Resolve implicit identity before opening the log or returning a retry.
     // Only an absent login may use the historical fallback.
@@ -505,6 +662,9 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
     if matches!(op, "approve" | "return") && expected.is_empty() {
         fail("Run review and inspect story first. Put --at HEAD before the decision using the reviewed head.");
     }
+    if matches!(op, "authority" | "planner" | "intent" | "intent-propose" | "intent-approve" | "intent-reject" | "intent-check") && expected.is_empty() {
+        fail("Run verify or intents first. Put --at HEAD before authority or intent commands using the reviewed head.");
+    }
     if agent && writing && (expected.is_empty() || key.is_empty()) {
         return Err(coach::refusal(
             "missing_guard",
@@ -513,7 +673,8 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             "Use --at with that exact head (root for init) and --request with a stable key before the command.",
         ));
     }
-    if agent && writing && !matches!(op, "claim" | "release") {
+    let structured_intent_op = matches!(op, "authority" | "planner" | "intent" | "intent-propose" | "intent-approve" | "intent-reject" | "intent-check");
+    if agent && writing && !matches!(op, "claim" | "release") && !structured_intent_op {
         text = coach::compose(op, &text, detail, "")?;
     }
     if !writing && !key.is_empty() {
@@ -731,13 +892,68 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         locked_fail(&file, "empty project, run init");
     }
 
+    if !trust_key.is_empty() && state.human_key != trust_key {
+        let found = if state.human_key.is_empty() { "none" } else { state.human_key.as_str() };
+        let msg = format!("Human authority key mismatch: log has {}, expected {}. Possible log replacement.", found, trust_key);
+        if writing {
+            locked_fail(&file, &msg);
+        }
+        fail(&msg);
+    }
+
     if let Some((old, line, prior, original_id)) = retry {
         if !target.is_empty() {
             target = state.resolve(&target)?;
         }
+        let resolved_intent = if !intent_target.is_empty() {
+            state.resolve_intent(&intent_target)?
+        } else {
+            String::new()
+        };
+        let expected_body = match op {
+            "intent" => intent_stmt_raw.clone(),
+            "intent-propose" => {
+                if prop_retire {
+                    format!("Intent: {}\nAction: retire\nReason: {}", resolved_intent, prop_reason)
+                } else {
+                    format!("Intent: {}\nAction: update\nProposed: {}\nReason: {}", resolved_intent, prop_proposed, prop_reason)
+                }
+            }
+            "intent-approve" | "intent-reject" => {
+                format!("Intent: {}\nProposal: {}\nReason: {}", resolved_intent, prop_seq_num, prop_reason)
+            }
+            "intent-check" => {
+                let iseq = state.intents.get(&resolved_intent).map(|i| i.active_seq).unwrap_or(0);
+                let field = if check_verdict == "pass" { "Serves" } else { "Gap" };
+                format!("Intent: {}\nIntentSeq: {}\nVerdict: {}\nOutcome: {}\n{}: {}\nChallenge: {}",
+                    resolved_intent, iseq, check_verdict, check_outcome, field, check_detail, check_challenge)
+            }
+            _ => text.clone(),
+        };
+        let old_body = {
+            let stripped = event::split_sig(&old.text).0;
+            if op == "intent" {
+                stripped.split_once('\n').map(|p| p.1).unwrap_or(stripped)
+            } else {
+                stripped
+            }
+        };
+        let retry_text_ok = if op == "intent-check" {
+            // Re-check against stored body even if active_seq later changed.
+            let mut old_lines = old_body.split('\n');
+            let first = old_lines.next().unwrap_or("");
+            let _seq_line = old_lines.next().unwrap_or("");
+            let rest = old_lines.collect::<Vec<_>>().join("\n");
+            let field = if check_verdict == "pass" { "Serves" } else { "Gap" };
+            let exp_rest = format!("Verdict: {}\nOutcome: {}\n{}: {}\nChallenge: {}",
+                check_verdict, check_outcome, field, check_detail, check_challenge);
+            first == format!("Intent: {}", resolved_intent) && rest == exp_rest
+        } else {
+            old_body == expected_body
+        };
         if actor != old.by
             || op != old.op
-            || text != old.text
+            || !retry_text_ok
             || (!target.is_empty() && old.task != target)
             || (!expected.is_empty() && expected != old.prev && !prior)
         {
@@ -819,6 +1035,7 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
         }
         "next" | "blocked" => send(work::queue(&state,&actor,op,json_list,&report).as_bytes()),
         "milestones" => send(work::milestones(&state,json_list).as_bytes()),
+        "intents" => send(work::intents(&state,json_list).as_bytes()),
         "review" => send(work::reviews(&state,json_list).as_bytes()),
         "verify" => send(format!("OK {} {}\n", state.count, state.head).as_bytes()),
         "story" => {
@@ -940,11 +1157,77 @@ fn execute(argv: Vec<String>, mut session: Option<&mut session::Session>) -> Res
             if op == "create" || op == "milestone" {
                 target = locked_id(&file);
             }
+            if op == "intent" {
+                let iid = locked_id(&file);
+                text = format!("Intent: {}\n{}", iid, intent_stmt_raw);
+            } else if !intent_target.is_empty() {
+                let iid = match state.resolve_intent(&intent_target) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        release_lock(&file);
+                        return Err(e);
+                    }
+                };
+                match op {
+                    "intent-propose" => {
+                        text = if prop_retire {
+                            format!("Intent: {}\nAction: retire\nReason: {}", iid, prop_reason)
+                        } else {
+                            format!("Intent: {}\nAction: update\nProposed: {}\nReason: {}", iid, prop_proposed, prop_reason)
+                        };
+                    }
+                    "intent-approve" | "intent-reject" => {
+                        text = format!("Intent: {}\nProposal: {}\nReason: {}", iid, prop_seq_num, prop_reason);
+                    }
+                    "intent-check" => {
+                        let iseq = match state.intents.get(&iid) {
+                            Some(i) => i.active_seq,
+                            None => {
+                                release_lock(&file);
+                                return Err("Unknown intent ID.".to_string());
+                            }
+                        };
+                        let field = if check_verdict == "pass" { "Serves" } else { "Gap" };
+                        text = format!(
+                            "Intent: {}\nIntentSeq: {}\nVerdict: {}\nOutcome: {}\n{}: {}\nChallenge: {}",
+                            iid, iseq, check_verdict, check_outcome, field, check_detail, check_challenge
+                        );
+                    }
+                    _ => (),
+                }
+            }
+            let seq = rules::next(state.count);
+            if let Some(seed) = loaded_seed.as_ref() {
+                let pk_hex = digest::hex(&ed25519::public_key(seed));
+                let role = if op == "authority" && state.human_key.is_empty() {
+                    "human"
+                } else if pk_hex == state.human_key {
+                    "human"
+                } else if state.planners.contains_key(&pk_hex) {
+                    "planner"
+                } else {
+                    "unknown"
+                };
+                let msg = ed25519::payload(seq, &state.head, op, &target, &text);
+                let sig_hex = digest::hex(&ed25519::sign(seed, &msg));
+                text = format!("{}\nSig: {}:{}:{}", text, role, pk_hex, sig_hex);
+            } else if let Some((pk_hex, sig_hex)) = loaded_sig.as_ref() {
+                let role = if op == "authority" && state.human_key.is_empty() {
+                    "human"
+                } else if *pk_hex == state.human_key {
+                    "human"
+                } else if state.planners.contains_key(pk_hex) {
+                    "planner"
+                } else {
+                    "unknown"
+                };
+                text = format!("{}\nSig: {}:{}:{}", text, role, pk_hex, sig_hex);
+            }
             let now = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap_or_else(|_| { release_lock(&file); io_failure("clock before epoch") });
             let e = Event {
-                seq: rules::next(state.count),
+                seq,
                 prev: state.head.clone(),
                 at: now.as_secs(),
                 by: actor,
